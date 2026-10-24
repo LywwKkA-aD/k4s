@@ -76,9 +76,17 @@ func TestToggleNodes(t *testing.T) {
 	if got := m.Command().String(); got != "kubectl top pods -A --sort-by=cpu" {
 		t.Errorf("pods mode = %q", got)
 	}
+	if m.Command().Approx {
+		t.Errorf("pods mode shows the columns kubectl top pods prints, yet is marked approximate")
+	}
 	m, _ = tuitest.Drive(t, m, tuitest.Press("n"))
 	if got := m.Command().String(); got != "kubectl top nodes --sort-by=cpu" {
 		t.Errorf("after n = %q", got)
+	}
+	// kubectl top nodes also prints CPU% and MEMORY%, which the view leaves
+	// out.
+	if got := m.Command().Display(); got != "≈ kubectl top nodes --sort-by=cpu" {
+		t.Errorf("after n the footer shows %q", got)
 	}
 	screen := tuitest.Screen(m)
 	if !strings.Contains(screen, tuitest.NodeName) || !strings.Contains(screen, "250m") || strings.Contains(screen, tuitest.PodWeb1) {

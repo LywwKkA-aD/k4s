@@ -282,12 +282,15 @@ func otherMode(md mode) mode {
 func (m Model) Title() string { return "top" }
 
 // Command implements views.View. The sort is always spelled out, so the
-// command pasted from the footer orders its rows as the view does.
+// command pasted from the footer orders its rows as the view does. The
+// nodes command is approximate: kubectl also prints CPU% and MEMORY%.
 func (m Model) Command() kubectl.Cmd {
 	sortBy := "--sort-by=" + string(m.sort)
 	switch {
 	case m.mode == modeNodes:
-		return kubectl.New("top", "nodes", sortBy)
+		c := kubectl.New("top", "nodes", sortBy)
+		c.Approx = true
+		return c
 	case m.namespace != "":
 		return kubectl.New("top", "pods", "-n", m.namespace, sortBy)
 	}

@@ -79,7 +79,7 @@ func TestRecapNotesCommandsChangedInPlace(t *testing.T) {
 		"kubectl events -A",
 		"kubectl events -A --types=Warning",
 		"kubectl top pods -A --sort-by=cpu",
-		"kubectl top nodes --sort-by=cpu",
+		"≈ kubectl top nodes --sort-by=cpu",
 	}
 	if got := m.Recap(); !slices.Equal(got, want) {
 		t.Fatalf("recap = %q, want %q", got, want)

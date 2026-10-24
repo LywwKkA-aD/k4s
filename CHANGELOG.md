@@ -141,7 +141,8 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   - At most 50 pods stream at once, and the footer asks kubectl for no
     more.
 - `s` in `:top` sorts by memory and back; the footer command always carries
-  `--sort-by`.
+  `--sort-by`. In node mode it is marked `≈`: `kubectl top nodes` also
+  prints CPU% and MEMORY%, which k4s leaves out.
 - A list whose refresh fails keeps its last rows under a stale banner, and
   they stay usable.
 - When RBAC forbids listing namespaces, `:ns` opens a prompt to type one,
