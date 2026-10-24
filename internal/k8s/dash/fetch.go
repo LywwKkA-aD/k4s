@@ -75,18 +75,24 @@ func (f Fetcher) Fetch(ctx context.Context, p Plan, prev Snapshot) Snapshot {
 
 // runAll runs the due requests. With probe set, as while credentials fail,
 // one request goes first, and the rest only when it was not refused for
-// want of credentials: a credential plugin runs once per request.
+// want of credentials: a credential plugin runs once per request. The
+// rest are then not sent and fail as the probe did, so no panel reads as
+// waiting for a first answer that will not come.
 func (f Fetcher) runAll(ctx context.Context, p Plan, probe bool, now time.Time) []outcome {
 	if !probe || len(p.Due) == 0 {
 		return f.runEach(ctx, p.Due, p.Scope, now)
 	}
 	i := probeOf(p.Due)
 	first := f.withFallback(ctx, p.Due[i], p.Scope, now)
-	if first.state == StateUnauthorized {
-		return []outcome{first}
-	}
 	rest := slices.Delete(slices.Clone(p.Due), i, i+1)
-	return append(f.runEach(ctx, rest, p.Scope, now), first)
+	if first.state != StateUnauthorized {
+		return append(f.runEach(ctx, rest, p.Scope, now), first)
+	}
+	outs := make([]outcome, 0, len(p.Due))
+	for _, r := range rest {
+		outs = append(outs, outcome{req: r, ns: r.Namespace, state: StateUnauthorized, err: first.err})
+	}
+	return append(outs, first)
 }
 
 // probeOf picks the request that tries the credentials: SelfSubjectReview

@@ -221,6 +221,11 @@ func TestACredentialPluginIsAskedOnceFirst(t *testing.T) {
 	if got := c.tries.Load(); got > 4 {
 		t.Fatalf("the plugin ran %d times in five minutes, want at most 4", got)
 	}
+	// What the probe kept from being asked failed as it would have: no
+	// panel reads as still waiting for its first answer.
+	if s.Pods.Avail.State != StateUnauthorized || s.Nodes.Avail.State != StateUnauthorized || s.Requests != 1 {
+		t.Fatalf("pods %v nodes %v after %d requests, want unauthorized after one", s.Pods.Avail.State, s.Nodes.Avail.State, s.Requests)
+	}
 	if s.Verdict.Auth != pluginText {
 		t.Fatalf("verdict auth = %q", s.Verdict.Auth)
 	}
