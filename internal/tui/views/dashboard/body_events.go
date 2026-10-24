@@ -3,6 +3,9 @@ package dashboard
 import (
 	"fmt"
 	"slices"
+	"strings"
+
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s/dash"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
@@ -12,8 +15,14 @@ import (
 const (
 	// eventsInfo is panel 5's top border note: what kubectl events lists.
 	eventsInfo = "type=Warning · 1h"
-	// minMessageW is the narrowest MESSAGE column worth drawing.
+	// minMessageW is the narrowest MESSAGE column worth drawing, and
+	// minObjectW the narrowest an OBJECT is cut to.
 	minMessageW = 24
+	minObjectW  = 24
+	// objectCol is OBJECT's place in every step, and objectNSSep what
+	// puts the namespace after the object.
+	objectCol   = 2
+	objectNSSep = " · "
 )
 
 // eventCols is one step of the column drop order: MESSAGE, then COUNT,
@@ -148,8 +157,9 @@ type eventLayout struct {
 
 // fitEvents picks the widest of steps that fits in avail, the last one
 // when none does. The message is the last column and is cut at the edge,
-// so it fits when it keeps minMessageW columns. Without a header drawn,
-// the header sets no width.
+// so it fits when it keeps minMessageW columns; a long object is cut to
+// its share first (see shareObject). Without a header drawn, the header
+// sets no width.
 func fitEvents(items []eventItem, avail int, steps []eventCols, headed bool) eventLayout {
 	var t eventLayout
 	for _, step := range steps {
@@ -161,12 +171,62 @@ func fitEvents(items []eventItem, avail int, steps []eventCols, headed bool) eve
 		t.c = measure(sized, t.cells, nil, nil)
 		need := t.c.width()
 		if step.message {
-			need += minMessageW - t.c.widths[len(t.c.widths)-1]
+			t = shareObject(t, avail)
+			need = t.c.width() + minMessageW - t.c.widths[len(t.c.widths)-1]
 		}
 		if need <= avail {
 			break
 		}
 	}
+	return t
+}
+
+// cutObject cuts "kind/name · namespace" to w columns in the name, so the
+// namespace stays: it drops only with its column step.
+func cutObject(cell string, w int) string {
+	name, ns, ok := strings.Cut(cell, objectNSSep)
+	if !ok {
+		return cutText(cell, w)
+	}
+	return cutText(name, w-ansi.StringWidth(objectNSSep+ns)) + objectNSSep + ns
+}
+
+// objectFloor is the narrowest OBJECT cut: minObjectW, and room for each
+// namespace after minObjectW/2 columns of its name.
+func objectFloor(cells [][]string) int {
+	floor := minObjectW
+	for _, r := range cells {
+		if _, ns, ok := strings.Cut(r[objectCol], objectNSSep); ok {
+			floor = max(floor, minObjectW/2+ansi.StringWidth(objectNSSep+ns))
+		}
+	}
+	return floor
+}
+
+// shareObject cuts OBJECT where it and MESSAGE do not both fit: the object
+// keeps what the message does not need, at least half of the room they
+// share and at least its floor, so one long name does not pad the column
+// while every message is cut short.
+func shareObject(t eventLayout, avail int) eventLayout {
+	msg := len(t.c.widths) - 1
+	objW, msgW := t.c.widths[objectCol], t.c.widths[msg]
+	room := avail - (t.c.width() - objW - msgW)
+	if objW+msgW <= room {
+		return t
+	}
+	w := max(room/2, room-msgW, objectFloor(t.cells))
+	if objW <= w {
+		return t
+	}
+	cells := make([][]string, 0, len(t.cells))
+	for _, r := range t.cells {
+		cut := slices.Clone(r)
+		cut[objectCol] = cutObject(cut[objectCol], w)
+		cells = append(cells, cut)
+	}
+	t.cells = cells
+	t.c.widths = slices.Clone(t.c.widths)
+	t.c.widths[objectCol] = w
 	return t
 }
 
@@ -183,7 +243,7 @@ func eventCells(items []eventItem, c eventCols) ([]string, [][]string) {
 		e := it.e
 		object := clean(e.Object.Kind + "/" + e.Object.Name)
 		if c.ns && e.Object.Namespace != "" {
-			object += " · " + clean(e.Object.Namespace)
+			object += objectNSSep + clean(e.Object.Namespace)
 		}
 		cells := []string{ago(e.Ago), clean(e.Reason), object}
 		if c.count {

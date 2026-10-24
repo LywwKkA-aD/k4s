@@ -182,13 +182,59 @@ func topPodsSummary(f frame) string {
 		return f.paint(markOff) + " no pod reports metrics"
 	}
 	pods := topUsage(t, f.topByMemory)
-	parts := make([]string, 0, 3)
-	for _, u := range pods[:min(3, len(pods))] {
+	pods = pods[:min(3, len(pods))]
+	names := shortPodNames(pods)
+	parts := make([]string, 0, len(pods))
+	for i, u := range pods {
 		v := dash.FormatCPU(u.CPUMilli)
 		if f.topByMemory {
 			v = dash.FormatMemory(u.MemBytes)
 		}
-		parts = append(parts, clean(workloadName(u.Key.Name))+" "+v)
+		parts = append(parts, names[i]+" "+v)
 	}
 	return f.paint(markFact) + " " + strings.Join(parts, " · ")
+}
+
+// shortPodNames names pods by workload, "payments-api"; two of one
+// workload keep their own suffix, "log-spammer…k9czq", and two pods of
+// one name in different namespaces their namespace, so the line never
+// names two pods alike.
+func shortPodNames(pods []dash.PodUsage) []string {
+	out := make([]string, 0, len(pods))
+	for _, u := range pods {
+		out = append(out, workloadName(u.Key.Name))
+	}
+	out = renameAlike(out, pods, func(u dash.PodUsage, w string) string {
+		if w == u.Key.Name {
+			return w
+		}
+		return w + "…" + u.Key.Name[strings.LastIndex(u.Key.Name, "-")+1:]
+	})
+	out = renameAlike(out, pods, func(u dash.PodUsage, w string) string {
+		if u.Key.Namespace == "" {
+			return w
+		}
+		return u.Key.Namespace + "/" + u.Key.Name
+	})
+	for i, n := range out {
+		out[i] = clean(n)
+	}
+	return out
+}
+
+// renameAlike gives every name that occurs more than once in names the
+// name rename makes of its pod, in a new slice.
+func renameAlike(names []string, pods []dash.PodUsage, rename func(dash.PodUsage, string) string) []string {
+	seen := map[string]int{}
+	for _, n := range names {
+		seen[n]++
+	}
+	out := make([]string, len(names))
+	for i, n := range names {
+		out[i] = n
+		if seen[n] > 1 {
+			out[i] = rename(pods[i], n)
+		}
+	}
+	return out
 }

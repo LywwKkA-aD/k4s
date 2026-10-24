@@ -242,6 +242,30 @@ func TestK3sAndTopPodsSummaries(t *testing.T) {
 		[]string{"6 k3s        ● 4/4 components · ● servicelb 2/2 · ● helm 2/2"}, []string{"etcd"})
 }
 
+// TestTopPodsSummaryTellsReplicasApart: two pods of one workload among
+// the busiest are told apart by their own suffix, not named twice alike.
+func TestTopPodsSummaryTellsReplicasApart(t *testing.T) {
+	t.Parallel()
+
+	base := func() dash.Snapshot {
+		s := busyK3s()
+		s.TopPods.ByCPU = []dash.PodUsage{
+			usage("k4s-demo", "log-spammer-57d46c88cd-k9czq", 4, 20),
+			usage("k4s-demo", "log-spammer-57d46c88cd-x6mbk", 4, 21),
+			usage("k4s-demo", "nginx-59f9f966f-b6bs7", 2, 9),
+		}
+		return s
+	}
+	requireAll(t, tuitest.Screen(mount(t, newFeed(base), 80, 18)),
+		[]string{"7 top pods   ◆ log-spammer…k9czq 4m · log-spammer…x6mbk 4m · nginx 2m"}, []string{"log-spammer 4m"})
+	twins := func() dash.Snapshot {
+		s := busyK3s()
+		s.TopPods.ByCPU = []dash.PodUsage{usage("shop", "web-0", 40, 20), usage("staging", "web-0", 30, 21)}
+		return s
+	}
+	requireAll(t, tuitest.Screen(mount(t, newFeed(twins), 80, 18)), []string{"7 top pods   ◆ shop/web-0 40m · staging/web-0 30m"}, nil)
+}
+
 // TestK3sOutOfReach: on k3s, a panel 6 hidden because kube-system is out
 // of reach says so with the probe, not that the cluster may not be k3s.
 func TestK3sOutOfReach(t *testing.T) {
