@@ -9,40 +9,38 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
 
-// newTable builds the right column set for the mode. Recreated on every
-// mode switch so the header reflects "PODS" vs "NODES" naturally.
-func newTable(md mode, showNamespace bool) table.Model {
-	t := table.New(
-		table.WithColumns(tableColumns(md, showNamespace)),
-		table.WithFocused(true),
-		table.WithHeight(20),
-	)
+// newTable is an empty table in the list's styles; laidOut gives it the
+// columns of the mode.
+func newTable() table.Model {
+	t := table.New(table.WithFocused(true), table.WithHeight(20))
 	t.SetStyles(styles.Table())
-	styles.FitTable(&t)
 	return t
 }
 
-func tableColumns(md mode, showNamespace bool) []table.Column {
+// specs are the columns of `kubectl top pods` or `kubectl top nodes`. A
+// pod name is cut in the middle, so the pods of one ReplicaSet keep the
+// suffix that tells them apart.
+func specs(md mode, showNamespace bool) []columns.Spec {
+	usage := []columns.Spec{{Title: "CPU", Min: 5}, {Title: "MEMORY", Min: 6}}
 	if md == modeNodes {
-		return []table.Column{
-			{Title: "NAME", Width: 36},
-			{Title: "CPU", Width: 10},
-			{Title: "MEMORY", Width: 12},
-		}
+		return append([]columns.Spec{{Title: "NAME", Min: 16, Flex: 2}}, usage...)
 	}
-	cols := make([]table.Column, 0, 4)
+	out := make([]columns.Spec, 0, 4)
 	if showNamespace {
-		cols = append(cols, table.Column{Title: "NAMESPACE", Width: 18})
+		out = append(out, columns.Spec{Title: "NAMESPACE", Min: 9, Flex: 1, Drop: 1})
 	}
-	return append(cols,
-		table.Column{Title: "NAME", Width: 36},
-		table.Column{Title: "CPU", Width: 10},
-		table.Column{Title: "MEMORY", Width: 12},
-	)
+	out = append(out, columns.Spec{Title: "NAME", Min: 16, Flex: 2, Cut: columns.CutMiddle})
+	return append(out, usage...)
+}
+
+// laidOut is the table with the rows of the mode laid out for the screen.
+func (m Model) laidOut() table.Model {
+	return columns.Apply(m.table, m.width, specs(m.mode, m.namespace == ""), m.rows)
 }
 
 func (m Model) withSort(s sortKey) Model {
@@ -83,7 +81,8 @@ func (m Model) withRows() Model {
 	}
 	at, had := m.cursorKey()
 	prev := max(m.table.Cursor(), 0)
-	m.table.SetRows(rows)
+	m.rows = rows
+	m.table = m.laidOut()
 	m.keys = keys
 	if len(keys) == 0 {
 		return m

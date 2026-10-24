@@ -3,6 +3,7 @@ package top
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -25,7 +26,7 @@ func (m Model) fallBack(err error) (Model, tea.Cmd, bool) {
 	pending := m.pending
 	m = m.withMode(m.mode)
 	m.pending = pending
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	m.mint = m.mint.Next()
 	m.poll = m.poll.Restart(m.mint)
 	return m, tea.Batch(say, m.fetch(), views.NamespaceFallback(m.Title(), ns)), true

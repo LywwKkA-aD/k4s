@@ -21,6 +21,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -68,9 +69,12 @@ type Model struct {
 	poll async.Poller
 
 	table table.Model
+	width int
 	pods  []k8s.PodMetric
 	nodes []k8s.NodeMetric
-	// keys holds views.RowKey of each table row, in row order.
+	// rows are the cells of the table's rows, uncut, and keys their
+	// views.RowKey, in row order.
+	rows []table.Row
 	keys []string
 	// health is the last answer: an error over earlier rows is a stale
 	// view, one before any rows is the body.
@@ -139,7 +143,7 @@ func New(client *k8s.Client, namespace string, opts ...Option) Model {
 	if client != nil {
 		poll, _ = poll.Begin()
 	}
-	return Model{
+	m := Model{
 		client:     client,
 		namespace:  namespace,
 		mode:       modePods,
@@ -148,12 +152,14 @@ func New(client *k8s.Client, namespace string, opts ...Option) Model {
 		session:    o.session,
 		mint:       mint,
 		poll:       poll,
-		table:      newTable(modePods, namespace == ""),
+		table:      newTable(),
 		toggleKey:  key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "nodes/pods")),
 		sortKey:    key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "sort")),
 		watchKey:   key.NewBinding(key.WithKeys("w"), key.WithHelp("w", "watch")),
 		refreshKey: key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "refresh")),
 	}
+	m.table = m.laidOut()
+	return m
 }
 
 // Init sends the first fetch for the current mode.
@@ -190,8 +196,9 @@ func (m Model) timeout() time.Duration {
 func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.bodyH = msg.Height
-		m.table.SetHeight(max(m.tableHeight(), minTableRows))
+		m.bodyH, m.width = msg.Height, msg.Width
+		m.table = m.laidOut()
+		m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	case async.TickMsg:
 		var due bool
 		if m.poll, due = m.poll.Due(msg); due {
@@ -227,7 +234,7 @@ func (m Model) onReply(tok async.Token, err error, keep func(Model) Model) (view
 	report := m.report(err)
 	m.health = m.health.Track(err)
 	m.loaded, m.asked = true, false
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	if err != nil {
 		return m, tea.Batch(next, report)
 	}
@@ -279,8 +286,9 @@ func (m Model) toggle() (Model, tea.Cmd) {
 // withMode shows mode with an empty table until its first answer.
 func (m Model) withMode(md mode) Model {
 	m.mode = md
-	m.table = newTable(md, m.namespace == "")
-	m.pods, m.nodes, m.keys = nil, nil, nil
+	m.pods, m.nodes, m.rows, m.keys = nil, nil, nil, nil
+	m.table = newTable()
+	m.table = m.laidOut()
 	m.loaded, m.health = false, m.health.Reset()
 	m.pending = pendingRow{}
 	return m
