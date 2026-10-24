@@ -266,7 +266,7 @@ In pods, deployments, services, namespaces, events and nodes:
 | `enter`      | describe                                                       |
 | `l`          | tail logs; a pod with several containers opens a picker, init containers as `init:<name>` |
 | `e`          | `kubectl exec -it -- sh` (`cmd.exe` in a Windows pod)          |
-| `f`          | port-forward to the pod                                        |
+| `f`          | port-forward to the pod; the prompt opens with `8080:80`, which an empty Enter takes too |
 
 | In a deployment row | Action                                                  |
 | ------------------- | ------------------------------------------------------- |

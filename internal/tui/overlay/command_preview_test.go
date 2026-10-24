@@ -123,7 +123,6 @@ func TestOverlaysWithoutACommand(t *testing.T) {
 		overlay.NewCommand(),
 		overlay.NewHelp(overlay.HelpPage{}),
 		overlay.NewRestore(1, now),
-		overlay.NewForward(views.ForwardRequestMsg{Kind: "pod", Name: "p"}, nil),
 	} {
 		if got, ok := overlay.CommandOf(o); ok || !got.IsZero() {
 			t.Errorf("%T: CommandOf = %q, %v; want none", o, got.String(), ok)

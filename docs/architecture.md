@@ -153,7 +153,8 @@ gets every key and paste; it closes by returning nil and answers with a
 message (`TailChosenMsg`, `ForwardChosenMsg`, ...). Help closes on `?`,
 Esc or `q`; any other key or paste closes it and goes on to the root, as
 if help had not been open. Confirms ignore keys for their first 400 ms. An overlay that previews a command (the tail prompt, the
-container picker) puts it in the footer instead of the view's.
+container picker, the port prompt) puts it in the footer instead of the
+view's.
 
 ## Chrome: header, footer, status row
 

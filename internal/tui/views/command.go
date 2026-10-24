@@ -1,6 +1,8 @@
 package views
 
 import (
+	"strconv"
+
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 )
@@ -94,4 +96,14 @@ func orZero(c kubectl.Cmd, err error) kubectl.Cmd {
 		return kubectl.Cmd{}
 	}
 	return c
+}
+
+// PortForwardCommand is `kubectl port-forward -n <ns> <kind>/<name>
+// <local>:<remote>` for req, as the forwards view shows the forward it
+// becomes; the zero Cmd for a name kubectl would reject.
+func PortForwardCommand(req ForwardRequestMsg, local, remote uint16) kubectl.Cmd {
+	if kubectl.CheckLabel("namespace", req.Namespace) != nil || kubectl.CheckSubdomain(req.Kind, req.Name) != nil {
+		return kubectl.Cmd{}
+	}
+	return kubectl.New("port-forward", "-n", req.Namespace, req.Kind+"/"+req.Name, strconv.Itoa(int(local))+":"+strconv.Itoa(int(remote)))
 }

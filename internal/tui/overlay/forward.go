@@ -9,6 +9,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
 	"github.com/LywwKkA-aD/k4s/internal/tui/keys"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
@@ -24,20 +25,28 @@ type forward struct {
 	input textinput.Model
 	check BindCheck
 	err   string
+	// suggested is the pair the prompt opens with, and what an empty
+	// input stands for, as the tail prompt's 100 does.
+	suggested string
 }
 
-// NewForward opens the port prompt for req, prefilled with a non-privileged
-// local port for the remote one when req has a hint. Enter parses the pair
-// and asks check about the local port: on an error the prompt stays open
-// and shows it, otherwise it closes with ForwardChosenMsg. A nil check
-// accepts every port.
+// fallbackRemote is the remote port suggested when the request has no
+// hint (a pod or a deployment), with its local port as for any other.
+const fallbackRemote = 80
+
+// NewForward opens the port prompt for req, prefilled with the suggested
+// pair: the request's remote port, else 80, from a non-privileged local
+// port. Enter parses the pair, an empty one as the suggestion, and asks
+// check about the local port: on an error the prompt stays open and shows
+// it, otherwise it closes with ForwardChosenMsg. A nil check accepts every
+// port.
 func NewForward(req views.ForwardRequestMsg, check BindCheck) Overlay {
-	placeholder, prefill := "8080:80", ""
-	if req.RemotePort > 0 {
-		placeholder = fmt.Sprintf("%d:%d", defaultLocalPort(req.RemotePort), req.RemotePort)
-		prefill = placeholder
+	remote := req.RemotePort
+	if remote == 0 {
+		remote = fallbackRemote
 	}
-	return forward{req: req, input: newInput("❯ ", placeholder, prefill), check: check}
+	s := fmt.Sprintf("%d:%d", defaultLocalPort(remote), remote)
+	return forward{req: req, input: newInput("❯ ", s, s), check: check, suggested: s}
 }
 
 // Update edits the pair; an edit clears the last error.
@@ -60,7 +69,7 @@ func (f forward) Update(msg tea.Msg) (Overlay, tea.Cmd) {
 }
 
 func (f forward) submit() (Overlay, tea.Cmd) {
-	local, remote, err := parsePortPair(strings.TrimSpace(f.input.Value()), f.req.RemotePort)
+	local, remote, err := f.pair()
 	if err == nil && f.check != nil {
 		err = f.check(local)
 	}
@@ -69,6 +78,25 @@ func (f forward) submit() (Overlay, tea.Cmd) {
 		return f, nil
 	}
 	return nil, send(ForwardChosenMsg{Request: f.req, Local: local, Remote: remote})
+}
+
+// pair is the pair typed so far, the suggestion when nothing is.
+func (f forward) pair() (local, remote uint16, err error) {
+	raw := strings.TrimSpace(f.input.Value())
+	if raw == "" {
+		raw = f.suggested
+	}
+	return parsePortPair(raw, f.req.RemotePort)
+}
+
+// Command implements Commander: the port-forward Enter would start with
+// the pair typed so far, none while it does not parse.
+func (f forward) Command() kubectl.Cmd {
+	local, remote, err := f.pair()
+	if err != nil {
+		return kubectl.Cmd{}
+	}
+	return views.PortForwardCommand(f.req, local, remote)
 }
 
 // View shows the target, the input, the last error and the format.
@@ -87,7 +115,7 @@ func (f forward) View(width int) string {
 	if f.err != "" {
 		lines = append(lines, styles.Err.Render(f.err))
 	}
-	lines = append(lines, styles.Hint.Render("Enter start · Esc cancel · format local:remote (e.g. 8080:80)"))
+	lines = append(lines, styles.Hint.Render("Enter start · Esc cancel · default "+f.suggested+" · format local:remote"))
 	return rows(width, lines...)
 }
 
@@ -101,15 +129,8 @@ func defaultLocalPort(remote uint16) uint16 {
 }
 
 // parsePortPair accepts "local:remote", "local" (remote from the hint, or
-// the same port), ":remote" or "local:" (the same port on both sides), and
-// "" (the hint on both sides).
+// the same port), and ":remote" or "local:" (the same port on both sides).
 func parsePortPair(raw string, remoteHint uint16) (local, remote uint16, err error) {
-	if raw == "" {
-		if remoteHint == 0 {
-			return 0, 0, errors.New("port required (try 8080:80)")
-		}
-		return remoteHint, remoteHint, nil
-	}
 	localText, remoteText, paired := strings.Cut(raw, ":")
 	if !paired {
 		l, err := parsePort(localText)

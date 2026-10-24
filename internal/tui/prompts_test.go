@@ -229,9 +229,9 @@ func TestForwardPromptOpensPrefilled(t *testing.T) {
 			want: []string{"service/multi · demo", "❯ 8443:8443"},
 		},
 		{
-			name: "no hint shows a placeholder",
+			name: "no hint is prefilled too",
 			msg:  views.ForwardRequestMsg{Kind: "pod", Namespace: tuitest.NamespaceDemo, Name: tuitest.PodWeb1},
-			want: []string{"pod/web-1 · demo", "8080:80"},
+			want: []string{"pod/web-1 · demo", "❯ 8080:80", "kubectl port-forward -n demo pod/web-1 8080:80"},
 		},
 	}
 	for _, tc := range cases {
@@ -257,7 +257,6 @@ func TestForwardPromptKeepsBadInputOpen(t *testing.T) {
 		input string
 		want  string
 	}{
-		{name: "empty without a hint", input: "", want: "port required (try 8080:80)"},
 		{name: "not a number", hint: 80, input: "abc", want: `"abc" is not a port number`},
 		{name: "zero", hint: 80, input: "0", want: "port must be > 0"},
 		{name: "out of range", hint: 80, input: "70000", want: `"70000" is not a port number`},

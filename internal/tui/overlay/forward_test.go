@@ -29,7 +29,7 @@ func TestForwardPromptOpensPrefilled(t *testing.T) {
 	}{
 		{name: "privileged remote port gets a high local port", req: serviceForward(80), want: []string{"port-forward", "service/web · demo", "❯ 8080:80", "format local:remote"}},
 		{name: "high remote port is kept", req: serviceForward(8443), want: []string{"❯ 8443:8443"}},
-		{name: "no hint shows a placeholder", req: views.ForwardRequestMsg{Kind: "pod", Namespace: "demo", Name: "web-1"}, want: []string{"pod/web-1 · demo", "8080:80"}},
+		{name: "no hint is prefilled too", req: views.ForwardRequestMsg{Kind: "pod", Namespace: "demo", Name: "web-1"}, want: []string{"pod/web-1 · demo", "❯ 8080:80", "default 8080:80"}},
 		{name: "no namespace", req: views.ForwardRequestMsg{Kind: "pod", Name: "web-1"}, want: []string{"pod/web-1"}},
 	}
 	for _, tc := range cases {
@@ -63,7 +63,10 @@ func TestForwardPromptAccepts(t *testing.T) {
 		{name: "local only without a hint", input: retype("9000"), local: 9000, remote: 9000},
 		{name: "remote only", hint: 80, input: retype(":8443"), local: 8443, remote: 8443},
 		{name: "local with a colon", hint: 80, input: retype("7000:"), local: 7000, remote: 7000},
-		{name: "empty takes the hint", hint: 3000, input: retype(""), local: 3000, remote: 3000},
+		{name: "empty takes the suggestion", hint: 3000, input: retype(""), local: 3000, remote: 3000},
+		{name: "empty takes a privileged hint's suggestion", hint: 80, input: retype(""), local: 8080, remote: 80},
+		{name: "empty without a hint takes the suggestion", input: retype(""), local: 8080, remote: 80},
+		{name: "prefill without a hint", local: 8080, remote: 80},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -98,7 +101,6 @@ func TestForwardPromptKeepsBadInputOpen(t *testing.T) {
 		input string
 		want  string
 	}{
-		{name: "empty without a hint", input: "", want: "port required (try 8080:80)"},
 		{name: "not a number", hint: 80, input: "abc", want: `"abc" is not a port number`},
 		{name: "zero", hint: 80, input: "0", want: "port must be > 0"},
 		{name: "out of range", hint: 80, input: "70000", want: `"70000" is not a port number`},
@@ -116,6 +118,42 @@ func TestForwardPromptKeepsBadInputOpen(t *testing.T) {
 				t.Fatalf("bad input answered: %s", tuitest.Describe(out))
 			}
 			requireShows(t, o, tc.want, "format local:remote")
+		})
+	}
+}
+
+// TestForwardPromptPreviewsTheCommand: the footer shows the port-forward
+// Enter would start, as the tail prompt shows its logs command; a pair
+// that does not parse previews nothing.
+func TestForwardPromptPreviewsTheCommand(t *testing.T) {
+	t.Parallel()
+
+	pod := views.ForwardRequestMsg{Kind: "pod", Namespace: "demo", Name: "web-1"}
+	cases := []struct {
+		name  string
+		req   views.ForwardRequestMsg
+		input []tea.Msg
+		want  string
+	}{
+		{name: "service prefill", req: serviceForward(80), want: "kubectl port-forward -n demo service/web 8080:80"},
+		{name: "pod prefill", req: pod, want: "kubectl port-forward -n demo pod/web-1 8080:80"},
+		{name: "typed pair", req: pod, input: retype("9000:3000"), want: "kubectl port-forward -n demo pod/web-1 9000:3000"},
+		{name: "empty", req: serviceForward(443), input: retype(""), want: "kubectl port-forward -n demo service/web 8443:443"},
+		{name: "not a pair", req: pod, input: retype("abc")},
+		{name: "a name kubectl rejects", req: views.ForwardRequestMsg{Kind: "pod", Namespace: "demo", Name: "--all"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			o, _ := feed(t, overlay.NewForward(tc.req, allowAll), tc.input...)
+			cmd, ok := overlay.CommandOf(o)
+			got := cmd.String()
+			if cmd.IsZero() {
+				got = ""
+			}
+			if !ok || got != tc.want {
+				t.Errorf("command = %q (previews %v), want %q", got, ok, tc.want)
+			}
 		})
 	}
 }

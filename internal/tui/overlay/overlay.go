@@ -70,7 +70,7 @@ func send(msg tea.Msg) tea.Cmd {
 
 // Commander is implemented by overlays that preview a kubectl command: the
 // tail prompt shows the logs it would open, the container picker the logs
-// or exec its pick leads to. The root shows it in the footer in place of
+// or exec its pick leads to, the port prompt the port-forward it starts. The root shows it in the footer in place of
 // the view's command, and y copies it. Like a view's, it carries neither
 // --context nor --kubeconfig; the root adds them.
 type Commander interface {

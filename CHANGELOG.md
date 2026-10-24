@@ -239,7 +239,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   `--disable`?), minikube has an addon, and elsewhere it gives the install
   command.
 - A port-forward prompt with a bad or busy port stays open and shows the
-  error.
+  error. It opens with a pair for pods and deployments too (`8080:80`, as
+  a service gets its first port), an empty one means that pair, and the
+  footer shows the `kubectl port-forward` Enter will start.
 - The credential plugin output printed after exit has each line once, with
   a count for its repeats (`… (×96)`): a plugin runs for every request and
   says the same thing each time.

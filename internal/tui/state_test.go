@@ -183,7 +183,7 @@ func TestForwardPromptRefusesABusyPort(t *testing.T) {
 	}
 
 	req := views.ForwardRequestMsg{Kind: "pod", Namespace: tuitest.NamespaceDemo, Name: tuitest.PodWeb1}
-	m, _ := tuitest.Drive(t, started(t, tuitest.NewFakeClient(t)), req, tuitest.Type(fmt.Sprintf("%d:80", addr.Port)), tuitest.Enter())
+	m, _ := tuitest.Drive(t, started(t, tuitest.NewFakeClient(t)), req, clearInput(), tuitest.Type(fmt.Sprintf("%d:80", addr.Port)), tuitest.Enter())
 	// The prompt stays open with the reason, so another port is one edit away.
 	requireScreen(t, m, fmt.Sprintf("local port %d already in use — pick another", addr.Port), fmt.Sprintf("❯ %d:80", addr.Port))
 	requireView(t, m, "dashboard")
@@ -249,7 +249,7 @@ func TestForwardThatCannotBeSavedWarns(t *testing.T) {
 	port := freePort(t)
 	req := views.ForwardRequestMsg{Kind: "job", Namespace: tuitest.NamespaceDemo, Name: "nightly"}
 
-	m, _ := tuitest.Drive(t, started(t, tuitest.NewFakeClient(t)), req, tuitest.Type(fmt.Sprintf("%d:80", port)), tuitest.Enter())
+	m, _ := tuitest.Drive(t, started(t, tuitest.NewFakeClient(t)), req, clearInput(), tuitest.Type(fmt.Sprintf("%d:80", port)), tuitest.Enter())
 	if got := footer(m); !strings.Contains(got, `port-forward: unknown kind "job"`) {
 		t.Errorf("footer = %q", got)
 	}
