@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -169,27 +170,69 @@ func (m Model) footerCommandRow(width int) string {
 	return styles.KubectlHint.Render(ansi.Truncate(shown, width, "…"))
 }
 
-// footerBindings are the key hints: the root's keys, the view's, then o
-// on a view with an object to open (views.Selection; elsewhere o just
-// says there is none). o comes last because the row is cut to the width:
-// ahead of the view's hints it would push them, the watch state among
-// them, off a narrow terminal. The help lists o on every view.
+// footerBindings are the key hints: the view's own, then ? help, then the
+// root's. The row is cut to the width, so the root's keys, which ? lists
+// on every view, are the first a narrow terminal loses, and the view's,
+// the watch state among them, the last. ctrl+c is in ? only; esc is
+// hinted where it does something (escActs), and o on a view with an
+// object to open (views.Selection; elsewhere o just says there is none).
 func (m Model) footerBindings() []string {
-	quitLabel := "q quit"
-	if m.current.Title() != viewDashboard {
-		quitLabel = "q home"
+	bindings := hintLabels(m.current.Help())
+	bindings = append(bindings, m.keys.Help.Help().Key+" help", m.quitHint())
+	if m.escActs() {
+		bindings = append(bindings, m.keys.Back.Help().Key+" back")
 	}
-	bindings := []string{quitLabel, "^c quit", "esc back", ": command", "? help", "y copy"}
-	for _, b := range m.current.Help() {
-		h := b.Help()
-		if h.Key != "" && h.Desc != "" {
-			bindings = append(bindings, h.Key+" "+h.Desc)
-		}
-	}
+	bindings = append(bindings, m.keys.Command.Help().Key+" command", m.keys.Copy.Help().Key+" copy")
 	if _, ok := m.current.(views.Selection); ok {
 		bindings = append(bindings, m.keys.YAML.Help().Key+" yaml")
 	}
 	return bindings
+}
+
+// hintLabels are bs as hints, "key desc"; a binding without both is left
+// out.
+func hintLabels(bs []key.Binding) []string {
+	out := make([]string, 0, len(bs))
+	for _, b := range bs {
+		if h := b.Help(); h.Key != "" && h.Desc != "" {
+			out = append(out, h.Key+" "+h.Desc)
+		}
+	}
+	return out
+}
+
+// quitHint is q's hint: home, or quit on the dashboard.
+func (m Model) quitHint() string {
+	if m.current.Title() == viewDashboard {
+		return m.keys.Quit.Help().Key + " quit"
+	}
+	return m.keys.Quit.Help().Key + " home"
+}
+
+// escActs reports whether Esc would do anything: bring a previous view
+// back, or take a step back in the view (views.BackHandler), which is
+// asked only when there is no history, since the answer is then needed.
+// On the dashboard's banner with nothing behind it Esc does nothing.
+func (m Model) escActs() bool {
+	if len(m.history) > 0 {
+		return true
+	}
+	if s, ok := m.current.(stepper); ok {
+		return s.CanStepBack()
+	}
+	b, ok := m.current.(views.BackHandler)
+	if !ok {
+		return false
+	}
+	_, _, used := b.Back()
+	return used
+}
+
+// stepper is a views.BackHandler that tells whether Esc would take a step
+// without taking it: the hints are drawn on every frame, and the
+// dashboard's Back lays the screen out again.
+type stepper interface {
+	CanStepBack() bool
 }
 
 // activeCommand is the command the footer's second row shows: the open

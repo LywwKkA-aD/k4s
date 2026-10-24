@@ -1,2 +1,2 @@
- q quit  ·  ^c quit  ·  esc back  ·  : command  ·  ? help  ·  y copy  ·  tab/0-7 panel  ·  ←→ neighbour  ·  ↑↓ row  ·  r refresh  ·  w paused  ·  o yaml
+ tab/0-7 panel  ·  ←→ neighbour  ·  ↑↓ row  ·  r refresh  ·  w paused  ·  ? help  ·  q quit  ·  : command  ·  y copy  ·  o yaml
  ≈ kubectl get nodes,pods,deploy,sts,ds -A

@@ -150,7 +150,7 @@ func TestCopyIsListedInHintsAndHelp(t *testing.T) {
 	t.Parallel()
 
 	m := started(t, tuitest.NewFakeClient(t))
-	if row := statusRow(footer(m)); !strings.Contains(row, "? help  ·  y copy") {
+	if row := statusRow(footer(m)); !strings.Contains(row, ": command  ·  y copy") {
 		t.Errorf("hints row = %q", row)
 	}
 	m, _ = tuitest.Drive(t, m, tuitest.Press("?"))

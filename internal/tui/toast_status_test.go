@@ -74,7 +74,7 @@ func TestToastShowsAsItsLevel(t *testing.T) {
 				t.Fatalf("status row = %q", got)
 			}
 			clk.Advance(status.TTL)
-			if got := statusRow(footer(m)); !strings.HasPrefix(got, "q quit") {
+			if got := statusRow(footer(m)); !strings.Contains(got, "? help") {
 				t.Fatalf("status row at the ttl = %q, want the hints back", got)
 			}
 		})

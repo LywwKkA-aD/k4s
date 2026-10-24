@@ -15,5 +15,5 @@ RESTARTS       AGE
 
 
 ────────────────────────────────────────────────────────────
- q home  ·  ^c quit  ·  esc back  ·  : command  ·  ? help …
+ enter describe  ·  l logs  ·  e exec  ·  f port-forward  …
  kubectl get pods -A

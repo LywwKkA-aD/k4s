@@ -111,7 +111,7 @@ func TestErrorGoesOnTheFirstKeyAfterTheTTL(t *testing.T) {
 		t.Fatalf("error gone before any key: %q", got)
 	}
 	m, _ = tuitest.Drive(t, m, tuitest.Press("x"))
-	if got := statusRow(footer(m)); !strings.HasPrefix(got, "q quit") {
+	if got := statusRow(footer(m)); !strings.Contains(got, "? help") {
 		t.Fatalf("status row after the key = %q, want the hints back", got)
 	}
 }
@@ -121,7 +121,7 @@ func TestOpeningTheCommandBarClearsTheStatus(t *testing.T) {
 
 	m, _ := tuitest.Drive(t, started(t, nil), colon("nope")...)
 	m, _ = tuitest.Drive(t, m, tuitest.Press(":"), tuitest.Esc())
-	if got := statusRow(footer(m)); !strings.HasPrefix(got, "q quit") {
+	if got := statusRow(footer(m)); !strings.Contains(got, "? help") {
 		t.Fatalf("status row = %q, want the hints", got)
 	}
 }

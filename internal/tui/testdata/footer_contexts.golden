@@ -1,2 +1,2 @@
- q home  ·  ^c quit  ·  esc back  ·  : command  ·  ? help  ·  y copy  ·  enter switch  ·  r refresh
+ enter switch  ·  r refresh  ·  ? help  ·  q home  ·  esc back  ·  : command  ·  y copy
  kubectl config get-contexts

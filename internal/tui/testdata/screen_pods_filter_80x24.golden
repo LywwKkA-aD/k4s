@@ -19,5 +19,5 @@
 
 
 ────────────────────────────────────────────────────────────────────────────────
- q home  ·  ^c quit  ·  esc back  ·  : command  ·  ? help  ·  y copy  ·  enter…
+ enter describe  ·  l logs  ·  e exec  ·  f port-forward  ·  / filter  ·  w wa…
  kubectl get pods -A

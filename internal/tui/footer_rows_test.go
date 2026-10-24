@@ -103,7 +103,7 @@ func TestLongFooterRowsEndInAnEllipsis(t *testing.T) {
 	m, _ = tuitest.Drive(t, m, views.NamespaceSelectedMsg{Namespace: tuitest.NamespaceDemo})
 	block := footerBlock(t, m)
 	hints, command := strings.TrimSpace(block[1]), strings.TrimSpace(block[2])
-	if !strings.HasPrefix(hints, "q home") || !strings.HasSuffix(hints, "…") {
+	if !strings.HasPrefix(hints, "enter describe") || !strings.HasSuffix(hints, "…") {
 		t.Errorf("hints row = %q, want it cut with an ellipsis", hints)
 	}
 	if command != "kubectl get pods -n demo" {

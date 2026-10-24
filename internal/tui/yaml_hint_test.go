@@ -55,38 +55,6 @@ func TestYAMLKeyHint(t *testing.T) {
 	}
 }
 
-// TestViewHintsComeBeforeTheYAMLHint: the footer is cut to the width, so
-// a global hint ahead of the view's would push them, the watch state among
-// them, off a narrow terminal. The view's first hint follows y copy.
-func TestViewHintsComeBeforeTheYAMLHint(t *testing.T) {
-	t.Parallel()
-
-	cases := []struct {
-		name  string
-		width int
-		input []tea.Msg
-		want  string
-	}{
-		{name: "pods at 80 columns", width: 80, input: colon("pods"), want: "y copy  ·  ent"},
-		{name: "describe at 80 columns", width: 80, input: []tea.Msg{views.DescribeRequestMsg{Kind: "pod", Namespace: tuitest.NamespaceDemo, Name: tuitest.PodWeb1}}, want: "y copy  ·  "},
-		{name: "pods in a namespace at 160 columns", width: screenW, input: []tea.Msg{views.NamespaceSelectedMsg{Namespace: tuitest.NamespaceDemo}}, want: "w watch 5s"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			m, _ := tuitest.Mount(t, tui.New(tuitest.NewFakeClient(t), nil, instantFrames()), tc.width, screenH)
-			m, _ = tuitest.Drive(t, m, tc.input...)
-			hints := hintsRow(m)
-			if !strings.Contains(hints, tc.want) {
-				t.Errorf("hints lack %q: %q", tc.want, hints)
-			}
-			if strings.Contains(hints, "y copy  ·  o y") {
-				t.Errorf("o yaml comes before the view's hints: %q", hints)
-			}
-		})
-	}
-}
-
 // TestHelpListsTheYAMLKey: the help's global keys have o.
 func TestHelpListsTheYAMLKey(t *testing.T) {
 	t.Parallel()

@@ -15,5 +15,5 @@
 
 
 ────────────────────────────────────────────────────────────
- q quit  ·  ^c quit  ·  esc back  ·  : command  ·  ? help …
+ tab/0-7 panel  ·  ←→ neighbour  ·  ↑↓ row  ·  r refresh  …
  kubectl exec -it -n demo -c sidecar multi-0 -- sh

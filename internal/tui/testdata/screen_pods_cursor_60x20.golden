@@ -15,5 +15,5 @@ RESTARTS       AGE
 90m
  kube-sys…  coredns-0         1/1    Running           0
 ────────────────────────────────────────────────────────────
- q home  ·  ^c quit  ·  esc back  ·  : command  ·  ? help …
+ enter describe  ·  l logs  ·  e exec  ·  f port-forward  …
  kubectl get pods -A

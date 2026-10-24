@@ -1,2 +1,2 @@
- q home  ·  ^c quit  ·  esc back  ·  : command  ·  ? help  ·  y copy  ·  enter describe object  ·  W warnings only  ·  / filter  ·  w watch 5s  ·  r refresh  …
+ enter describe object  ·  W warnings only  ·  / filter  ·  w watch 5s  ·  r refresh  ·  ? help  ·  q home  ·  esc back  ·  : command  ·  y copy  ·  o yaml
  kubectl events -A

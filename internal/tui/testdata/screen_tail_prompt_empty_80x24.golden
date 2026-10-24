@@ -19,5 +19,5 @@
 
 
 ────────────────────────────────────────────────────────────────────────────────
- q quit  ·  ^c quit  ·  esc back  ·  : command  ·  ? help  ·  y copy  ·  tab/0…
+ tab/0-7 panel  ·  ←→ neighbour  ·  ↑↓ row  ·  r refresh  ·  w 5s  ·  ? help  …
  kubectl logs -f web-1 --tail=100 -n demo

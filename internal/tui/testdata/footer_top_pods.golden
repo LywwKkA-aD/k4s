@@ -1,2 +1,2 @@
- q home  ·  ^c quit  ·  esc back  ·  : command  ·  ? help  ·  y copy  ·  n nodes/pods  ·  s sort cpu  ·  w watch 5s  ·  r refresh
+ n nodes/pods  ·  s sort cpu  ·  w watch 5s  ·  r refresh  ·  ? help  ·  q home  ·  esc back  ·  : command  ·  y copy
  kubectl top pods -A --sort-by=cpu

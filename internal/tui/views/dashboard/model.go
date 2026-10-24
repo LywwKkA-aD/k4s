@@ -280,6 +280,13 @@ func (m Model) Back() (views.View, tea.Cmd, bool) {
 	return m.relayout(), nil, true
 }
 
+// CanStepBack reports whether Back would take a step, without the layout
+// Back does: the root asks on every frame, to hint esc only where it acts.
+func (m Model) CanStepBack() bool {
+	_, used := m.mem.focus.back()
+	return used
+}
+
 // shown is which optional panels the cluster has.
 func (m Model) shown() shown {
 	return shown{k3s: m.mem.snap.K3s.Shown, top: m.mem.snap.Caps.Metrics}

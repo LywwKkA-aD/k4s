@@ -177,7 +177,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 ### Changed
 
 - The footer is always two rows: key hints or a status message, then the
-  kubectl command.
+  kubectl command. The hints lead with the view's own keys, then `? help`
+  and the global keys, which a narrow terminal cuts first; `ctrl+c` is in
+  `?` only, and `esc back` shows only where Esc does something.
 - Footer commands can be pasted as they are: they carry `--context` when
   k4s was started with `--context` or talks to another context than the
   kubeconfig's current-context, and `--kubeconfig` when k4s reads a
