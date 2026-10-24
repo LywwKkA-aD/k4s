@@ -277,8 +277,8 @@ Every command a session leads to is recorded once (`recap`) and printed
 after the TUI exits, at most 15, least recently used first; one that sets
 a session flag is left out. A view's command is recorded when the view is
 installed and again whenever a message changes it in place (`p` in logs,
-`W` in events); the dashboard's follows its cursor, so only its opening
-counts.
+`W` in events). The dashboard is left out: its command follows its
+cursor, and going home is not a command the user asked for.
 
 ## Sanitize
 

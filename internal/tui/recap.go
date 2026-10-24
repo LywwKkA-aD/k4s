@@ -51,9 +51,8 @@ func (r recap) add(c kubectl.Cmd) recap {
 }
 
 // noteRecap records the command behind an exec or a port-forward the user
-// asked for. View opens, describe and logs are recorded when their view is
-// installed (swap), and again when they change it (noteViewCommand). Any
-// other message changes nothing.
+// asked for. Views record theirs through noteViewCommand. Any other
+// message changes nothing.
 func (m Model) noteRecap(msg tea.Msg) Model {
 	var cmd kubectl.Cmd
 	switch msg := msg.(type) {
@@ -73,10 +72,11 @@ func unmarked(line string) string {
 	return strings.TrimPrefix(line, kubectl.ApproxMark+" ")
 }
 
-// noteViewCommand records the command of the view on screen after it
-// handled a message, so one a key changed in place (p in logs, W in events,
-// n and s in top) is recorded too. The dashboard's command follows its
-// cursor, so it is recorded only when the dashboard is installed.
+// noteViewCommand records the command of the view on screen when it is
+// installed and after it handled a message, so one a key changed in place
+// (p in logs, W in events, n and s in top) is recorded too. The dashboard
+// is left out: its command follows a cursor, and going home is not a
+// command the user asked for.
 func (m Model) noteViewCommand() Model {
 	if m.current == nil || m.current.Title() == viewDashboard {
 		return m

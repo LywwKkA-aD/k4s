@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/LywwKkA-aD/k4s/internal/tui"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -80,6 +82,18 @@ func TestRecapNotesCommandsChangedInPlace(t *testing.T) {
 		"kubectl top nodes --sort-by=cpu",
 	}
 	if got := m.Recap(); !slices.Equal(got, want) {
+		t.Fatalf("recap = %q, want %q", got, want)
+	}
+}
+
+// Going back to the dashboard is not a command the user asked for, and its
+// footer follows a cursor the user left there: nothing of it is recorded.
+func TestRecapLeavesTheDashboardOut(t *testing.T) {
+	t.Parallel()
+
+	m := started(t, tuitest.NewFakeClient(t))
+	m, _ = tuitest.Drive(t, m, then(tuitest.Keys("1"), []tea.Msg{tuitest.Press("down")}, colon("nodes"), tuitest.Keys("q"), colon("dashboard"))...)
+	if got, want := m.Recap(), []string{"kubectl get nodes -o wide"}; !slices.Equal(got, want) {
 		t.Fatalf("recap = %q, want %q", got, want)
 	}
 }
