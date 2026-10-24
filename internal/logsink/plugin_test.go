@@ -267,6 +267,13 @@ func TestHeldReportIsInert(t *testing.T) {
 		{name: "CRLF becomes LF", in: "a\r\nb\r\n", want: header + "a\nb\n"},
 		{name: "only escapes print nothing", in: "\x1b[2J\x1b]0;t\x07", want: ""},
 		{name: "truncated output says so", in: "tail\n", truncated: true, want: cutHeader + "tail\n"},
+		// A plugin runs on every request the TUI makes and says the same
+		// thing each time: each line comes once, in the order lines first
+		// came, with its count.
+		{name: "a repeated line comes once with its count", in: strings.Repeat("refusing to prompt\n", 96), want: header + "refusing to prompt (×96)\n"},
+		{name: "repeats of several lines", in: "a\nb\na\nc\nb\na\n", want: header + "a (×3)\nb (×2)\nc\n"},
+		{name: "repeats count once inert", in: "x\x1b[31m\nx\n", want: header + "x (×2)\n"},
+		{name: "blank lines go", in: "a\n\n  \nb\n", want: header + "a\nb\n"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

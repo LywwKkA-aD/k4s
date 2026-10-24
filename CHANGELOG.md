@@ -236,6 +236,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   command.
 - A port-forward prompt with a bad or busy port stays open and shows the
   error.
+- The credential plugin output printed after exit has each line once, with
+  a count for its repeats (`… (×96)`): a plugin runs for every request and
+  says the same thing each time.
 - Saved port-forwards are bound to their cluster: context, API server and
   CA. Stock k3s names every context `default` at `127.0.0.1:6443`, so a
   forward saved on one k3s cluster no longer comes back on another. Forwards

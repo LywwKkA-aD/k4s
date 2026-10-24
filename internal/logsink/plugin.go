@@ -130,21 +130,45 @@ func (c *stderrCapture) flush(w io.Writer) error {
 
 // heldReport is what flush prints for held plugin output: a header, then
 // the output as inert text (sanitize.Text), since it reaches the real
-// terminal once k4s has given it back. Nothing held, or nothing left once
-// inert, prints nothing.
+// terminal once k4s has given it back, its repeats collapsed. Nothing
+// held, or nothing left once inert, prints nothing.
 func heldReport(data []byte, truncated bool) string {
-	text := sanitize.Text(string(data))
+	text := collapse(sanitize.Text(string(data)))
 	if text == "" {
 		return ""
-	}
-	if !strings.HasSuffix(text, "\n") {
-		text += "\n"
 	}
 	header := "k4s: exec credential plugin output while k4s was running:\n"
 	if truncated {
 		header = "k4s: exec credential plugin output while k4s was running (last 64 KiB):\n"
 	}
 	return header + text
+}
+
+// collapse is text with each line once, in the order lines first came, and
+// " (×n)" after a line that came n times: the plugin runs for every
+// request the TUI makes and says the same thing each time. Blank lines go.
+func collapse(text string) string {
+	var order []string
+	counts := map[string]int{}
+	for line := range strings.Lines(text) {
+		line = strings.TrimRight(line, "\r\n")
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		if counts[line] == 0 {
+			order = append(order, line)
+		}
+		counts[line]++
+	}
+	var b strings.Builder
+	for _, line := range order {
+		b.WriteString(line)
+		if n := counts[line]; n > 1 {
+			fmt.Fprintf(&b, " (×%d)", n)
+		}
+		b.WriteByte('\n')
+	}
+	return b.String()
 }
 
 // routeWriter receives everything plugins write to the pipe and sends it
