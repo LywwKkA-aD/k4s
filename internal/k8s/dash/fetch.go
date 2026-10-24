@@ -134,9 +134,10 @@ func (f Fetcher) timed(ctx context.Context, r Request, now time.Time) outcome {
 	}
 	cctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	cctx, stamp := withSent(cctx)
 	start := time.Now()
 	o := f.call(cctx, r, now)
-	o.wall = time.Since(start)
+	o.wall = stamp.since(start)
 	o.req, o.ns = r, r.Namespace
 	if o.requests == 0 {
 		o.requests = 1

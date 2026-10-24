@@ -28,12 +28,12 @@ type Source struct {
 	Exec bool
 }
 
-// NewSource builds the dashboard's clients from c. Typed calls use a
-// dashboard-only copy of c's config that speaks protobuf; Tables, CRDs and
-// metrics stay JSON through c's own REST client, since a Table over
-// protobuf is answered with 406. A client without a RestConfig, or whose
-// clientset is not a real one (a fake that only names a server), is used
-// as it is.
+// NewSource builds the dashboard's clients from c, from copies of its
+// config whose transport stamps when a request goes out (see stampWire).
+// Typed calls speak protobuf; Tables, CRDs and metrics stay JSON, since a
+// Table over protobuf is answered with 406. A client without a
+// RestConfig, or whose clientset is not a real one (a fake that only
+// names a server), is used as it is.
 func NewSource(c *k8s.Client) (Source, error) {
 	if c == nil || c.Clientset == nil {
 		return Source{}, ErrNoClient
@@ -48,19 +48,24 @@ func NewSource(c *k8s.Client) (Source, error) {
 		return src, nil
 	}
 	cfg := rest.CopyConfig(c.RestConfig)
-	cfg.ContentType = runtime.ContentTypeProtobuf
-	cfg.AcceptContentTypes = runtime.ContentTypeProtobuf + "," + runtime.ContentTypeJSON
-	var typed kubernetes.Interface
+	cfg.Wrap(stampWire)
+	proto := rest.CopyConfig(cfg)
+	proto.ContentType = runtime.ContentTypeProtobuf
+	proto.AcceptContentTypes = runtime.ContentTypeProtobuf + "," + runtime.ContentTypeJSON
+	var typed, plain *kubernetes.Clientset
 	// An exec credential plugin keeps the stderr it sees when the clientset
 	// is built; the TUI owns the terminal by now.
 	err := logsink.CapturePluginStderr(func() error {
-		cs, err := kubernetes.NewForConfig(cfg)
-		typed = cs
+		var err error
+		if typed, err = kubernetes.NewForConfig(proto); err != nil {
+			return err
+		}
+		plain, err = kubernetes.NewForConfig(cfg)
 		return err
 	})
 	if err != nil {
 		return Source{}, fmt.Errorf("build dashboard clientset: %w", err)
 	}
-	src.Typed = typed
+	src.Typed, src.REST = typed, plain.Discovery().RESTClient()
 	return src, nil
 }
