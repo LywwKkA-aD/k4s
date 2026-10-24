@@ -67,8 +67,14 @@ type Plan struct {
 const never = time.Duration(1<<63 - 1)
 
 // resolveCap bounds the typed lookups that give Table rows their namespace
-// and crashing container.
-const resolveCap = 10
+// and crashing container. firstResolveCap is the bound of the first
+// refresh that lists pods and of r, which forgets every lookup: they place
+// what a fresh screen draws at once, instead of showing — for a namespace
+// until the next tick.
+const (
+	resolveCap      = 10
+	firstResolveCap = 3 * resolveCap
+)
 
 // MakePlan returns the due set and the next interval for in. It reads no
 // clock and starts nothing.
@@ -79,6 +85,9 @@ func MakePlan(in PlanInput) Plan {
 		Scope:      in.Scope,
 		Cadence:    fastInterval(in),
 		ResolveCap: resolveCap,
+	}
+	if in.Force || !in.Ledger[Pods].Answered {
+		p.ResolveCap = firstResolveCap
 	}
 	p.Slowed = p.Cadence > fastStretch(in.Focus)
 	next := time.Duration(-1)

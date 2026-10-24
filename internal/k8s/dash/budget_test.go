@@ -106,9 +106,9 @@ func TestRequestBudget(t *testing.T) {
 		maxPerPod int // bytes per pod row in the pods Table
 		firstLoad int
 	}{
-		{pods: 200, cadence: 5 * sec, maxPerMin: 60, maxBytes: 768 << 10, maxPerPod: 400, firstLoad: 18 + resolveCap},
-		{pods: 2000, cadence: 15 * sec, maxPerMin: 60, maxBytes: 3 << 20, maxPerPod: 400, firstLoad: 18 + resolveCap},
-		{pods: 5000, cadence: 15 * sec, maxPerMin: 60, maxBytes: 7 << 20, maxPerPod: 400, firstLoad: 18 + resolveCap},
+		{pods: 200, cadence: 5 * sec, maxPerMin: 60, maxBytes: 768 << 10, maxPerPod: 400, firstLoad: 18 + firstResolveCap},
+		{pods: 2000, cadence: 15 * sec, maxPerMin: 60, maxBytes: 3 << 20, maxPerPod: 400, firstLoad: 18 + firstResolveCap},
+		{pods: 5000, cadence: 15 * sec, maxPerMin: 60, maxBytes: 7 << 20, maxPerPod: 400, firstLoad: 18 + firstResolveCap},
 	}
 	for _, tc := range cases {
 		t.Run(fmt.Sprint(tc.pods), func(t *testing.T) {

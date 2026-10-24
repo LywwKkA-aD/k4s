@@ -22,17 +22,19 @@ func mountMoving(t *testing.T, f *feed, w, h int, opts ...dashboard.Option) dash
 	return m
 }
 
-// TestFirstSnapshotSpringsUp: on the first snapshot the bars and counts
-// spring up from zero, with the wordmark's shimmer in the wide layout, in
-// at most 8 frames; then the clock stops.
+// TestFirstSnapshotSpringsUp: on the first snapshot the bars spring up
+// from zero, with the wordmark's shimmer in the wide layout, in at most 8
+// frames; then the clock stops. The counts show their values from the
+// first frame: a total rolling up from 0 beside a legend that already
+// says Running 171 reads as a wrong number.
 func TestFirstSnapshotSpringsUp(t *testing.T) {
 	t.Parallel()
 
 	for _, size := range [][2]int{{wideW, wideH}, {120, 34}, {80, 18}} {
 		f := newFeed(busyK3s)
 		m := mountMoving(t, f, size[0], size[1])
-		if strings.Contains(tuitest.Screen(m), "185") {
-			t.Fatalf("%v: the pods total did not start from zero", size)
+		if screen := tuitest.Screen(m); !strings.Contains(screen, "185") || strings.Contains(screen, "0 · 33 ns") {
+			t.Fatalf("%v: the pods total rolled up instead of showing 185:\n%s", size, screen)
 		}
 		m, fired := f.settle(t, m)
 		if n := framesIn(fired); n < 2 || n > 8 {

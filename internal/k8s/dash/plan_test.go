@@ -233,7 +233,7 @@ func TestMakePlanResourceVersions(t *testing.T) {
 		}
 	}
 	force := MakePlan(PlanInput{Now: 7 * sec, Force: true, Watch: true, Focus: active(), Ledger: allFetched()})
-	if !force.Force || force.ResolveCap != resolveCap {
+	if !force.Force || force.ResolveCap != firstResolveCap {
 		t.Fatalf("force plan = %+v", force)
 	}
 	for _, r := range force.Due {

@@ -247,8 +247,8 @@ func TestForceReadsConsistentlyAndRedoesLookups(t *testing.T) {
 			t.Errorf("r: %s %q read RV %q", r.verb, r.resource, r.rv)
 		}
 	}
-	if lookups != resolveCap {
-		t.Fatalf("r redid %d lookups, want %d", lookups, resolveCap)
+	if want := min(len(wanted(s.st, s.Caps.K3s, fixedNow)), firstResolveCap); lookups != want {
+		t.Fatalf("r redid %d lookups, want %d", lookups, want)
 	}
 	if s.Requests != len(log) {
 		t.Fatalf("snapshot counts %d requests, server saw %d", s.Requests, len(log))

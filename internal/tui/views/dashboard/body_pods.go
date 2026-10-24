@@ -77,7 +77,7 @@ func podsHead(f frame, w int, items []podItem, h int) []string {
 		bar := viz.PhaseBar(f.th, max(w-2-2-ansi.StringWidth(tally)-1, 0), counts, f.prog)
 		return fitHead(h, need, []string{" " + bar + "  " + tally})
 	}
-	total := "  " + padLeft(strconv.Itoa(f.roll(f.snap.Pods.Total)), len(strconv.Itoa(f.snap.Pods.Total)))
+	total := "  " + strconv.Itoa(f.snap.Pods.Total)
 	bar := " " + viz.PhaseBar(f.th, max(w-2-len(total), 0), counts, f.prog) + total
 	legend := " " + viz.PhaseLegend(f.th, w-2, counts)
 	if f.kind != kindWide {
@@ -248,12 +248,11 @@ func podRowCells(p dash.PodRow, cols podCols) []string {
 	return cells
 }
 
-// podsInfo is the top border's note: "185 · 33 ns", or "41 · ns shop";
-// the total rolls up with the bars.
+// podsInfo is the top border's note: "185 · 33 ns", or "41 · ns shop".
 func podsInfo(f frame) string {
 	s := f.snap
 	p := s.Pods
-	total := f.roll(p.Total)
+	total := p.Total
 	if !readable(p.Avail) {
 		return ""
 	}

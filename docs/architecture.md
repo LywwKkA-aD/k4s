@@ -341,7 +341,9 @@ snap  = fetch(ctx, plan, snap)            // requests, then a new Snapshot
   column drops its metric instead of guessing; typed lists go over
   protobuf through a dashboard-only copy of the config. A Table without
   objects has no namespace or containers, so the few flagged rows get a
-  typed lookup by name, at most ten per refresh; healthy rows cost nothing.
+  typed lookup by name, at most ten per refresh (thirty on the first
+  refresh that lists pods and on `r`, so a fresh screen has no row
+  waiting for its namespace); healthy rows cost nothing.
   Polls read `resourceVersion=0`; the `limit=1` service count and `r` read
   consistently, since `resourceVersion=0` ignores `limit`.
 - **Snapshot.** Every panel as data, each panel and row with its exact

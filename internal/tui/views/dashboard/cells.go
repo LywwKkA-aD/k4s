@@ -1,7 +1,6 @@
 package dashboard
 
 import (
-	"math"
 	"strings"
 	"time"
 
@@ -39,7 +38,7 @@ type frame struct {
 	// changed is the wall time of the last snapshot that showed something
 	// new.
 	changed time.Time
-	// prog is how far the bars and counts have sprung up, 0 to 1.
+	// prog is how far the bars have sprung up, 0 to 1; counts never roll.
 	prog float64
 	// beat is the heartbeat glyph, or the spinner's while it runs.
 	beat string
@@ -234,11 +233,6 @@ func ago(d time.Duration) string { return dash.FormatAgo(d) }
 type glow struct {
 	panel                     dash.Panel
 	border, verdict, wordmark int
-}
-
-// roll is n as far as the counts have rolled up.
-func (f frame) roll(n int) int {
-	return int(math.Round(float64(n) * f.prog))
 }
 
 // isNew reports a problem row for k that appeared since the last poll at
