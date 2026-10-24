@@ -1,3 +1,5 @@
+//go:build cluster
+
 package k8s
 
 import (
@@ -11,7 +13,7 @@ import (
 
 // clusterKubeconfigEnv names a kubeconfig for a live cluster. When it is
 // set, TestPodColumnsMatchKubectl compares ListPods with kubectl; it only
-// reads from the cluster.
+// reads from the cluster. make test-cluster sets it.
 const clusterKubeconfigEnv = "K4S_CLUSTER_KUBECONFIG"
 
 func TestPodColumnsMatchKubectl(t *testing.T) {
@@ -28,7 +30,8 @@ func TestPodColumnsMatchKubectl(t *testing.T) {
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "kubectl", "get", "pods", "--all-namespaces", "--no-headers")
-	cmd.Env = append(os.Environ(), "KUBECONFIG="+path)
+	// A throwaway HOME keeps kubectl's cache off the developer's ~/.kube.
+	cmd.Env = append(os.Environ(), "KUBECONFIG="+path, "HOME="+t.TempDir())
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("kubectl get pods: %v", err)
