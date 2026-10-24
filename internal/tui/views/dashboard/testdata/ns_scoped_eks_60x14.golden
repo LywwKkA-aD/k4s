@@ -1,4 +1,4 @@
-›◆ ns shop (cluster-wide list forbidden)  +3   ◆ 14:02:00 ⣽ 
+›◆ ns shop (cluster-wide list forbidden)  +3     ◆ 14:02:00 
  ▸ next  kubectl auth can-i --list -n shop                  
    1 cluster    ● api ready · — ns forbidden · 4/4 pvc Boun…
    2 nodes      — nodes forbidden                           

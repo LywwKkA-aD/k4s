@@ -228,11 +228,6 @@ func summaryOf(f frame, p dash.Panel) string {
 	return ""
 }
 
-// beat is the banner's heartbeat glyph: the spinner's frame while it
-// runs, nothing before the first answer.
-func (m Model) beat() string {
-	if !m.mem.loaded && !m.mo.spinning {
-		return ""
-	}
-	return m.mo.beatGlyph(m.mem.beat)
-}
+// beat is the banner's spinner frame while a refresh asked for runs
+// slow, nothing otherwise.
+func (m Model) beat() string { return m.mo.spinGlyph() }

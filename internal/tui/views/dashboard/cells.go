@@ -40,7 +40,7 @@ type frame struct {
 	changed time.Time
 	// prog is how far the bars have sprung up, 0 to 1; counts never roll.
 	prog float64
-	// beat is the heartbeat glyph, or the spinner's while it runs.
+	// beat is the spinner's frame while it runs, "" at rest.
 	beat string
 	// fresh holds the problem rows that appeared since the last poll at
 	// least freshFor ago, by rowName.

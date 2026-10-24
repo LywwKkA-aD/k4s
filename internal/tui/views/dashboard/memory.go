@@ -37,8 +37,6 @@ type Memory struct {
 	changed  time.Time
 	// topByMemory is panel 7 sorted by memory (s), not CPU.
 	topByMemory bool
-	// beat is the heartbeat's step: one per snapshot that changed.
-	beat int
 	// fresh holds the problem rows that appeared after the first snapshot,
 	// by rowName, with when they appeared.
 	fresh map[string]time.Time

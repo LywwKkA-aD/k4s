@@ -26,12 +26,9 @@ const (
 	// border or the verdict word.
 	sweepFrames = 6
 	// spinAfter is how long a refresh asked for with r, or the first
-	// load, may take before the spinner replaces the heartbeat.
+	// load, may take before the spinner shows.
 	spinAfter = 150 * time.Millisecond
 )
-
-// heartbeat steps once per snapshot that showed something new.
-var heartbeat = [...]string{"⣾", "⣽", "⣻", "⢿", "⡿", "⣟", "⣯", "⣷"}
 
 // animFrameMsg is one tick of the motion clock, for the arm that tok
 // names: a frame from another dashboard, or one armed before a halt, is
@@ -102,15 +99,15 @@ func (mo motion) springUp() motion {
 	return mo
 }
 
-// beatGlyph is the heartbeat at step beat, or the spinner's frame while
-// it runs.
-func (mo motion) beatGlyph(beat int) string {
-	if mo.spinning {
-		frames := spinner.MiniDot.Frames
-		at := time.Duration(mo.spinTicks) * viz.FrameInterval
-		return frames[int(at/spinner.MiniDot.FPS)%len(frames)]
+// spinGlyph is the spinner's frame while it runs, and nothing at rest: a
+// spinner glyph that does not move reads as a hang.
+func (mo motion) spinGlyph() string {
+	if !mo.spinning {
+		return ""
 	}
-	return heartbeat[beat%len(heartbeat)]
+	frames := spinner.MiniDot.Frames
+	at := time.Duration(mo.spinTicks) * viz.FrameInterval
+	return frames[int(at/spinner.MiniDot.FPS)%len(frames)]
 }
 
 // still reports motion switched off: a terminal without colour (the
@@ -192,14 +189,11 @@ func (m Model) sweepFocus(p dash.Panel) (Model, tea.Cmd) {
 }
 
 // moved is what a new snapshot set in motion: the spring on the first,
-// with the wordmark's shimmer in the wide layout; a sweep across the
-// verdict word when it flips between attention and all clear; a heartbeat
-// step when anything changed. A refresh that answered ends the spinner.
+// with the wordmark's shimmer in the wide layout, and a sweep across the
+// verdict word when it flips between attention and all clear. A refresh
+// that answered ends the spinner.
 func (m Model) moved(first bool, prev, next dash.Snapshot) (Model, tea.Cmd) {
 	m.mo.spinning = false
-	if first || prev.Hash != next.Hash {
-		m.mem.beat++
-	}
 	switch {
 	case m.still():
 	case first:

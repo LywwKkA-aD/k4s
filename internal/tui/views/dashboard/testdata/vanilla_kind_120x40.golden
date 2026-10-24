@@ -1,4 +1,4 @@
-›△ attention  1 workload                                                                        ◆ 14:02:00 · watch 5s ⣽ 
+›△ attention  1 workload                                                                          ◆ 14:02:00 · watch 5s 
  ▸ next 1/2  kubectl describe deployment web -n default   why is the rollout stuck?                                     
 ╭─┤ 1 cluster ├────────────────────────────────────────────╮╭─┤ 2 nodes ├────────────────────────────────── 3/3 Ready ─╮
 │ ● api      ready · 9/9 checks · etcd ok                  ││   NODE                ROLES          STATUS   PODS  AGE  │

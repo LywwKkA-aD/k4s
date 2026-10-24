@@ -180,40 +180,43 @@ func TestBlurStopsMotion(t *testing.T) {
 	}
 }
 
-// TestHeartbeatSteps: the heartbeat moves one step per snapshot that
-// changed, and only then.
-func TestHeartbeatSteps(t *testing.T) {
+// TestNoFrozenSpinner: a spinner glyph that does not move reads as a
+// hang, so the verdict row draws none at rest: not after a snapshot, not
+// while polls change nothing, not paused. "changed hh:mm:ss" says when
+// something last moved.
+func TestNoFrozenSpinner(t *testing.T) {
 	t.Parallel()
 
 	f := newFeed(busyK3s)
 	m := mount(t, f, wideW, wideH)
-	beat := func() string {
-		line := strings.TrimRight(bannerLine(t, tuitest.Screen(m), 0), " ")
-		return line[strings.LastIndex(line, " ")+1:]
+	still := func(when string) {
+		t.Helper()
+		if line := bannerLine(t, tuitest.Screen(m), 0); strings.ContainsFunc(line, isBraille) {
+			t.Fatalf("%s: the verdict row draws a spinner glyph at rest: %q", when, line)
+		}
 	}
-	if got := beat(); got != "⣽" {
-		t.Fatalf("heartbeat after the first snapshot = %q", got)
-	}
+	still("after the first snapshot")
 	m = advance(t, m, f, 10*time.Second)
-	if got := beat(); got != "⣽" {
-		t.Fatalf("unchanged polls moved the heartbeat to %q", got)
-	}
+	still("after unchanged polls")
 	f.set(func() dash.Snapshot {
 		s := busyK3s()
 		s.Pods.Total = 186
 		return s
 	})
 	m = advance(t, m, f, 5*time.Second)
-	if got := beat(); got != "⣻" {
-		t.Fatalf("a changed poll left the heartbeat at %q", got)
-	}
+	still("after a changed poll")
+	m, _ = press(t, m, "w")
+	still("paused")
 	if f.frames.Pending() != 0 {
-		t.Fatal("a heartbeat step armed a frame")
+		t.Fatal("a resting dashboard armed a frame")
 	}
 }
 
-// TestSpinnerOnSlowRefresh: r still running after 150 ms swaps the
-// heartbeat for the MiniDot spinner until the answer comes.
+// isBraille reports the spinner's glyphs (MiniDot) and the old heartbeat's.
+func isBraille(r rune) bool { return r >= 0x2800 && r <= 0x28ff }
+
+// TestSpinnerOnSlowRefresh: r still running after 150 ms shows the
+// MiniDot spinner until the answer comes, and then none.
 func TestSpinnerOnSlowRefresh(t *testing.T) {
 	t.Parallel()
 
@@ -230,8 +233,8 @@ func TestSpinnerOnSlowRefresh(t *testing.T) {
 	}
 	m, _ = tuitest.Drive(t, m, reply...)
 	m, _ = f.settle(t, m)
-	if line := bannerLine(t, tuitest.Screen(m), 0); !strings.HasSuffix(line, "watch 5s ⣽ ") {
-		t.Fatalf("after the answer: %q, want the heartbeat back", line)
+	if line := bannerLine(t, tuitest.Screen(m), 0); !strings.HasSuffix(line, "watch 5s ") {
+		t.Fatalf("after the answer: %q, want the spinner gone", line)
 	}
 }
 

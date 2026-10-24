@@ -84,9 +84,10 @@ func verdictLine(f frame, w int, mark, right string) string {
 	return spread(head+verdict(f, room), right, w)
 }
 
-// rightNote ends the verdict row: "◆ changed 14:32:05 · watch 5s ⣽" in
-// the wide layout, the time and the heartbeat where the narrow ones keep
-// the watch state in the hints, and "‖ paused 14:32" with watch off.
+// rightNote ends the verdict row: "◆ changed 14:32:05 · watch 5s" in
+// the wide layout, the time alone where the narrow ones keep the watch
+// state in the hints, and "‖ paused 14:32" with watch off; the spinner
+// follows while a refresh asked for runs slow.
 func rightNote(f frame) string {
 	var parts []string
 	if f.loaded && !f.changed.IsZero() {
