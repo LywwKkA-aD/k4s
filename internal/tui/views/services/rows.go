@@ -133,7 +133,7 @@ func (m Model) View() string {
 		return styles.Hint.Render("loading services…")
 	}
 	if m.health.Failed() {
-		return styles.Warn.Render("services unavailable: " + m.health.Text())
+		return styles.Warn.Render("services unavailable: " + m.health.Text(m.session))
 	}
 	body := m.table.View()
 	if len(m.table.Rows()) == 0 {

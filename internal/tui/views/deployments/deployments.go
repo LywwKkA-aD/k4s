@@ -40,7 +40,18 @@ const (
 type Option func(options) options
 
 type options struct {
-	clock async.Clock
+	clock   async.Clock
+	session kubectl.Session
+}
+
+// WithSession decorates the kubectl commands the view spells out (a
+// refusal's can-i in the body, the one a guessed owner asks) for s, the
+// session the root decorates footer commands for.
+func WithSession(s kubectl.Session) Option {
+	return func(o options) options {
+		o.session = s
+		return o
+	}
 }
 
 // WithClock arms the view's timers on clock: the refresh tick and the
@@ -60,6 +71,7 @@ type Model struct {
 	client    *k8s.Client
 	namespace string
 	clock     async.Clock
+	session   kubectl.Session
 
 	table  table.Model
 	filter filter.Model
@@ -134,6 +146,7 @@ func New(client *k8s.Client, namespace string, opts ...Option) Model {
 		client:    client,
 		namespace: namespace,
 		clock:     o.clock,
+		session:   o.session,
 		table:     t,
 		filter:    filter.New(),
 		tok:       tok,
@@ -201,7 +214,7 @@ func (m Model) View() string {
 		return styles.Hint.Render("loading deployments…")
 	}
 	if m.health.Failed() {
-		return styles.Warn.Render("deployments unavailable: " + m.health.Text())
+		return styles.Warn.Render("deployments unavailable: " + m.health.Text(m.session))
 	}
 	body := m.table.View()
 	if len(m.shown) == 0 {

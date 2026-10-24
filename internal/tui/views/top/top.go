@@ -59,6 +59,8 @@ type Model struct {
 	sort      sortKey
 	// distro words the hint for a missing metrics API.
 	distro cluster.Distro
+	// session decorates the commands the body spells out.
+	session kubectl.Session
 
 	// mint hands out the Token of each mode epoch; poll runs under the
 	// current one, so a reply or tick from before an 'n' is dropped.
@@ -91,8 +93,19 @@ type Model struct {
 type Option func(options) options
 
 type options struct {
-	clock  async.Clock
-	distro cluster.Distro
+	clock   async.Clock
+	distro  cluster.Distro
+	session kubectl.Session
+}
+
+// WithSession decorates the kubectl commands the view spells out in its
+// body (a refusal's can-i, the install of metrics-server) for s, the
+// session the root decorates footer commands for.
+func WithSession(s kubectl.Session) Option {
+	return func(o options) options {
+		o.session = s
+		return o
+	}
 }
 
 // WithClock arms the refresh ticks on clock instead of real timers; tests
@@ -132,6 +145,7 @@ func New(client *k8s.Client, namespace string, opts ...Option) Model {
 		mode:       modePods,
 		sort:       sortCPU,
 		distro:     o.distro,
+		session:    o.session,
 		mint:       mint,
 		poll:       poll,
 		table:      newTable(modePods, namespace == ""),

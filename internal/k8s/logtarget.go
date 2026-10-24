@@ -11,6 +11,8 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 )
 
 // Kinds ResolveLogTarget accepts.
@@ -165,6 +167,16 @@ func (t LogTarget) Matched() int {
 // it would stream skipped pods too, or the owners were guessed.
 func (t LogTarget) Approx() bool {
 	return t.OwnersGuessed || t.Matched() > len(t.Pods)
+}
+
+// OwnersCanI is the `kubectl auth can-i` that asks about the ReplicaSets
+// list a guess of the owners stands in for; the zero Cmd when the owners
+// were listed, or for a namespace kubectl would read as a flag.
+func (t LogTarget) OwnersCanI() kubectl.Cmd {
+	if !t.OwnersGuessed || kubectl.CheckLabel("namespace", t.Namespace) != nil {
+		return kubectl.Cmd{}
+	}
+	return kubectl.New("auth", "can-i", "list", "replicasets", "-n", t.Namespace)
 }
 
 // SkipNote explains the skipped pods the shown command would still stream,

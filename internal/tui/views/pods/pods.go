@@ -30,6 +30,9 @@ type Model struct {
 	client    *k8s.Client
 	namespace string
 	clock     async.Clock
+	// session decorates the commands the body spells out (a refusal's
+	// can-i) as the root decorates the footer's.
+	session kubectl.Session
 
 	table  table.Model
 	filter filter.Model
@@ -62,6 +65,15 @@ type Option func(Model) Model
 func WithClock(clk async.Clock) Option {
 	return func(m Model) Model {
 		m.clock = clk
+		return m
+	}
+}
+
+// WithSession decorates the kubectl commands the view spells out in its
+// body for s, the session the root decorates footer commands for.
+func WithSession(s kubectl.Session) Option {
+	return func(m Model) Model {
+		m.session = s
 		return m
 	}
 }

@@ -45,7 +45,8 @@ A fast, opinionated TUI for Kubernetes (k8s & k3s) — written in Go on top of
   `:top` shows pods and nodes from the metrics API
 - **Any cluster, any RBAC** — a list forbidden across all namespaces falls
   back to the context's namespace, and every error says in one line what
-  went wrong and which `kubectl auth can-i` asks the same
+  went wrong and which `kubectl auth can-i` asks the same, ready to paste
+  with the `--kubeconfig` and `--context` the session needs
 - **Best on k3s** — the header names the distribution and release, the
   dashboard checks k3s's bundled components, and on a k3s node k4s finds
   `/etc/rancher/k3s/k3s.yaml` and `k3s kubectl` by itself

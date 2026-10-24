@@ -192,8 +192,13 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 - When RBAC refuses a list across all namespaces and the context names a
   namespace, the pods, deployments, services, top and events views list
   that namespace and say so (`cluster-wide list forbidden; showing demo ·
-  kubectl auth can-i list pods -A`), and the header moves there too.
-  Without a context namespace the error points at `:ns <name>`.
+  y copies the kubectl auth can-i command`), and the header moves there
+  too. Without a context namespace the error points at `:ns <name>`.
+- A kubectl command a status or an error names pastes like the footer's:
+  a status about a `kubectl auth can-i` (or the metrics-server install in
+  `:top`) puts it on the footer's command row with the `--kubeconfig` and
+  `--context` the session needs, and `y` copies it; error bodies and log
+  notes spell it out the same way.
 - Lists read their polls from the API server's watch cache, and `r` asks
   for a consistent read. With watch off a view polls nothing and arms no
   timer. A slow API backs the refresh off to 10, 20, 40 and 60 s.

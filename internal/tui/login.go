@@ -69,7 +69,7 @@ func (p loginProbeMsg) apply(m Model) (tea.Model, tea.Cmd) {
 		return m.setError("context " + p.context + ": logged in, but the credential plugin still fails without a terminal: " +
 			"it keeps no token k4s can reuse; turn on its token cache")
 	case p.afterLogin:
-		return m.setError("context " + p.context + ": " + stale.Describe(p.err))
+		return m.setError("context " + p.context + ": " + stale.Describe(p.err, m.kubectlSession))
 	case !needsLogin:
 		// The views say what is wrong with the cluster.
 		return m, nil

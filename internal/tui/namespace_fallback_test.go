@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/k8s/k8stest"
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -100,7 +102,8 @@ func TestFallbackNamesTheNamespaceInTheRoot(t *testing.T) {
 		t.Run(tc.view, func(t *testing.T) {
 			t.Parallel()
 			var asked atomic.Int32
-			m := started(t, tc.client(t, &asked))
+			clk := newClock()
+			m := startedAt(t, tc.client(t, &asked), clk)
 			m, out := tuitest.Drive(t, m, colon(tc.view)...)
 			requireView(t, m, tc.view)
 			if got := tuitest.HeaderNamespace(m); got != tuitest.NamespaceDemo {
@@ -125,6 +128,9 @@ func TestFallbackNamesTheNamespaceInTheRoot(t *testing.T) {
 			if got := tuitest.HeaderNamespace(m); got != tuitest.NamespaceDemo {
 				t.Errorf("header namespace after Esc = %q, want demo", got)
 			}
+			// The fallback's warning is about its can-i while it shows;
+			// then the row is the list's own command.
+			clk.Advance(status.TTL + time.Second)
 			if got := commandRow(m); !strings.Contains(got, tc.command) {
 				t.Errorf("command row = %q, want %q in it", got, tc.command)
 			}

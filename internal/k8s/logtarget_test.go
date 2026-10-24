@@ -218,3 +218,28 @@ func TestResolveLogTarget(t *testing.T) {
 		})
 	}
 }
+
+// TestOwnersCanI: a guess of a deployment's owners stands in for the
+// ReplicaSets list RBAC refused, and names the can-i that asks about it;
+// a namespace kubectl would read as a flag gets none.
+func TestOwnersCanI(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name string
+		t    k8s.LogTarget
+		want string
+	}{
+		{name: "guessed", t: k8s.LogTarget{Namespace: "shop", OwnersGuessed: true}, want: "kubectl auth can-i list replicasets -n shop"},
+		{name: "listed", t: k8s.LogTarget{Namespace: "shop"}},
+		{name: "a namespace that reads as a flag", t: k8s.LogTarget{Namespace: "--server=https://evil", OwnersGuessed: true}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := tc.t.OwnersCanI().String(); got != tc.want {
+				t.Errorf("OwnersCanI = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

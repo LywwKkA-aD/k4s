@@ -107,7 +107,10 @@ Three messages put text in the status row:
 - `StatusAboutMsg`: a `StatusMsg` about a command. While it shows, the
   footer's command row shows that command and `y` copies it ("describe
   node needs kubectl"). The root does the same for the `kubectl debug`
-  hint after a missing shell.
+  hint after a missing shell. A status never spells out a command the
+  root has not decorated: a refusal names its `kubectl auth can-i` ("y
+  copies the kubectl auth can-i command") and hands it over this way
+  (`stale.Say`, `stale.Fallback`).
 - `ToastMsg`: news nobody asked for, such as a change a dashboard poll
   found. It never replaces an error still waiting for a key; failing news
   goes at `status.Alert`.
@@ -227,11 +230,12 @@ ticks by hand.
 
 A list whose poll fails keeps its last good rows under a one-line stale
 banner (`internal/tui/stale`). Every error is worded by `k8s.Classify`:
-forbidden (verb, resource, scope and the matching `kubectl auth can-i`),
-unauthorized, login needed, not found, timeout, unreachable, throttled,
-unavailable. When `-A` is forbidden and the context names a namespace, the
-list falls back to it and sends `NamespaceFallbackMsg`, so the header and
-the history entry follow.
+forbidden (verb, resource, scope and the matching `kubectl auth can-i`,
+with `-A` for any request made without a namespace: kubectl would
+otherwise ask in the context's namespace), unauthorized, login needed,
+not found, timeout, unreachable, throttled, unavailable. When `-A` is
+forbidden and the context names a namespace, the list falls back to it and
+sends `NamespaceFallbackMsg`, so the header and the history entry follow.
 
 ## The kubectl command model
 
@@ -255,7 +259,10 @@ type Cmd struct {
   command through `Decorate(cmd, session)`: `--context` when the context is
   not the kubeconfig's current-context (after `:ctx`) or came from
   `--context`; `--kubeconfig`, or `KUBECONFIG=a:b` for several files, when
-  k4s loaded other files than a bare kubectl in the same shell would.
+  k4s loaded other files than a bare kubectl in the same shell would. A
+  command a view spells out in its body (a can-i in an error body or a
+  log note, the dashboard's) is decorated with the session the root hands
+  every list and the dashboard (`WithSession`), never by hand.
 - Builders (`PodLogs`, `SelectorLogs`, `Exec`) refuse a namespace or
   container that is not a DNS-1123 label and an object name that is not a
   DNS-1123 subdomain. Names come from the cluster; one such as `--all`

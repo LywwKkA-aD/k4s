@@ -1,7 +1,12 @@
 package cluster
 
+import "github.com/LywwKkA-aD/k4s/internal/kubectl"
+
+// metricsManifest is the upstream metrics-server manifest.
+const metricsManifest = "https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml"
+
 // metricsInstall is the upstream install command for metrics-server.
-const metricsInstall = "install metrics-server: kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml"
+const metricsInstall = "install metrics-server: kubectl apply -f " + metricsManifest
 
 // MetricsHint is what to tell the user when metrics.k8s.io is missing on
 // d. k3s and rke2 bundle metrics-server, so a missing one was switched off
@@ -17,4 +22,14 @@ func MetricsHint(d Distro) string {
 		return "enable metrics-server: minikube addons enable metrics-server"
 	}
 	return metricsInstall
+}
+
+// MetricsInstall is the kubectl command in MetricsHint for d, the zero Cmd
+// where the hint is not one: a TUI decorates it for its session, so pasted
+// it installs metrics-server on the cluster k4s shows.
+func MetricsInstall(d Distro) kubectl.Cmd {
+	if MetricsHint(d) != metricsInstall {
+		return kubectl.Cmd{}
+	}
+	return kubectl.Cmd{Args: []string{"apply", "-f", metricsManifest}, Mutating: true}
 }

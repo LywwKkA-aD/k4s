@@ -31,6 +31,13 @@
 // mark when Cmd.Approx is set, which a view sets only where it does more
 // or less than the command would. k4s polls, so no command has --watch.
 //
+// A command written into text goes through the same decoration. A status
+// hands it to the root as a StatusAboutMsg and only names it ("y copies
+// the kubectl auth can-i command"); a body or a log line spells it out
+// decorated with the kubectl.Session the root gives the view (WithSession).
+// A bare command in text would, pasted, ask whatever cluster and user the
+// shell's own kubeconfig points at.
+//
 // # Rules for views
 //
 //   - Never fail silently. A key that cannot do its job (no row, a lookup

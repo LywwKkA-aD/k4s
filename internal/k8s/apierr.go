@@ -13,6 +13,7 @@ import (
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
 )
 
@@ -76,6 +77,11 @@ type Diagnosis struct {
 	Resource      string
 	Namespace     string
 	AllNamespaces bool
+
+	// CanI is the `kubectl auth can-i` that asks what a Forbidden refused,
+	// the zero Cmd for other kinds. Hint is its String(): a TUI that
+	// decorates commands for its session decorates CanI instead.
+	CanI kubectl.Cmd
 }
 
 // Text is Short, followed by " · " and Hint when there is one.

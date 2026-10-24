@@ -98,6 +98,43 @@ func TestPromptSelects(t *testing.T) {
 	}
 }
 
+// TestForbiddenPromptDecoratesItsCanI: the refusal over the prompt spells
+// the can-i out as the footer would, with the session's --kubeconfig, and
+// is cut to one line, which the table height counts on. The error status
+// is about the same can-i, for the root to decorate.
+func TestForbiddenPromptDecoratesItsCanI(t *testing.T) {
+	t.Parallel()
+
+	const canI = " auth can-i list namespaces -A"
+	var deny atomic.Bool
+	deny.Store(true)
+	cases := []struct {
+		name  string
+		width int
+		want  string
+	}{
+		{name: "wide", width: 160, want: "forbidden: list namespaces · " + tuitest.Pinned + canI},
+		{name: "80 columns", width: 80, want: "forbidden: list namespaces · " + tuitest.Pinned},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m, out := tuitest.Mount(t, namespaces.New(denyingClient(t, &deny), namespaces.WithSession(tuitest.PinnedSession())), tc.width, height)
+			lines := strings.Split(tuitest.Screen(m), "\n")
+			if !strings.HasPrefix(lines[0], tc.want) || len([]rune(strings.TrimRight(lines[0], " "))) > tc.width {
+				t.Errorf("refusal line = %q, want %q within %d columns", lines[0], tc.want, tc.width)
+			}
+			if !strings.HasPrefix(lines[1], "namespace ›") {
+				t.Errorf("the prompt is not on the second line:\n%s", tuitest.Screen(m))
+			}
+			about := tuitest.Statuses(out)
+			if len(about) != 1 || about[0].Level != status.Error || about[0].Cmd.String() != "kubectl"+canI {
+				t.Errorf("statuses = %+v, want one error about the can-i", about)
+			}
+		})
+	}
+}
+
 func TestPromptRejectsANameThatIsNotOne(t *testing.T) {
 	t.Parallel()
 

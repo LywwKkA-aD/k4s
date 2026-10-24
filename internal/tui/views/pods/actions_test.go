@@ -3,6 +3,7 @@ package pods_test
 import (
 	"context"
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -17,8 +18,10 @@ import (
 	k8stesting "k8s.io/client-go/testing"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -373,23 +376,28 @@ func TestRowActionFailuresSaySo(t *testing.T) {
 		row  int
 		gone bool
 		keys []string
-		want func(key string) views.StatusMsg
+		want func(key string) tea.Msg
 	}{
 		{
 			name: "pod deleted since the list", row: rowWeb1, gone: true, keys: []string{"l", "e", "f"},
-			want: func(string) views.StatusMsg {
+			want: func(string) tea.Msg {
 				return views.StatusMsg{Level: status.Warn, Text: "pod web-1 gone, press r"}
 			},
 		},
 		{
 			name: "lookup error", opts: []tuitest.FakeOption{forbidden}, row: rowWeb1, keys: []string{"l", "e", "f"},
-			want: func(key string) views.StatusMsg {
-				return views.StatusMsg{Level: status.Error, Text: actions[key] + ` for pod demo/web-1: forbidden: get pods in demo · kubectl auth can-i get pods -n demo`}
+			// The can-i rides along for the root to decorate, never spelled
+			// out bare in the text.
+			want: func(key string) tea.Msg {
+				return views.StatusAboutMsg{
+					StatusMsg: views.StatusMsg{Level: status.Error, Text: actions[key] + ` for pod demo/web-1: forbidden: get pods in demo · ` + stale.CopyCanI},
+					Cmd:       kubectl.New("auth", "can-i", "get", "pods", "-n", "demo"),
+				}
 			},
 		},
 		{
 			name: "pod without containers", opts: []tuitest.FakeOption{tuitest.WithObjects(tuitest.Namespace(demo), hollow)}, keys: []string{"l", "e"},
-			want: func(string) views.StatusMsg {
+			want: func(string) tea.Msg {
 				return views.StatusMsg{Level: status.Warn, Text: "pod hollow has no containers"}
 			},
 		},
@@ -408,7 +416,7 @@ func TestRowActionFailuresSaySo(t *testing.T) {
 				_, out := tuitest.Drive(t, m, tuitest.Press(k))
 				out = tuitest.Requests(out)
 				want := tc.want(k)
-				if len(out) != 1 || out[0] != want {
+				if len(out) != 1 || !reflect.DeepEqual(out[0], want) {
 					t.Fatalf("want only %+v, got:\n%s", want, tuitest.Describe(out))
 				}
 			})

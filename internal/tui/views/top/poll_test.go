@@ -13,9 +13,9 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/k8s/k8stest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
+	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
-	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views/top"
 )
 
@@ -148,37 +148,45 @@ func TestMetricsFailuresAnswerWithAStatus(t *testing.T) {
 	cases := []struct {
 		name   string
 		status int
-		want   views.StatusMsg
+		level  status.Level
+		text   string
+		about  string // the command the status hands the root to decorate
 	}{
 		{
-			name: "metrics-server missing", status: http.StatusNotFound,
-			want: views.StatusMsg{Level: status.Warn, Text: "metrics unavailable: " + cluster.MetricsHint("")},
+			name: "metrics-server missing", status: http.StatusNotFound, level: status.Warn,
+			text:  "metrics unavailable: install metrics-server · y copies the kubectl apply command",
+			about: cluster.MetricsInstall("").String(),
 		},
 		{
-			name: "forbidden", status: http.StatusForbidden,
-			want: views.StatusMsg{Level: status.Error, Text: "forbidden: list pods.metrics.k8s.io in all namespaces · :ns <name> picks one · kubectl auth can-i list pods.metrics.k8s.io -A"},
+			name: "forbidden", status: http.StatusForbidden, level: status.Error,
+			text:  "forbidden: list pods.metrics.k8s.io in all namespaces · :ns <name> picks one · " + stale.CopyCanI,
+			about: "kubectl auth can-i list pods.metrics.k8s.io -A",
 		},
 		{
-			name: "metrics-server down", status: http.StatusServiceUnavailable,
-			want: views.StatusMsg{Level: status.Warn, Text: "metrics unavailable: metrics-server is not ready (503)"},
+			name: "metrics-server down", status: http.StatusServiceUnavailable, level: status.Warn,
+			text: "metrics unavailable: metrics-server is not ready (503)",
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+			said := func(out []tea.Msg) bool {
+				got := tuitest.Statuses(out)
+				return len(got) == 1 && got[0].Level == tc.level && got[0].Text == tc.text && got[0].Cmd.String() == tc.about
+			}
 			m, clk := fresh(tuitest.NewFakeClient(t, tuitest.WithMetricsStatus(tc.status)), "")
 			m, out := tuitest.Mount(t, m, width, height)
-			if got := tuitest.All[views.StatusMsg](out); len(got) != 1 || got[0] != tc.want {
-				t.Fatalf("first failure: got %+v, want %+v", got, tc.want)
+			if !said(out) {
+				t.Fatalf("first failure: got %+v, want %v %q about %q", tuitest.Statuses(out), tc.level, tc.text, tc.about)
 			}
 			tick, _ := clk.Fire()
 			m, out = tuitest.Drive(t, m, tick)
-			if got := tuitest.All[views.StatusMsg](out); len(got) != 0 {
+			if got := tuitest.Statuses(out); len(got) != 0 {
 				t.Errorf("the same failure on a tick reported again: %+v", got)
 			}
 			_, out = tuitest.Drive(t, m, tuitest.Press("r"))
-			if got := tuitest.All[views.StatusMsg](out); len(got) != 1 || got[0] != tc.want {
-				t.Errorf("r: got %+v, want %+v", got, tc.want)
+			if !said(out) {
+				t.Errorf("r: got %+v, want %v %q about %q", tuitest.Statuses(out), tc.level, tc.text, tc.about)
 			}
 		})
 	}

@@ -2,19 +2,13 @@ package top
 
 import (
 	"cmp"
-	"errors"
 	"slices"
 
 	"charm.land/bubbles/v2/table"
-	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
-	"github.com/LywwKkA-aD/k4s/internal/cluster"
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
-	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
-	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -154,7 +148,7 @@ func (m Model) View() string {
 		return styles.Hint.Render("loading metrics…")
 	}
 	if m.health.Failed() {
-		return styles.Warn.Render(failureOf(m.health.Err(), m.distro).text)
+		return styles.Warn.Render(failureOf(m.health.Err(), m.distro, m.session).body)
 	}
 	if len(m.table.Rows()) == 0 {
 		return styles.Hint.Render(m.noRowsText())
@@ -185,41 +179,4 @@ func (m Model) tableHeight() int {
 		return m.bodyH - 1
 	}
 	return m.bodyH
-}
-
-// report is the status for a failed fetch: once when the failure starts or
-// changes, and for every fetch the user asked for, so a failing poll does
-// not repeat itself every tick.
-func (m Model) report(err error) tea.Cmd {
-	if err == nil {
-		return nil
-	}
-	if last := m.health.Err(); !m.asked && last != nil && last.Error() == err.Error() {
-		return nil
-	}
-	f := failureOf(err, m.distro)
-	msg := views.StatusMsg{Level: f.level, Text: f.text}
-	return func() tea.Msg { return msg }
-}
-
-// failure is how a failed fetch reads in the status row and the body.
-type failure struct {
-	text  string
-	level status.Level
-}
-
-// failureOf words err on a cluster of distribution d. RBAC refusing
-// metrics is an error with its can-i; a metrics API that is absent or not
-// ready, or any other failure, is a warning: the rest of k4s works
-// without metrics. An absent one says what to do about it on d.
-func failureOf(err error, d cluster.Distro) failure {
-	switch {
-	case k8s.Classify(err).Kind == k8s.KindForbidden:
-		return failure{text: stale.Describe(err), level: status.Error}
-	case !errors.Is(err, k8s.ErrMetricsUnavailable):
-		return failure{text: "metrics unavailable: " + stale.Describe(err), level: status.Warn}
-	case apierrors.IsServiceUnavailable(err):
-		return failure{text: "metrics unavailable: metrics-server is not ready (503)", level: status.Warn}
-	}
-	return failure{text: "metrics unavailable: " + cluster.MetricsHint(d), level: status.Warn}
 }

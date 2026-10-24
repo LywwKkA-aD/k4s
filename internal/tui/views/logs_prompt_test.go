@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
 
@@ -50,6 +51,37 @@ func TestLogsPromptFor(t *testing.T) {
 			t.Parallel()
 			if got := views.LogsPromptFor(ref, tc.t, tc.detached); !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("LogsPromptFor =\n%#v\nwant\n%#v", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestOwnersGuessedNote: guessed owners name the can-i that would tell,
+// decorated for the session, since the prompt they go with takes the
+// footer and y.
+func TestOwnersGuessedNote(t *testing.T) {
+	t.Parallel()
+
+	pinned := kubectl.Session{Kubeconfig: []string{"/home/u/.kube/restricted"}, KubeconfigFlag: true}
+	cases := []struct {
+		name    string
+		t       k8s.LogTarget
+		session kubectl.Session
+		want    string
+	}{
+		{name: "listed", t: k8s.LogTarget{Namespace: "shop"}},
+		{name: "guessed", t: k8s.LogTarget{Namespace: "shop", OwnersGuessed: true}, want: "owners guessed: kubectl auth can-i list replicasets -n shop"},
+		{
+			name: "guessed, pinned kubeconfig", t: k8s.LogTarget{Namespace: "shop", OwnersGuessed: true}, session: pinned,
+			want: "owners guessed: kubectl --kubeconfig /home/u/.kube/restricted auth can-i list replicasets -n shop",
+		},
+		{name: "guessed in a namespace kubectl would not take", t: k8s.LogTarget{Namespace: "-n", OwnersGuessed: true}, want: "owners guessed"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := views.OwnersGuessedNote(tc.t, tc.session); got != tc.want {
+				t.Errorf("OwnersGuessedNote = %q, want %q", got, tc.want)
 			}
 		})
 	}

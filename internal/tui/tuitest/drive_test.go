@@ -10,6 +10,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -258,6 +260,21 @@ func TestCollectAndMessageHelpers(t *testing.T) {
 	}
 	if got := tuitest.Collect(t, nil); got != nil {
 		t.Errorf("Collect(nil) = %v", got)
+	}
+}
+
+func TestStatusesReadsBothKinds(t *testing.T) {
+	t.Parallel()
+
+	plain := views.StatusMsg{Level: status.Warn, Text: "a"}
+	about := views.StatusAboutMsg{StatusMsg: views.StatusMsg{Level: status.Error, Text: "b"}, Cmd: kubectl.New("auth", "can-i", "--list")}
+	got := tuitest.Statuses([]tea.Msg{label("x"), plain, about})
+	if len(got) != 2 || got[0].StatusMsg != plain || !got[0].Cmd.IsZero() ||
+		got[1].StatusMsg != about.StatusMsg || got[1].Cmd.String() != "kubectl auth can-i --list" {
+		t.Errorf("Statuses = %+v", got)
+	}
+	if texts := tuitest.StatusTexts([]tea.Msg{plain, about}, status.Error); !slices.Equal(texts, []string{"b"}) {
+		t.Errorf("StatusTexts(Error) = %q", texts)
 	}
 }
 

@@ -106,7 +106,7 @@ func (m Model) View() string {
 		return m.promptView()
 	}
 	if m.health.Failed() {
-		return styles.Warn.Render("namespaces unavailable: " + m.health.Text())
+		return styles.Warn.Render("namespaces unavailable: " + m.health.Text(m.session))
 	}
 	body := m.table.View()
 	above := make([]string, 0, 3)

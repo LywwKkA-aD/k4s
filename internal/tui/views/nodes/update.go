@@ -68,7 +68,7 @@ func (m Model) onList(msg async.Result[[]k8s.Node]) (Model, tea.Cmd) {
 	}
 	var cmd, said tea.Cmd
 	m.poll, cmd = m.poll.Done(msg.Token, msg.Err)
-	m.health, said = m.health.Fold(explain(msg.Err))
+	m.health, said = m.health.Fold(msg.Err)
 	m.loaded = true
 	m.table.SetHeight(max(m.tableHeight(), minTableRows))
 	if msg.Err != nil {

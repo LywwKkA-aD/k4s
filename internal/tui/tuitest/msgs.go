@@ -6,6 +6,9 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
+	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
 
 // Find returns the first message of type T in msgs.
@@ -50,6 +53,32 @@ func Clipboard(msgs []tea.Msg) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// Statuses returns every status in msgs, in order: a views.StatusAboutMsg
+// as it is, a views.StatusMsg as one about no command.
+func Statuses(msgs []tea.Msg) []views.StatusAboutMsg {
+	var out []views.StatusAboutMsg
+	for _, m := range msgs {
+		switch m := m.(type) {
+		case views.StatusMsg:
+			out = append(out, views.StatusAboutMsg{StatusMsg: m})
+		case views.StatusAboutMsg:
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// StatusTexts returns the text of every status in msgs at level, in order.
+func StatusTexts(msgs []tea.Msg, level status.Level) []string {
+	var out []string
+	for _, s := range Statuses(msgs) {
+		if s.Level == level {
+			out = append(out, s.Text)
+		}
+	}
+	return out
 }
 
 // viewsPkg is where the cross-view request messages live.

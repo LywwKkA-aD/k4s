@@ -6,6 +6,10 @@
 // Every error is worded by k8s.Classify, so the banner, the status row and
 // the error body say the same thing: "forbidden: list pods in demo ·
 // kubectl auth can-i list pods -n demo", "API unreachable: 10.0.0.1:6443".
+// A kubectl command in that text is decorated for the session like every
+// footer command: the error body spells the can-i out with the session's
+// --kubeconfig and --context, and a status names it and hands it to the
+// root as a views.StatusAboutMsg, so the footer shows it and y copies it.
 package stale
 
 import (
@@ -14,9 +18,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
-	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
 
 // maxReason bounds the error text in the banner, which must stay one line.
@@ -31,21 +35,22 @@ type Health struct {
 	said string
 }
 
-// Fold takes the answer to a list. A new error text, as Describe words it,
-// comes back as an Error status, once however many ticks repeat it; a
-// success forgets it, so the same failure after a recovery is said again.
+// Fold takes the answer to a list. A new error, as Say words it, comes
+// back as an Error status, once however many ticks repeat it; a success
+// forgets it, so the same failure after a recovery is said again.
 func (h Health) Fold(err error) (Health, tea.Cmd) {
 	h = h.Track(err)
 	if err == nil {
 		h.said = ""
 		return h, nil
 	}
-	text := Describe(err)
-	if text == h.said {
+	about := statusOf(status.Error, "", k8s.Classify(err))
+	key := about.Text + "\n" + about.Cmd.String()
+	if key == h.said {
 		return h, nil
 	}
-	h.said = text
-	msg := views.StatusMsg{Level: status.Error, Text: text}
+	h.said = key
+	msg := message(about)
 	return h, func() tea.Msg { return msg }
 }
 
@@ -65,9 +70,9 @@ func (h Health) Reset() Health { return Health{} }
 // Err is the error of the last answer, nil after a success.
 func (h Health) Err() error { return h.err }
 
-// Text is the last error as Describe words it, "" after a success: what an
-// error body shows.
-func (h Health) Text() string { return Describe(h.err) }
+// Text is the last error as Describe words it for session s, "" after a
+// success: what an error body shows.
+func (h Health) Text(s kubectl.Session) string { return Describe(h.err, s) }
 
 // Failed reports an error with no earlier list to keep on screen.
 func (h Health) Failed() bool { return h.err != nil && !h.good }

@@ -104,8 +104,9 @@ func (d denial) diagnosis(msg string) Diagnosis {
 		Resource:      d.resource,
 		Namespace:     d.namespace,
 		AllNamespaces: d.all,
+		CanI:          d.canI(),
 	}
-	out.Hint = d.canI().String()
+	out.Hint = out.CanI.String()
 	return out
 }
 

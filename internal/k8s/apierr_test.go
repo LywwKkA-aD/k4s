@@ -361,6 +361,15 @@ func TestClassify(t *testing.T) {
 			if got.Kind != tc.kind || got.Short != tc.short || got.Hint != tc.hint {
 				t.Errorf("Classify(%v)\n got  %v %q %q\n want %v %q %q", tc.err, got.Kind, got.Short, got.Hint, tc.kind, tc.short, tc.hint)
 			}
+			// A refusal carries its can-i as a command the TUI decorates;
+			// every other hint is words.
+			wantCanI := ""
+			if tc.kind == k8s.KindForbidden {
+				wantCanI = tc.hint
+			}
+			if got.CanI.String() != wantCanI {
+				t.Errorf("Classify(%v).CanI = %q, want %q", tc.err, got.CanI.String(), wantCanI)
+			}
 		})
 	}
 }

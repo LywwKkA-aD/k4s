@@ -251,7 +251,7 @@ func lookupFailed(a action, t podTarget, err error) tea.Cmd {
 	if apierrors.IsNotFound(err) {
 		return statusCmd(status.Warn, "pod "+t.name+" gone, press r")
 	}
-	return statusCmd(status.Error, fmt.Sprintf("%s for pod %s: %s", a.label(), t.key(), stale.Describe(err)))
+	return stale.Say(status.Error, fmt.Sprintf("%s for pod %s: ", a.label(), t.key()), err)
 }
 
 func statusCmd(level status.Level, text string) tea.Cmd {

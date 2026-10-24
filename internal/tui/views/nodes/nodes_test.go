@@ -14,6 +14,9 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/k8s/k8stest"
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -152,18 +155,26 @@ func TestEnterBeforeTheListSaysSo(t *testing.T) {
 }
 
 // TestForbiddenSaysHowToCheck (M4.3): listing nodes needs a ClusterRole;
-// a namespace-scoped user is told what to ask for.
+// a namespace-scoped user is told what to ask for. The status is about
+// the can-i, which the root decorates for the footer; the body spells it
+// out decorated for the session, so pasted it asks this cluster.
 func TestForbiddenSaysHowToCheck(t *testing.T) {
 	t.Parallel()
 
 	c, cs := k8stest.NewFakeClient(fixture()...)
 	k8stest.RestrictToNamespace(cs, "demo")
-	m, out := mounted(t, c)
-	want := "forbidden: list nodes · kubectl auth can-i list nodes -A"
-	requireStatus(t, out, status.Error, want)
-	screen := tuitest.Screen(m)
-	if !strings.Contains(screen, "nodes unavailable: "+want) || !strings.Contains(screen, "is forbidden") {
-		t.Errorf("body:\n%s", screen)
+	m, out := tuitest.Mount(t, nodes.New(c, nodes.WithClock(asynctest.NewClock(epoch)), nodes.WithSession(tuitest.PinnedSession())), width, height)
+	want := views.StatusAboutMsg{
+		StatusMsg: views.StatusMsg{Level: status.Error, Text: "forbidden: list nodes · " + stale.CopyCanI},
+		Cmd:       kubectl.New("auth", "can-i", "list", "nodes", "-A"),
+	}
+	if !tuitest.Contains(out, want) {
+		t.Fatalf("want %+v among:\n%s", want, tuitest.Describe(out))
+	}
+	screen := strings.Join(strings.Fields(tuitest.Screen(m)), " ")
+	body := "nodes unavailable: forbidden: list nodes · " + tuitest.Pinned + " auth can-i list nodes -A"
+	if !strings.Contains(screen, body) || !strings.Contains(screen, "is forbidden") {
+		t.Errorf("body lacks %q:\n%s", body, tuitest.Screen(m))
 	}
 	_, out = tuitest.Drive(t, m, tuitest.Enter())
 	requireStatus(t, out, status.Warn, "nodes unavailable, press r")

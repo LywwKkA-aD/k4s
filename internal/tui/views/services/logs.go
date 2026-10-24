@@ -94,7 +94,7 @@ func logsFailed(ref views.ResourceRef, err error) tea.Cmd {
 	case apierrors.IsNotFound(err):
 		return statusCmd(status.Warn, "service "+ref.Name+" is gone, press r")
 	}
-	return statusCmd(status.Error, "logs for service "+ref.Name+": "+stale.Describe(err))
+	return stale.Say(status.Error, "logs for service "+ref.Name+": ", err)
 }
 
 // logsPrompt asks the root for the prompt the resolved target leads to

@@ -12,9 +12,9 @@ import (
 	k8stesting "k8s.io/client-go/testing"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
+	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
-	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views/pods"
 )
 
@@ -39,13 +39,18 @@ func scopedClient(t *testing.T, namespace string, opts ...tuitest.FakeOption) *k
 }
 
 func statusesAt(msgs []tea.Msg, level status.Level) []string {
-	var out []string
-	for _, s := range tuitest.All[views.StatusMsg](msgs) {
+	return tuitest.StatusTexts(msgs, level)
+}
+
+// aboutAt is the command of the first status at level in msgs, "" for
+// none.
+func aboutAt(msgs []tea.Msg, level status.Level) string {
+	for _, s := range tuitest.Statuses(msgs) {
 		if s.Level == level {
-			out = append(out, s.Text)
+			return s.Cmd.String()
 		}
 	}
-	return out
+	return ""
 }
 
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
@@ -58,9 +63,12 @@ func TestForbiddenClusterWideLandsInTheContextNamespace(t *testing.T) {
 	c := scopedClient(t, tuitest.NamespaceDemo, denyAllNamespaces())
 	m, out := tuitest.Mount(t, pods.New(c, ""), width, height)
 
-	want := "cluster-wide list forbidden; showing demo · kubectl auth can-i list pods -A"
+	want := "cluster-wide list forbidden; showing demo · " + stale.CopyCanI
 	if got := statusesAt(out, status.Warn); len(got) != 1 || got[0] != want {
 		t.Errorf("warnings = %q, want [%q]", got, want)
+	}
+	if got := aboutAt(out, status.Warn); got != "kubectl auth can-i list pods -A" {
+		t.Errorf("the warning is about %q, want the can-i", got)
 	}
 	if got := statusesAt(out, status.Error); len(got) != 0 {
 		t.Errorf("errors = %q, want none", got)
@@ -80,7 +88,7 @@ func TestForbiddenClusterWideLandsInTheContextNamespace(t *testing.T) {
 
 	// It keeps listing the context namespace on refresh.
 	m, out = tuitest.Drive(t, m, tuitest.Press("r"))
-	if got := tuitest.All[views.StatusMsg](out); len(got) != 0 || !strings.Contains(tuitest.Screen(m), tuitest.PodWeb1) {
+	if got := tuitest.Statuses(out); len(got) != 0 || !strings.Contains(tuitest.Screen(m), tuitest.PodWeb1) {
 		t.Errorf("r after the fallback said %v:\n%s", got, tuitest.Screen(m))
 	}
 }
@@ -90,13 +98,19 @@ func TestForbiddenClusterWideLandsInTheContextNamespace(t *testing.T) {
 func TestForbiddenClusterWideWithoutAContextNamespace(t *testing.T) {
 	t.Parallel()
 
-	m, out := tuitest.Mount(t, pods.New(scopedClient(t, "", denyAllNamespaces()), ""), width, height)
-	want := "forbidden: list pods in all namespaces · :ns <name> picks one · kubectl auth can-i list pods -A"
-	if got := statusesAt(out, status.Error); len(got) != 1 || got[0] != want {
-		t.Errorf("errors = %q, want [%q]", got, want)
+	m, out := tuitest.Mount(t, pods.New(scopedClient(t, "", denyAllNamespaces()), "", pods.WithSession(tuitest.PinnedSession())), width, height)
+	lead := "forbidden: list pods in all namespaces · :ns <name> picks one · "
+	if got := statusesAt(out, status.Error); len(got) != 1 || got[0] != lead+stale.CopyCanI {
+		t.Errorf("errors = %q, want [%q]", got, lead+stale.CopyCanI)
 	}
-	if screen := oneLine(tuitest.Screen(m)); !strings.Contains(screen, "pods unavailable: "+want) {
-		t.Errorf("body lacks the classified error:\n%s", screen)
+	if got := aboutAt(out, status.Error); got != "kubectl auth can-i list pods -A" {
+		t.Errorf("the error is about %q, want the can-i", got)
+	}
+	// The body spells the can-i out as the footer would: with the
+	// session's --kubeconfig.
+	body := "pods unavailable: " + lead + tuitest.Pinned + " auth can-i list pods -A"
+	if screen := oneLine(tuitest.Screen(m)); !strings.Contains(screen, body) {
+		t.Errorf("body lacks %q:\n%s", body, screen)
 	}
 	if got := m.Command().String(); got != "kubectl get pods -A" {
 		t.Errorf("Command = %q", got)
@@ -112,11 +126,14 @@ func TestForbiddenInTheContextNamespaceToo(t *testing.T) {
 		return true, nil, apierrors.NewForbidden(schema.GroupResource{Resource: "pods"}, "", errors.New("no"))
 	})
 	m, out := tuitest.Mount(t, pods.New(scopedClient(t, tuitest.NamespaceDemo, deny), ""), width, height)
-	want := "forbidden: list pods in demo · kubectl auth can-i list pods -n demo"
+	want := "forbidden: list pods in demo · " + stale.CopyCanI
 	if got := statusesAt(out, status.Error); len(got) != 1 || got[0] != want {
 		t.Errorf("errors = %q, want [%q]", got, want)
 	}
-	if screen := oneLine(tuitest.Screen(m)); !strings.Contains(screen, "pods unavailable: "+want) {
+	if got := aboutAt(out, status.Error); got != "kubectl auth can-i list pods -n demo" {
+		t.Errorf("the error is about %q, want the can-i", got)
+	}
+	if screen := oneLine(tuitest.Screen(m)); !strings.Contains(screen, "pods unavailable: forbidden: list pods in demo · kubectl auth can-i list pods -n demo") {
 		t.Errorf("body:\n%s", screen)
 	}
 }

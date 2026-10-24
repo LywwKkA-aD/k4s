@@ -10,6 +10,7 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/k8s/dash"
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
 	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
@@ -77,12 +78,13 @@ func (m Model) onDeployLogs(msg async.Result[k8s.LogTarget]) (views.View, tea.Cm
 	f := m.mem.focus
 	r, on := f.selected(m.rows(f.panel))
 	detached := !on || r.target != m.logsFor
-	return m, deployLogsRequest(m.logsFor, msg.Value, msg.Err, detached)
+	return m, deployLogsRequest(m.logsFor, msg.Value, msg.Err, detached, m.session)
 }
 
 // deployLogsRequest is the prompt request for the resolved target t of
-// deployment k, or the status that says why there is none.
-func deployLogsRequest(k dash.ObjectKey, t k8s.LogTarget, err error, detached bool) tea.Cmd {
+// deployment k, or the status that says why there is none; guessed owners
+// say so (views.OwnersGuessedNote, decorated for s).
+func deployLogsRequest(k dash.ObjectKey, t k8s.LogTarget, err error, detached bool, s kubectl.Session) tea.Cmd {
 	name := objectName(k)
 	switch {
 	case apierrors.IsNotFound(err):
@@ -90,7 +92,7 @@ func deployLogsRequest(k dash.ObjectKey, t k8s.LogTarget, err error, detached bo
 	case errors.Is(err, k8s.ErrNoSelector):
 		return statusCmd(status.Warn, name+" has no selector")
 	case err != nil:
-		return statusCmd(status.Error, "logs of "+name+": "+stale.Describe(err))
+		return stale.Say(status.Error, "logs of "+name+": ", err)
 	case len(t.Pods) == 0 && t.Replicas == 0:
 		return statusCmd(status.Warn, name+" has 0 replicas")
 	case len(t.Pods) == 0:
@@ -103,10 +105,10 @@ func deployLogsRequest(k dash.ObjectKey, t k8s.LogTarget, err error, detached bo
 	ref := views.ResourceRef{Kind: "deployment", Namespace: k.Namespace, Name: k.Name}
 	req := views.LogsPromptFor(ref, t, detached)
 	prompt := func() tea.Msg { return req }
-	if !t.OwnersGuessed {
-		return prompt
+	if note := views.OwnersGuessedNote(t, s); note != "" {
+		return tea.Batch(prompt, statusCmd(status.Info, note))
 	}
-	return tea.Batch(prompt, statusCmd(status.Info, "owners guessed: kubectl auth can-i list replicasets -n "+clean(k.Namespace)))
+	return prompt
 }
 
 // objectName names k in a status: "deploy shop/payments-worker".

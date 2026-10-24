@@ -174,27 +174,29 @@ func (m Model) replaceView(name string) Model {
 }
 
 // newView builds the named view in the current namespace; nil for a name
-// that is not a rebuildable view.
+// that is not a rebuildable view. Every list gets the session the footer
+// decorates with, so a command its body spells out pastes as the footer's.
 func (m Model) newView(name string) views.View {
+	s := m.kubectlSession
 	switch name {
 	case viewPods:
-		return pods.New(m.client, m.namespace)
+		return pods.New(m.client, m.namespace, pods.WithSession(s))
 	case viewNamespaces:
-		return namespaces.New(m.client, namespaces.WithRecent(m.recentNamespaces()...))
+		return namespaces.New(m.client, namespaces.WithRecent(m.recentNamespaces()...), namespaces.WithSession(s))
 	case viewDeployments:
-		return deployments.New(m.client, m.namespace)
+		return deployments.New(m.client, m.namespace, deployments.WithSession(s))
 	case viewServices:
-		return services.New(m.client, m.namespace)
+		return services.New(m.client, m.namespace, services.WithSession(s))
 	case viewEvents:
-		return events.New(m.client, m.namespace)
+		return events.New(m.client, m.namespace, events.WithSession(s))
 	case viewNodes:
-		return nodes.New(m.client)
+		return nodes.New(m.client, nodes.WithSession(s))
 	case viewDashboard:
 		return m.newDashboard()
 	case viewContexts:
 		return contexts.New(currentContextName(m.client), m.kubeconfigSource())
 	case viewTop:
-		return top.New(m.client, m.namespace, top.WithDistro(m.startup.Distro))
+		return top.New(m.client, m.namespace, top.WithDistro(m.startup.Distro), top.WithSession(s))
 	case viewForwards:
 		return forwardsview.New(m.forwardMgr)
 	}

@@ -7,6 +7,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui/keys"
@@ -127,11 +128,15 @@ func (m Model) submit() (Model, tea.Cmd, bool) {
 }
 
 // promptView is the refusal, the prompt and the namespaces to pick from.
-// The refusal is the bare classified text, short enough for one line at
-// 80 columns: the table height counts on it.
+// The refusal is the classified text, its can-i decorated for the session,
+// cut to one line: the table height counts on it.
 func (m Model) promptView() string {
+	refusal := stale.Describe(m.health.Err(), m.session)
+	if m.width > 0 {
+		refusal = ansi.Truncate(refusal, m.width, "…")
+	}
 	return lipgloss.JoinVertical(lipgloss.Left,
-		styles.Warn.Render(stale.Describe(m.health.Err())),
+		styles.Warn.Render(refusal),
 		m.prompt.input.View(),
 		m.table.View(),
 	)

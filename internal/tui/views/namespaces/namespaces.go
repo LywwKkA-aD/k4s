@@ -47,7 +47,11 @@ type Model struct {
 	health stale.Health
 	loaded bool
 	bodyH  int
+	width  int
 	filter filter.Model
+	// session decorates the commands the body spells out (a refusal's
+	// can-i) as the root decorates the footer's.
+	session kubectl.Session
 	// pending is the row a Restore asked for, held until the first list.
 	pending pendingRow
 	// prompt is up while RBAC forbids listing namespaces; recent are the
@@ -65,8 +69,18 @@ type Model struct {
 type Option func(options) options
 
 type options struct {
-	clock  async.Clock
-	recent []string
+	clock   async.Clock
+	recent  []string
+	session kubectl.Session
+}
+
+// WithSession decorates the kubectl commands the view spells out in its
+// body for s, the session the root decorates footer commands for.
+func WithSession(s kubectl.Session) Option {
+	return func(o options) options {
+		o.session = s
+		return o
+	}
 }
 
 // WithClock arms the refresh ticks on clock instead of real timers; tests
@@ -121,6 +135,7 @@ func New(client *k8s.Client, opts ...Option) Model {
 		poll:       poll,
 		table:      t,
 		filter:     filter.New(),
+		session:    o.session,
 		recent:     o.recent,
 		selectKey:  key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "select")),
 		watchKey:   key.NewBinding(key.WithKeys("w"), key.WithHelp("w", "watch")),
@@ -151,6 +166,7 @@ func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		// msg.Height is already the body height (root model adjusts it).
 		m.bodyH = msg.Height
+		m.width = msg.Width
 		m.filter.SetWidth(msg.Width)
 		m.table.SetHeight(max(m.tableHeight(), minTableRows))
 	case async.TickMsg:

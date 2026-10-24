@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
 	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
@@ -66,25 +67,26 @@ func (m Model) onLogTarget(msg async.Result[k8s.LogTarget]) (Model, tea.Cmd) {
 	at, _ := m.cursorKey()
 	r := m.logsFor
 	detached := at != views.RowKey(r.Namespace, r.Name)
-	return m, logsRequest(r, msg.Value, msg.Err, detached)
+	return m, logsRequest(r, msg.Value, msg.Err, detached, m.session)
 }
 
 // logsRequest is the prompt request for a resolved target t of r, or the
-// status that says why there is nothing to stream.
-func logsRequest(r views.ResourceRef, t k8s.LogTarget, err error, detached bool) tea.Cmd {
+// status that says why there is nothing to stream; guessed owners say so
+// (views.OwnersGuessedNote, decorated for s).
+func logsRequest(r views.ResourceRef, t k8s.LogTarget, err error, detached bool, s kubectl.Session) tea.Cmd {
 	switch {
 	case errors.Is(err, k8s.ErrNoSelector):
 		return statusCmd(status.Warn, kind+" "+r.Name+" has no selector")
 	case err != nil:
-		return statusCmd(status.Error, kind+" "+r.Name+": "+stale.Describe(err))
+		return stale.Say(status.Error, kind+" "+r.Name+": ", err)
 	case len(t.Pods) == 0:
 		return statusCmd(status.Warn, noRunningPods(r.Name, t))
 	}
 	req := request(views.LogsPromptFor(r, t, detached))
-	if !t.OwnersGuessed {
-		return req
+	if note := views.OwnersGuessedNote(t, s); note != "" {
+		return tea.Batch(req, statusCmd(status.Info, note))
 	}
-	return tea.Batch(req, statusCmd(status.Info, "owners guessed: kubectl auth can-i list replicasets -n "+r.Namespace))
+	return req
 }
 
 func noRunningPods(name string, t k8s.LogTarget) string {

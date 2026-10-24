@@ -15,6 +15,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
+	"github.com/LywwKkA-aD/k4s/internal/tui/views/deployments"
 )
 
 // TestLogsLastWins: l on api, then l on worker before api answers. Only
@@ -121,12 +122,15 @@ func TestLogsWithGuessedOwnersSaysHowToCheck(t *testing.T) {
 	if !guessed.OwnersGuessed {
 		t.Fatal("fixture: owners were not guessed")
 	}
-	_, out := tuitest.Drive(t, mounted(t, c, shop), on("api", tuitest.Press("l"))...)
+	m, _ := tuitest.Mount(t, deployments.New(c, shop, deployments.WithClock(newClock()), deployments.WithSession(tuitest.PinnedSession())), width, height)
+	_, out := tuitest.Drive(t, m, on("api", tuitest.Press("l"))...)
 	wantPrompt := views.TailPromptRequestMsg{
 		Namespace: shop, Pods: []string{"api-h1-a", "api-h1-b"}, Container: appContainer,
 		Target: ref("api"), Logs: guessed,
 	}
-	wantStatus := views.StatusMsg{Level: status.Info, Text: "owners guessed: kubectl auth can-i list replicasets -n shop"}
+	// The tail prompt opens with it and takes y, so the can-i is spelled
+	// out, decorated for the session as the footer would.
+	wantStatus := views.StatusMsg{Level: status.Info, Text: "owners guessed: " + tuitest.Pinned + " auth can-i list replicasets -n shop"}
 	if !tuitest.Contains(out, wantPrompt) || !tuitest.Contains(out, wantStatus) {
 		t.Errorf("want the prompt and %q, got:\n%s", wantStatus.Text, tuitest.Describe(out))
 	}

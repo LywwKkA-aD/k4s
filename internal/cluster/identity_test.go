@@ -189,6 +189,16 @@ func TestMetricsHint(t *testing.T) {
 			if got := MetricsHint(tc.d); got != tc.want {
 				t.Fatalf("MetricsHint(%q) = %q, want %q", tc.d, got, tc.want)
 			}
+			// Where the hint is a kubectl command, the command comes as a
+			// value too, for a TUI that decorates it for its session.
+			wantInstall := ""
+			if tc.want == install {
+				wantInstall = "kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml"
+			}
+			got := MetricsInstall(tc.d)
+			if got.String() != wantInstall || got.Mutating != (wantInstall != "") {
+				t.Fatalf("MetricsInstall(%q) = %q (mutating %v), want %q", tc.d, got.String(), got.Mutating, wantInstall)
+			}
 		})
 	}
 }
