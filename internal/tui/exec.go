@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"slices"
 	"strings"
@@ -67,10 +68,12 @@ type execResolvedMsg struct {
 	err     error
 }
 
-// apply starts the shell the pod runs. A pod that is gone says so; any
-// other failed lookup (a GET RBAC refuses while exec is allowed, a slow
-// API) still tries sh, and kubectl reports what is wrong. A lookup that
-// answers after :ctx starts nothing: its pod is in the old cluster.
+// apply starts the shell the pod runs. A pod that is gone says so, and so
+// does one that cannot run a shell: it has ended, or the container does
+// not run. Any other failed lookup (a GET RBAC refuses while exec is
+// allowed, a slow API) still tries sh, and kubectl reports what is wrong.
+// A lookup that answers after :ctx starts nothing: its pod is in the old
+// cluster.
 func (r execResolvedMsg) apply(m Model) (tea.Model, tea.Cmd) {
 	if !m.onContext(r.context) {
 		return m, nil
@@ -79,7 +82,10 @@ func (r execResolvedMsg) apply(m Model) (tea.Model, tea.Cmd) {
 		return m.setStatus(status.Warn, "exec: pod "+podPath(r.req)+" is gone, press r")
 	}
 	shell := views.ExecShell
-	if r.err == nil {
+	if r.err == nil && r.pod != nil {
+		if why := k8s.PodStateOf(r.pod).ExecRefusal(r.req.Container); why != "" {
+			return m.setStatus(status.Warn, "exec: "+podPath(r.req)+": "+why)
+		}
 		shell = shellFor(r.pod)
 	}
 	return m.startExec(r.req, shell)
@@ -131,16 +137,20 @@ type shellDoneMsg struct {
 	elapsed time.Duration
 }
 
-// apply reports a failed session. A container without the shell gets
-// the kubectl debug command that brings one, shown and never run: the
-// status row says so, and the command takes the footer's command row,
-// whole at 80 columns, for as long as that status shows, so y copies it.
-// busybox cannot serve a Windows pod, which gets the reason alone.
+// apply reports a failed session in kubectl's own words: the last line
+// it wrote to stderr, else the exit status. A container without the
+// shell gets the kubectl debug command that brings one, shown and never
+// run: the status row says so, and the command takes the footer's command
+// row, whole at 80 columns, for as long as that status shows, so y copies
+// it. busybox cannot serve a Windows pod, which gets the reason alone.
 func (d shellDoneMsg) apply(m Model) (tea.Model, tea.Cmd) {
 	if d.err == nil {
 		return m, nil
 	}
 	if !d.missingShell() {
+		if said := lastStderrLine(d.stderr); said != "" {
+			return m.setError("exec: " + said)
+		}
 		return m.setError("exec: " + d.err.Error())
 	}
 	if d.shell == views.WindowsShell {
@@ -243,11 +253,32 @@ func (s *shellRun) SetStdout(w io.Writer) {
 	}
 }
 
-// SetStderr gives the process the terminal's stderr, copied into the tail.
+// SetStderr copies kubectl's stderr into the tail and onto the terminal
+// the shell draws on. w is k4s's own stderr, which may be redirected to a
+// file; it is used only when the terminal is no file (a test's buffer),
+// so two copy goroutines never write one buffer at once.
 func (s *shellRun) SetStderr(w io.Writer) {
-	if s.cmd.Stderr == nil {
-		s.cmd.Stderr = io.MultiWriter(w, s.stderr)
+	if s.cmd.Stderr != nil {
+		return
 	}
+	if terminal, ok := s.cmd.Stdout.(*os.File); ok {
+		w = terminal
+	}
+	s.cmd.Stderr = io.MultiWriter(w, s.stderr)
+}
+
+// lastStderrLine is the last line of kubectl's stderr that says
+// something, made inert and without kubectl's "error: " prefix; "" when
+// there is none.
+func lastStderrLine(stderr string) string {
+	lines := strings.Split(stderr, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		line := strings.TrimSpace(sanitize.Line(lines[i]))
+		if line != "" {
+			return strings.TrimPrefix(line, "error: ")
+		}
+	}
+	return ""
 }
 
 // tailWriter keeps the last stderrTail bytes written to it.

@@ -240,7 +240,7 @@ func skippedPod(p *corev1.Pod, reason SkipReason, inSelector bool) SkippedPod {
 }
 
 func podRef(p *corev1.Pod) PodRef {
-	cs := containersOf(p.Spec)
+	cs := ContainersOf(p.Spec)
 	return PodRef{
 		Name:       p.Name,
 		Phase:      string(p.Status.Phase),

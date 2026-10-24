@@ -35,6 +35,21 @@ func windowsPod(name string, byNodeSelector bool) *corev1.Pod {
 	return p
 }
 
+// completedPod ran its one container, app, to completion.
+func completedPod(name string) *corev1.Pod {
+	p := tuitest.Pod(tuitest.NamespaceDemo, name, nil, "app")
+	p.Status.Phase = corev1.PodSucceeded
+	p.Status.ContainerStatuses[0].State = corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: "Completed"}}
+	return p
+}
+
+// waitingPod has its one container, app, waiting for reason.
+func waitingPod(name, reason string) *corev1.Pod {
+	p := tuitest.Pod(tuitest.NamespaceDemo, name, nil, "app")
+	p.Status.ContainerStatuses[0].State = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: reason}}
+	return p
+}
+
 func TestShellFor(t *testing.T) {
 	t.Parallel()
 
@@ -152,6 +167,16 @@ func TestExecLooksThePodUp(t *testing.T) {
 		},
 		{name: "lookup refused", client: tuitest.NewFakeClient(t, refuse), pod: tuitest.PodWeb1, wantShell: "sh", wantExec: true},
 		{name: "pod gone", client: tuitest.NewFakeClient(t), pod: "ghost", wantText: "exec: pod demo/ghost is gone, press r"},
+		{
+			name:   "completed pod",
+			client: tuitest.NewFakeClient(t, tuitest.WithObjects(tuitest.Namespace(tuitest.NamespaceDemo), completedPod("job-1"))),
+			pod:    "job-1", wantShell: "sh", wantText: "exec: demo/job-1: the pod has ended (Succeeded), no container runs",
+		},
+		{
+			name:   "container not running",
+			client: tuitest.NewFakeClient(t, tuitest.WithObjects(tuitest.Namespace(tuitest.NamespaceDemo), waitingPod("crash-1", "CrashLoopBackOff"))),
+			pod:    "crash-1", wantShell: "sh", wantText: "exec: demo/crash-1: container app is not running (waiting: CrashLoopBackOff)",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

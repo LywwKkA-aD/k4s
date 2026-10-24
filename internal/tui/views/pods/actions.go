@@ -154,15 +154,15 @@ func (m Model) resolving() bool {
 }
 
 // resolve looks the pod up for a with one GET. The reply is what a offers
-// (offered).
+// (lookupOf).
 func (m Model) resolve(tok async.Token, t podTarget, a action) tea.Cmd {
 	c := m.client
-	return async.Run(tok, async.DefaultTimeout, func(ctx context.Context) (k8s.Containers, error) {
-		cs, err := c.PodContainers(ctx, t.namespace, t.name)
+	return async.Run(tok, async.DefaultTimeout, func(ctx context.Context) (Lookup, error) {
+		pod, err := c.GetPod(ctx, t.namespace, t.name)
 		if err != nil {
-			return nil, err
+			return Lookup{}, err
 		}
-		return offered(a, cs), nil
+		return lookupOf(a, pod), nil
 	})
 }
 
@@ -198,7 +198,7 @@ func (m Model) onResolving(msg resolvingMsg) tea.Cmd {
 
 // onResolved takes the reply of the action it answers; a reply for a
 // replaced lookup, or for another view, answers none and is dropped.
-func (m Model) onResolved(msg async.Result[k8s.Containers]) (Model, tea.Cmd) {
+func (m Model) onResolved(msg async.Result[Lookup]) (Model, tea.Cmd) {
 	for a := range actionCount {
 		acts, ok := m.acts.End(a.key(), msg.Token)
 		if !ok {
@@ -212,17 +212,22 @@ func (m Model) onResolved(msg async.Result[k8s.Containers]) (Model, tea.Cmd) {
 
 // dispatch turns a lookup into the request it was for. A single container
 // skips the picker. When the cursor has left the row meanwhile the prompt
-// still opens, marked Detached, so the user sees whose logs they get.
-func (m Model) dispatch(a action, t podTarget, res async.Result[k8s.Containers]) tea.Cmd {
+// still opens, marked Detached, so the user sees whose logs they get. An
+// exec no shell can answer says why instead.
+func (m Model) dispatch(a action, t podTarget, res async.Result[Lookup]) tea.Cmd {
 	if res.Err != nil {
 		return lookupFailed(a, t, res.Err)
 	}
 	if a == actForward {
 		return send(views.ForwardRequestMsg{Kind: "pod", Namespace: t.namespace, Name: t.name})
 	}
-	containers, init := res.Value.Names(), res.Value.InitNames()
+	found := res.Value
+	containers, init := found.Containers.Names(), found.Containers.InitNames()
 	if len(containers) == 0 {
 		return statusCmd(status.Warn, "pod "+t.name+" has no containers")
+	}
+	if found.Refusal != "" {
+		return statusCmd(status.Warn, "exec: "+t.key()+": "+found.Refusal)
 	}
 	cur, _ := m.cursorPod()
 	detached := rowKey(cur) != t.key()

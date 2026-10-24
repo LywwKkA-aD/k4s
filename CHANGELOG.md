@@ -185,7 +185,13 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   and its line cap (5000 lines shared out over the pods), and the footer
   shows the logs command it will open.
 - `e` offers only the containers a shell runs in: app containers and native
-  sidecars.
+  sidecars. On a pod that has completed or failed, or whose container is
+  not running, it says so (`the pod has ended (Succeeded), no container
+  runs`, `container app is not running (waiting: CrashLoopBackOff)`)
+  instead of starting a kubectl exec that can only fail. When kubectl exec
+  does fail, the status row shows the last line kubectl wrote instead of
+  `exit status 1`, and kubectl's messages go to the terminal, never to
+  k4s's own stderr.
 - The built-in describer, used when kubectl cannot run, writes kubectl's
   own layout: init containers, State and Last State with reason, exit code
   and times, container and image IDs, Controlled By, priority, service

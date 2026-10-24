@@ -73,14 +73,25 @@ func OnWindows(spec *corev1.PodSpec) bool {
 
 // PodContainers returns the containers of the named pod in picker order.
 func (c *Client) PodContainers(ctx context.Context, namespace, name string) (Containers, error) {
+	pod, err := c.GetPod(ctx, namespace, name)
+	if err != nil {
+		return nil, err
+	}
+	return ContainersOf(pod.Spec), nil
+}
+
+// GetPod reads the named pod with one GET, for a caller that needs more
+// of it than its containers. A missing pod is the API's NotFound error.
+func (c *Client) GetPod(ctx context.Context, namespace, name string) (*corev1.Pod, error) {
 	pod, err := c.Clientset.CoreV1().Pods(namespace).Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("get pod: %w", err)
 	}
-	return containersOf(pod.Spec), nil
+	return pod, nil
 }
 
-func containersOf(spec corev1.PodSpec) Containers {
+// ContainersOf returns the containers of spec in picker order.
+func ContainersOf(spec corev1.PodSpec) Containers {
 	out := make(Containers, 0, len(spec.Containers)+len(spec.InitContainers))
 	for _, ct := range spec.Containers {
 		out = append(out, Container{Name: ct.Name})

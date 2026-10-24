@@ -22,6 +22,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
+	"github.com/LywwKkA-aD/k4s/internal/tui/views/pods"
 )
 
 const demo = tuitest.NamespaceDemo
@@ -213,11 +214,11 @@ func TestLookupRepliesWithTheContainers(t *testing.T) {
 			t.Parallel()
 			c := tuitest.NewFakeClient(t, tuitest.WithObjects(tuitest.Namespace(demo), initPod("init-0", true)))
 			_, out := tuitest.Drive(t, mounted(t, c, demo), tuitest.Press(tc.key))
-			reply, ok := tuitest.Find[async.Result[k8s.Containers]](out)
+			reply, ok := tuitest.Find[async.Result[pods.Lookup]](out)
 			if !ok {
 				t.Fatalf("no typed lookup reply:\n%s", tuitest.Describe(out))
 			}
-			if reply.Err != nil || !slices.Equal(reply.Value, tc.want) {
+			if reply.Err != nil || !slices.Equal(reply.Value.Containers, tc.want) {
 				t.Errorf("reply = %+v, %v; want %+v", reply.Value, reply.Err, tc.want)
 			}
 		})

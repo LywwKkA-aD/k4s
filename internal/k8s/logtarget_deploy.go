@@ -59,7 +59,7 @@ func (c *Client) DeploymentLogTarget(ctx context.Context, namespace, name string
 			owners = again
 		}
 	}
-	cs := containersOf(dep.Spec.Template.Spec)
+	cs := ContainersOf(dep.Spec.Template.Spec)
 	t := LogTarget{
 		Kind:       LogKindDeployment,
 		Namespace:  namespace,
