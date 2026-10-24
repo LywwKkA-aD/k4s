@@ -25,11 +25,11 @@ func Themes() []string { return slices.Clone(themes) }
 
 // newFlagSet binds every flag to o. Defaults already in o (from the
 // environment) stay unless the flag is given.
-func newFlagSet(o *Options, stderr io.Writer) *flag.FlagSet {
+func newFlagSet(o *Options) *flag.FlagSet {
 	fs := flag.NewFlagSet("k4s", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	// Help goes to stdout and errors to stderr, so usage is printed by
-	// Parse rather than by the flag package.
+	// Parse prints the help to stdout and errors, reworded, to stderr;
+	// the flag package prints nothing of its own.
+	fs.SetOutput(io.Discard)
 	fs.Usage = func() {}
 
 	fs.StringVar(&o.Kubeconfig, "kubeconfig", "", "kubeconfig file")

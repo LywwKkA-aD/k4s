@@ -23,7 +23,8 @@ func TestParseExits(t *testing.T) {
 	usageParts := []string{
 		"k4s ", "Usage:", "--version", "-h, --help", "--kubeconfig", "--context",
 		"-n, --namespace", "-A, --all-namespaces", "--theme", "--no-preflight", "--no-recap",
-		"KUBECONFIG", "K4S_THEME", "K4S_NO_PREFLIGHT", "K4S_NO_RECAP", "NO_COLOR", "/etc/rancher/k3s/k3s.yaml",
+		"KUBECONFIG", "K4S_THEME", "K4S_NO_PREFLIGHT", "K4S_NO_RECAP", "NO_COLOR", "XDG_STATE_HOME",
+		"/etc/rancher/k3s/k3s.yaml",
 	}
 
 	cases := []struct {
@@ -42,30 +43,6 @@ func TestParseExits(t *testing.T) {
 		{name: "version after a stray argument", args: []string{"pods", "--version"}, exactStdout: versionOut},
 		{name: "long help", args: []string{"--help"}, wantStdout: usageParts},
 		{name: "short help", args: []string{"-h"}, wantStdout: usageParts},
-		{
-			name:       "unknown flag",
-			args:       []string{"--bogus"},
-			wantCode:   ExitUsage,
-			wantStderr: append([]string{"flag provided but not defined: -bogus"}, usageParts...),
-		},
-		{
-			name:       "unknown theme",
-			args:       []string{"--theme", "purple"},
-			wantCode:   ExitUsage,
-			wantStderr: []string{`invalid value "purple" for flag -theme: want auto, dark, light, mono or high-contrast`, "Usage:"},
-		},
-		{
-			name:       "namespace that is not a DNS-1123 label",
-			args:       []string{"-n", "Team_A"},
-			wantCode:   ExitUsage,
-			wantStderr: []string{`invalid value "Team_A" for flag -n: invalid namespace "Team_A"`, "Usage:"},
-		},
-		{
-			name:       "flag value missing",
-			args:       []string{"--context"},
-			wantCode:   ExitUsage,
-			wantStderr: []string{"flag needs an argument: -context", "Usage:"},
-		},
 		// Earlier releases ignored stray arguments, and so does this one.
 		{name: "positional argument is ignored", args: []string{"pods"}, wantProceed: true},
 	}
@@ -80,6 +57,53 @@ func TestParseExits(t *testing.T) {
 			}
 			assertOutput(t, "stdout", stdout.String(), tc.exactStdout, tc.wantStdout)
 			assertOutput(t, "stderr", stderr.String(), "", tc.wantStderr)
+		})
+	}
+}
+
+// TestParseUsageErrors: a bad command line says what is wrong on one line
+// led by "k4s:", names flags the way the help spells them, and points at
+// --help instead of printing it.
+func TestParseUsageErrors(t *testing.T) {
+	t.Parallel()
+
+	const hint = "See 'k4s --help' for usage.\n"
+	cases := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "unknown flag", args: []string{"--bogus"}, want: "k4s: unknown flag --bogus\n"},
+		{name: "unknown flag with one dash", args: []string{"-bogus"}, want: "k4s: unknown flag --bogus\n"},
+		{name: "unknown short flag", args: []string{"-x"}, want: "k4s: unknown flag -x\n"},
+		{name: "unknown flag with a value", args: []string{"--bogus=1"}, want: "k4s: unknown flag --bogus\n"},
+		{
+			name: "unknown theme", args: []string{"--theme", "bogus"},
+			want: `k4s: invalid value "bogus" for --theme: want auto, dark, light, mono or high-contrast` + "\n",
+		},
+		{
+			name: "namespace that is not a DNS-1123 label", args: []string{"-n", "Team_A"},
+			want: `k4s: invalid value "Team_A" for -n: invalid namespace "Team_A"`,
+		},
+		{name: "flag value missing", args: []string{"--context"}, want: "k4s: --context needs a value\n"},
+		{name: "a switch given a word", args: []string{"--no-recap=maybe"}, want: `k4s: invalid value "maybe" for --no-recap: want true or false` + "\n"},
+		{name: "bad flag syntax", args: []string{"---x"}, want: "k4s: bad flag syntax: ---x\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var stdout, stderr bytes.Buffer
+			_, proceed, code := Parse(tc.args, env(nil), &stdout, &stderr)
+			if proceed || code != ExitUsage {
+				t.Fatalf("Parse(%v) = (%v, %d), want (false, %d)", tc.args, proceed, code, ExitUsage)
+			}
+			got := stderr.String()
+			if !strings.HasPrefix(got, tc.want) || !strings.HasSuffix(got, "\n"+hint) || strings.Count(got, "\n") != 2 {
+				t.Errorf("stderr = %q, want %q then %q", got, tc.want, hint)
+			}
+			if strings.Contains(got, "Usage:") || stdout.Len() != 0 {
+				t.Errorf("a usage error printed the help: stdout %q, stderr %q", stdout.String(), got)
+			}
 		})
 	}
 }

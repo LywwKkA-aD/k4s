@@ -104,7 +104,10 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   `-A`/`--all-namespaces`, `--theme`, `--no-preflight` (also
   `K4S_NO_PREFLIGHT`) and `--no-recap` (also `K4S_NO_RECAP`). A
   `--kubeconfig` or `--context` that cannot be loaded stops k4s before the
-  TUI starts.
+  TUI starts. A bad flag or value is one line that names the flag as the
+  help does (`k4s: unknown flag --bogus`, `k4s: invalid value "x" for
+  --theme: …`), then `See 'k4s --help' for usage.`; `--help` lists
+  `XDG_STATE_HOME` with the other environment variables.
 - On exit k4s prints the kubectl commands the session led to (the views
   opened, describe, logs, exec and port-forward, and the commands a key
   changed in place, such as `p` in logs or `W` in events), each once, the

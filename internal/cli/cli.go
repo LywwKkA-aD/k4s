@@ -46,6 +46,8 @@ Environment:
   K4S_NO_RECAP       when set to anything but 0, false, no or off, same as
                      --no-recap
   NO_COLOR           when set, disable colour (same as K4S_THEME=mono)
+  XDG_STATE_HOME     where k4s/k4s.log and k4s/portforwards.json go when it
+                     is an absolute path (default ~/.local/state)
 `
 
 // Options is the parsed command line. An empty string means the flag was
@@ -79,7 +81,7 @@ func Parse(args []string, getenv func(string) string, stdout, stderr io.Writer) 
 		NoPreflight: envSwitch(getenv(envNoPreflight)),
 		NoRecap:     envSwitch(getenv(envNoRecap)),
 	}
-	fs := newFlagSet(&opts, stderr)
+	fs := newFlagSet(&opts)
 	showVersion := fs.Bool("version", false, "print the version and exit")
 
 	err := parseInterspersed(fs, args)
@@ -89,8 +91,7 @@ func Parse(args []string, getenv func(string) string, stdout, stderr io.Writer) 
 	case errors.Is(err, flag.ErrHelp):
 		w, msg, code = stdout, usage, 0
 	case err != nil:
-		// The flag package has already written the error line itself.
-		w, msg, code = stderr, "\n"+usage, ExitUsage
+		w, msg, code = stderr, usageError(err), ExitUsage
 	case *showVersion:
 		w, msg, code = stdout, versionLine()+"\n", 0
 	default:
