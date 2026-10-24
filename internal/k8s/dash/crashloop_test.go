@@ -64,6 +64,33 @@ func TestACrashLoopStaysFlaggedWhileItRestarts(t *testing.T) {
 	}
 }
 
+// TestAnInitCrashLoopStaysFlagged: an init container that crash loops
+// walks Init:CrashLoopBackOff, Init:1/2 while it runs again, and
+// Init:Error; it stays the crash k4s saw throughout.
+func TestAnInitCrashLoopStaysFlagged(t *testing.T) {
+	t.Parallel()
+
+	var st store
+	for _, step := range []struct {
+		pod    podRow
+		reason string
+	}{
+		{pod: loopPod("Init:CrashLoopBackOff", 0, 146, 30*sec), reason: "Init:CrashLoopBackOff"},
+		{pod: loopPod("Init:1/2", 0, 147, 5*time.Minute), reason: "Init:CrashLoopBackOff"},
+		{pod: loopPod("Init:Error", 0, 147, sec), reason: "Init:Error"},
+	} {
+		st.pods = []podRow{step.pod}
+		st.crashing = crashMemory(st.crashing, st.pods, fixedNow)
+		p := derivePods(st, Ledger{}, Scope{}, fixedNow)
+		if len(p.Problems) != 1 || p.Problems[0].Sev != SevFailing || p.Problems[0].Reason != step.reason {
+			t.Fatalf("%s: problems %+v, want failing as %s", step.pod.status, p.Problems, step.reason)
+		}
+		if p.Waiting() != 0 {
+			t.Fatalf("%s: counted as not ready", step.pod.status)
+		}
+	}
+}
+
 // TestCrashMemoryForgetsWhatLeft: the memory holds only pods of the last
 // list that are crashing or still settling, so it never grows.
 func TestCrashMemoryForgetsWhatLeft(t *testing.T) {

@@ -2,14 +2,15 @@ package dash
 
 import "time"
 
-// A crash-looping pod shows Running for a few seconds after each restart,
-// between kubelet's back-offs, and Error before the next one. Read one
-// list at a time it would clear and fail again every cycle. So a pod k4s
-// saw crash stays flagged as the crash it last saw while it runs again,
-// until its last restart is restartSettle old. kubelet itself forgets a
-// container's crash back-off only after twice its 5-minute cap without a
-// failure, and the RESTARTS column's "(4m ago)" is all this needs: no
-// request, one small map of the pods seen crashing.
+// A crash-looping pod shows Running (Init:1/2 for an init container) for a
+// few seconds after each restart, between kubelet's back-offs, and Error
+// before the next one. Read one list at a time it would clear and fail
+// again every cycle. So a pod k4s saw crash stays flagged as the crash it
+// last saw while it runs again, until its last restart is restartSettle
+// old. kubelet itself forgets a container's crash back-off only after
+// twice its 5-minute cap without a failure, and the RESTARTS column's
+// "(4m ago)" is all this needs: no request, one small map of the pods
+// seen crashing.
 
 // restartSettle is how long a pod that runs again after a crash stays
 // flagged, counted from its last restart.
@@ -39,11 +40,11 @@ func crashMemory(prev map[podID]string, rows []podRow, now time.Time) map[podID]
 	return out
 }
 
-// settling reports a pod that runs, or ran to completion, after a restart
-// less than restartSettle ago.
+// settling reports a pod that runs, runs its init containers again, or
+// ran to completion, after a restart less than restartSettle ago.
 func settling(c Class, r podRow, now time.Time) bool {
 	switch c {
-	case ClassOK, ClassNotReady, ClassDone:
+	case ClassOK, ClassNotReady, ClassDone, ClassPending:
 		return !r.lastRestart.IsZero() && now.Sub(r.lastRestart) < restartSettle
 	default:
 		return false
