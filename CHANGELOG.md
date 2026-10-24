@@ -267,6 +267,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 - A dial that times out reads as a slow API, not an unreachable one.
 - The built-in describer shows an object's newest 500 events and says how
   many there were. Describe of a node has no `-n`.
+- `:top` on a namespace where no pod reports metrics says so
+  (`no pod in k4s-broken reports metrics · only running pods do`) instead
+  of asking to give metrics-server a few seconds, which never helps.
 
 ### Security
 

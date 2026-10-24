@@ -157,12 +157,26 @@ func (m Model) View() string {
 		return styles.Warn.Render(failureOf(m.health.Err(), m.distro).text)
 	}
 	if len(m.table.Rows()) == 0 {
-		return styles.Hint.Render("no metrics yet (give metrics-server a few seconds)")
+		return styles.Hint.Render(m.noRowsText())
 	}
 	if banner := m.health.Banner(); banner != "" {
 		return lipgloss.JoinVertical(lipgloss.Left, banner, m.table.View())
 	}
 	return m.table.View()
+}
+
+// noRowsText is what an answer without rows means. metrics-server lists
+// only pods that run, so pods that crash, wait or have completed never
+// show however long one waits; nodes all show once it has scraped them.
+func (m Model) noRowsText() string {
+	const running = " reports metrics · only running pods do"
+	switch {
+	case m.mode == modeNodes:
+		return "no node metrics yet (give metrics-server a few seconds)"
+	case m.namespace == "":
+		return "no pod" + running
+	}
+	return "no pod in " + sanitize.Line(m.namespace) + running
 }
 
 // tableHeight is the body less the stale banner's line.

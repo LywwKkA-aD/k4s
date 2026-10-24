@@ -100,7 +100,12 @@ func TestPlaceholders(t *testing.T) {
 	}{
 		{name: "no kubeconfig", m: top.New(nil, ""), want: "no kubeconfig"},
 		{name: "loading", m: top.New(tuitest.NewFakeClient(t), ""), want: "loading metrics"},
-		{name: "no samples yet", m: mounted(t, tuitest.NewFakeClient(t), "empty-ns"), want: "no metrics yet"},
+		{
+			// metrics-server answered, and no pod of the namespace is in
+			// it: waiting will not change that while none runs.
+			name: "no pod reports metrics", m: mounted(t, tuitest.NewFakeClient(t), "empty-ns"),
+			want: "no pod in empty-ns reports metrics · only running pods do",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
