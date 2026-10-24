@@ -32,7 +32,7 @@ func TestPluginTimeIsNotAPITime(t *testing.T) {
 
 	a := newAPIServer(t, busyK3s(fixedNow))
 	plugin := filepath.Join(t.TempDir(), "slow-plugin.sh")
-	if err := os.WriteFile(plugin, []byte(slowPlugin), 0o700); err != nil {
+	if err := os.WriteFile(plugin, []byte(slowPlugin), 0o700); err != nil { //nolint:gosec // the plugin must be executable
 		t.Fatal(err)
 	}
 	cfg := &rest.Config{Host: a.src.Host, QPS: 1000, Burst: 1000, ExecProvider: &clientcmdapi.ExecConfig{

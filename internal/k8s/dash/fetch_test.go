@@ -364,9 +364,16 @@ func TestNewSource(t *testing.T) {
 	if err != nil || src.Typed != named.Clientset || usable(src.REST) || src.Host != "https://10.0.0.5:6443" || src.Exec {
 		t.Fatalf("named fake source = %+v, %v", src, err)
 	}
+}
+
+// TestNewSourceKnowsACredentialPlugin: a source whose credentials come
+// from an exec plugin says so, for the first refresh's probe.
+func TestNewSourceKnowsACredentialPlugin(t *testing.T) {
+	t.Parallel()
+
 	plugin, _ := k8stest.NewFakeClient()
 	plugin.RestConfig = &rest.Config{Host: "https://10.0.0.5:6443", ExecProvider: &clientcmdapi.ExecConfig{Command: "aws"}}
-	if src, err = NewSource(plugin); err != nil || !src.Exec {
+	if src, err := NewSource(plugin); err != nil || !src.Exec {
 		t.Fatalf("plugin source = %+v, %v; want Exec", src, err)
 	}
 }

@@ -14,11 +14,11 @@ import (
 	ktesting "k8s.io/client-go/testing"
 )
 
-// pluginErr is client-go's error for an exec credential plugin that failed
+// errPlugin is client-go's error for an exec credential plugin that failed
 // without a terminal.
-var pluginErr = errors.New("getting credentials: exec: executable /home/dev/bin/exec-plugin.sh failed with exit code 1")
+var errPlugin = errors.New("getting credentials: exec: executable /home/dev/bin/exec-plugin.sh failed with exit code 1")
 
-// pluginText is how every list words pluginErr (k8s.Classify).
+// pluginText is how every list words errPlugin (k8s.Classify).
 const pluginText = "credentials: plugin exec-plugin.sh failed (exit 1) · log in with kubectl in a terminal, then press r"
 
 // credentials makes every request of an apiserver fail as a failed exec
@@ -38,7 +38,7 @@ func failCredentials(t *testing.T, a *apiserver) *credentials {
 			return false, nil, nil
 		}
 		c.tries.Add(1)
-		return true, nil, pluginErr
+		return true, nil, errPlugin
 	})
 	rc, err := rest.UnversionedRESTClientFor(&rest.Config{
 		Host: a.src.Host, QPS: 1000, Burst: 1000,
@@ -49,7 +49,7 @@ func failCredentials(t *testing.T, a *apiserver) *credentials {
 					return rt.RoundTrip(r)
 				}
 				c.tries.Add(1)
-				return nil, pluginErr
+				return nil, errPlugin
 			})
 		},
 	})
@@ -115,7 +115,7 @@ func TestOneUnauthorizedSourceIsNotACredentialFailure(t *testing.T) {
 	t.Parallel()
 
 	a := newAPIServer(t, busyK3s(fixedNow))
-	a.failTyped("list events", pluginErr)
+	a.failTyped("list events", errPlugin)
 	s := tickAt(t, a, NewSnapshot(Scope{}), 0)
 	if s.Auth != 0 || s.Verdict.Auth != "" {
 		t.Fatalf("auth = %d, verdict auth %q: other sources answered", s.Auth, s.Verdict.Auth)
