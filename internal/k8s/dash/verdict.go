@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/LywwKkA-aD/k4s/internal/k8s"
 )
 
 // Panel numbers never change with the terminal size; 0 is the banner.
@@ -39,10 +41,14 @@ type Verdict struct {
 	Chips    []Chip // most severe first
 	Focus    Panel  // the panel of the leading chip
 	Cmd      Cmd    // ≈ kubectl get nodes,pods,deploy,sts,ds -A
+	// Auth is the credential failure that keeps every request from the
+	// cluster, worded as the lists word it (k8s.Classify), "" while the
+	// credentials work. It leads the verdict: nothing else can be known.
+	Auth string
 }
 
 func verdictOf(s Snapshot) Verdict {
-	v := Verdict{Cmd: approx(withScope(s.Scope.Namespace, "get", "nodes,pods,deploy,sts,ds"))}
+	v := Verdict{Cmd: approx(withScope(s.Scope.Namespace, "get", "nodes,pods,deploy,sts,ds")), Auth: authProblem(s)}
 	if s.Cluster.API.Sev == SevFailing {
 		v.Chips = append(v.Chips, Chip{Sev: SevFailing, Panel: PanelCluster, Count: len(s.Cluster.API.Failed), Text: "api not ready"})
 	}
@@ -62,6 +68,24 @@ func verdictOf(s Snapshot) Verdict {
 		v.Focus = v.Chips[0].Panel
 	}
 	return v
+}
+
+// authProblem words the latest credential failure while the snapshot
+// counts one (Snapshot.Auth), "" otherwise.
+func authProblem(s Snapshot) string {
+	if s.Auth == 0 {
+		return ""
+	}
+	var last Usage
+	for _, u := range s.Ledger {
+		if u.State == StateUnauthorized && u.Err != nil && (last.Err == nil || u.At > last.At) {
+			last = u
+		}
+	}
+	if last.Err == nil {
+		return ""
+	}
+	return k8s.Classify(last.Err).Text()
 }
 
 // sourcesFresh reports whether every list the verdict leans on answered:
@@ -153,7 +177,10 @@ func (v Verdict) String() string {
 	if v.AllClear {
 		return "all clear"
 	}
-	parts := make([]string, 0, len(v.Chips)+1)
+	parts := make([]string, 0, len(v.Chips)+2)
+	if v.Auth != "" {
+		parts = append(parts, "[failing] "+v.Auth)
+	}
 	if v.Partial {
 		parts = append(parts, "partial")
 	}

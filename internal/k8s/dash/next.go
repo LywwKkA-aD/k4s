@@ -162,10 +162,15 @@ func probeSuggestion(e EventRow) (Suggestion, bool) {
 	}, true
 }
 
-// accessSuggestions point at what is missing: a denied list or an absent
-// metrics API. They only copy; no k4s view answers them.
+// accessSuggestions point at what is missing: credentials, a denied list
+// or an absent metrics API. They only copy; no k4s view answers them.
 func accessSuggestions(s Snapshot) []Suggestion {
 	var out []Suggestion
+	if s.Auth > 0 {
+		// Run in a terminal, kubectl lets the credential plugin prompt.
+		out = append(out, Suggestion{Cmd: kubectl("auth", "whoami"), Question: "does kubectl log you in?",
+			Action: ActionCopy, Target: ObjectKey{Kind: "login"}, Sev: SevFailing})
+	}
 	if deniedList(s.Ledger) {
 		out = append(out, Suggestion{Cmd: canIListAll(s.Scope.Namespace), Question: "what am I allowed to see here?",
 			Action: ActionCopy, Target: ObjectKey{Kind: "access"}, Sev: SevWaiting})

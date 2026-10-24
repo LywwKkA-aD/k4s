@@ -27,6 +27,10 @@ func clusterBody(f frame, w, h int) panelBody {
 	}
 	room := w - labelW - 6 // cursor, glyph, two gaps and a margin
 	items := clusterItems(f.snap)
+	if len(items) == 0 {
+		body.lines = []string{" " + f.unreadable("readyz", f.snap.Cluster.API.Avail)}
+		return body
+	}
 	sel := -1
 	for i, it := range items {
 		if f.focus.panel == dash.PanelCluster && f.focus.row == it.key {

@@ -101,7 +101,9 @@ func deriveNodes(st store, led Ledger, now time.Time) NodesPanel {
 		TopCmd:  approx(kubectl("top", "nodes")),
 		Total:   len(st.nodes),
 	}
-	if !st.metricsOK && led[MetricsDiscovery].Fetched {
+	// Only discovery's own answer says metrics-server is missing; one that
+	// failed (no credentials, a timeout) says nothing about it.
+	if !st.metricsOK && led[MetricsDiscovery].State == StateAbsent {
 		p.Metrics.State = StateAbsent
 	}
 	usage := map[string]usageRow{}

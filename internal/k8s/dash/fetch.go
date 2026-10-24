@@ -64,6 +64,7 @@ func (f Fetcher) Fetch(ctx context.Context, p Plan, prev Snapshot) Snapshot {
 	}
 	next = f.place(ctx, next, p, now)
 	next.Throttle, next.Failures = backoffCounts(prev, outs)
+	next.Auth = authCount(prev.Auth, outs)
 	return derive(next)
 }
 
@@ -171,6 +172,26 @@ func backoffCounts(prev Snapshot, outs []outcome) (throttle, failures int) {
 		failures = prev.Failures + 1
 	}
 	return throttle, failures
+}
+
+// authCount tracks consecutive refreshes that met a credential failure.
+// Any answer from the server, a denial included, proves the credentials;
+// a timeout or an unclassified error says nothing about them.
+func authCount(prev int, outs []outcome) int {
+	failed := false
+	for _, o := range outs {
+		switch o.state {
+		case StateUnauthorized:
+			failed = true
+		case StateStale, StateFailed:
+		default:
+			return 0
+		}
+	}
+	if failed {
+		return prev + 1
+	}
+	return prev
 }
 
 // place runs the typed lookups the current rows need, within the plan's cap.

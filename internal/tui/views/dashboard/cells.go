@@ -170,7 +170,7 @@ func (f frame) unreadable(what string, a dash.Avail) string {
 	case dash.StateNotReady:
 		return f.paint(markOff) + " " + what + " not ready"
 	case dash.StateUnauthorized:
-		return f.paint(markUnknown) + " " + what + ": credentials expired"
+		return f.paint(markUnknown) + " " + what + ": not logged in"
 	case dash.StateThrottled:
 		return f.paint(markWarn) + " " + what + " throttled"
 	case dash.StateUnsupported:

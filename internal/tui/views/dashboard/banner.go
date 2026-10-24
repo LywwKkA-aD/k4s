@@ -120,15 +120,19 @@ func clock(t time.Time) string {
 	return t.Format("15:04")
 }
 
-// verdict is the cluster in a few words: loading, all clear since when
-// and what k4s saw, or the chips most severe first with a +N tail for
-// those that do not fit in w columns. A partial picture leads with why
+// verdict is the cluster in a few words: loading, no credentials, all
+// clear since when and what k4s saw, or the chips most severe first with
+// a +N tail for those that do not fit in w columns. A partial picture leads with why
 // (stale, scoped); without chips it then lists what k4s did see.
 func verdict(f frame, w int) string {
 	v := f.snap.Verdict
 	switch {
 	case !f.loaded:
 		return f.paint(markFact) + " loading the cluster…"
+	case v.Auth != "":
+		// Without credentials nothing else can be known: the failure and
+		// what to do about it are the whole verdict, cut to fit.
+		return cutText(f.paint(markErr)+" "+clean(v.Auth), w)
 	case v.AllClear:
 		return fitFacts(f.paint(markOK)+" "+f.verdictWord("all clear")+" since "+clock(f.since), clearFacts(f.snap), w)
 	}

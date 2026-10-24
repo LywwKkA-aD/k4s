@@ -64,7 +64,10 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
     same, never `0`. A user limited to one namespace sees that namespace
     and a note in the banner. A missing metrics-server says why, with the
     install or re-enable hint for the distribution. A source that stops
-    answering keeps its last data, dimmed and marked `stale`.
+    answering keeps its last data, dimmed and marked `stale`. Credentials
+    that fail (an expired token, a credential plugin that needs a
+    terminal) lead the verdict, worded as the lists word them, with
+    `kubectl auth whoami` to log in with.
   - Requests come in tiers of 5 s, 15 s, 30 s and once per context and
     read the API server's watch cache; pod metrics are asked only while
     panel 7 shows. Polls slow down on large clusters, while the terminal

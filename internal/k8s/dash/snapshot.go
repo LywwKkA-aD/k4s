@@ -18,6 +18,10 @@ type Snapshot struct {
 	Caps     Caps
 	Throttle int // consecutive refreshes that met a 429
 	Failures int // consecutive refreshes where every request timed out
+	// Auth counts consecutive refreshes whose requests met a credential
+	// failure (401, or a credential plugin that failed) while no request
+	// proved the credentials work.
+	Auth     int
 	Requests int // requests this refresh made
 	Bytes    int // body bytes this refresh decoded
 
@@ -103,7 +107,7 @@ func (s Snapshot) GiveVersionError(err error) Snapshot {
 func (s Snapshot) PlanInput(now time.Duration, watch, force bool, focus Focus) PlanInput {
 	return PlanInput{
 		Now: now, Watch: watch, Force: force, Focus: focus, Scope: s.Scope,
-		Ledger: s.Ledger, Caps: s.Caps, Throttle: s.Throttle, Failures: s.Failures,
+		Ledger: s.Ledger, Caps: s.Caps, Throttle: s.Throttle, Failures: s.Failures, Auth: s.Auth,
 	}
 }
 

@@ -24,7 +24,7 @@ func TestUnreadableSaysWhy(t *testing.T) {
 		{dash.Avail{State: dash.StateUnknown}, "◆ waiting for pods"},
 		{dash.Avail{State: dash.StateAbsent}, "○ pods not served"},
 		{dash.Avail{State: dash.StateNotReady}, "○ pods not ready"},
-		{dash.Avail{State: dash.StateUnauthorized}, "— pods: credentials expired"},
+		{dash.Avail{State: dash.StateUnauthorized}, "— pods: not logged in"},
 		{dash.Avail{State: dash.StateThrottled}, "△ pods throttled"},
 		{dash.Avail{State: dash.StateUnsupported}, "— pods not supported by this server"},
 		{dash.Avail{State: dash.StateStale, Stale: 30 * time.Second, Unanswered: true}, "○ pods: no answer yet · stale <1m"},

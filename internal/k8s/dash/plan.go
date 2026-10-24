@@ -34,6 +34,7 @@ type PlanInput struct {
 	Caps     Caps
 	Throttle int // consecutive refreshes that met a 429
 	Failures int // consecutive refreshes where every request timed out
+	Auth     int // consecutive refreshes that met a credential failure
 }
 
 // Request is one due endpoint with the list options to send.

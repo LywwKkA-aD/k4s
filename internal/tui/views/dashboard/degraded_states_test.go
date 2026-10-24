@@ -146,6 +146,18 @@ func TestDegradedStates(t *testing.T) {
 			not:  []string{"re-checked"},
 		},
 		{
+			name: "no credentials, wide",
+			base: loggedOut, w: wideW, h: wideH,
+			want: []string{"▲ " + pluginText, "▸ next  kubectl auth whoami   does kubectl log you in?", "— pods: not logged in", "— readyz: not logged in"},
+			not:  []string{"nothing failing", "credentials expired", "api-resources", "all clear"},
+		},
+		{
+			name: "no credentials, compact",
+			base: loggedOut, w: 80, h: 24,
+			want: []string{"▲ credentials: plugin exec-plugin.sh failed (exit 1) · log in", "— pods: not logged in"},
+			not:  []string{"nothing failing", "▲ +1"},
+		},
+		{
 			name: "stale panels folded to summary lines say so",
 			base: func() dash.Snapshot {
 				s := busyK3s()
