@@ -5,12 +5,14 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -38,8 +40,10 @@ func header(m tui.Model) string {
 // match, pauses the watch, then picks the row, which opens its pods.
 func leftOnPayWeb(t *testing.T, c *k8s.Client) (tui.Model, string) {
 	t.Helper()
-	m, _ := tuitest.Mount(t, tui.New(c, nil), 160, 40)
+	clk := asynctest.NewClock(time.Now())
+	m, _ := tuitest.Mount(t, tui.New(c, nil, tui.WithClock(clk.Now)), 160, 40)
 	m, _ = tuitest.Drive(t, m, slices.Concat(tuitest.Colon("ns"), tuitest.FilterBy("pay"), tuitest.Keys("down", "down", "down", "w"))...)
+	clk.Advance(status.TTL) // w's own status gives the hints back
 	before := tuitest.Footer(m)
 	m, _ = tuitest.Drive(t, m, tuitest.Enter())
 	if h := header(m); tuitest.HeaderNamespace(m) != payWeb || tuitest.HeaderView(m) != "pods" {

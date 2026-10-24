@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/tui"
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -35,8 +36,10 @@ func TestHintsLeadWithTheViewsKeys(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			m, _ := tuitest.Mount(t, tui.New(tuitest.NewFakeClient(t), nil, instantFrames()), tc.width, screenH)
+			clk := newClock()
+			m, _ := tuitest.Mount(t, tui.New(tuitest.NewFakeClient(t), nil, tui.WithClock(clk.Now), instantFrames()), tc.width, screenH)
 			m, _ = tuitest.Drive(t, m, tc.input...)
+			clk.Advance(status.TTL) // w says what it did first
 			hints := strings.TrimSpace(hintsRow(m))
 			if !strings.HasPrefix(hints, tc.prefix) {
 				t.Errorf("hints = %q, want them to start %q", hints, tc.prefix)

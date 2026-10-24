@@ -145,8 +145,11 @@ func (m Model) onKey(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.refresh()
 	case key.Matches(msg, watchKey):
 		var cmd tea.Cmd
-		m.poll, cmd = m.poll.WithEnabled(!m.poll.Enabled() && m.client != nil)
-		return m, cmd
+		if m.client == nil {
+			return m, nil
+		}
+		m.poll, cmd = m.poll.WithEnabled(!m.poll.Enabled())
+		return m, tea.Batch(cmd, views.WatchToggled(m.poll))
 	case key.Matches(msg, describeKey):
 		return m, m.describe()
 	case key.Matches(msg, logsKey):

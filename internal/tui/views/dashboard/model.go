@@ -256,6 +256,20 @@ func (m Model) watchHint() string {
 	return hint
 }
 
+// watchNote is the status w answers with, since a narrow footer cuts its
+// hint: "watch paused", or "watch on · every 5s" at the cadence the hint
+// shows, "(slow API)" while stretched.
+func (m Model) watchNote() string {
+	if !m.poll.Enabled() {
+		return "watch paused"
+	}
+	note := "watch on · every " + seconds(m.cadence)
+	if m.slowed {
+		note += " (slow API)"
+	}
+	return note
+}
+
 // CapturesKeys implements views.View: nothing on the dashboard takes typed
 // text yet.
 func (m Model) CapturesKeys() bool { return false }

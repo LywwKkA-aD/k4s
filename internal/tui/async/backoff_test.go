@@ -154,16 +154,17 @@ func TestHintAndStatus(t *testing.T) {
 		outcomes []error
 		hint     string
 		status   string
+		note     string
 	}{
-		{name: "steady", hint: "watch 5s"},
-		{name: "slow base", cfg: async.Config{Interval: 15 * time.Second}, hint: "watch 15s"},
-		{name: "sub-second base", cfg: async.Config{Interval: 500 * time.Millisecond}, hint: "watch 500ms"},
-		{name: "backed off", outcomes: []error{errTimeout, errTimeout}, hint: "watch 20s (slow API)", status: "refresh 20s (slow API)"},
-		{name: "recovered", outcomes: []error{errTimeout, nil}, hint: "watch 5s"},
-		{name: "throttled", outcomes: []error{errThrottled}, hint: "watch 10s (throttled)", status: "refresh 10s (throttled)"},
-		{name: "retry-after", outcomes: []error{apierrors.NewTooManyRequests("slow down", 45)}, hint: "watch 45s (throttled)", status: "refresh 45s (throttled)"},
-		{name: "paused", disable: true, outcomes: []error{errTimeout}, hint: "paused"},
-		{name: "inactive", inactive: true, outcomes: []error{errTimeout}, hint: "paused"},
+		{name: "steady", hint: "watch 5s", note: "watch on · every 5s"},
+		{name: "slow base", cfg: async.Config{Interval: 15 * time.Second}, hint: "watch 15s", note: "watch on · every 15s"},
+		{name: "sub-second base", cfg: async.Config{Interval: 500 * time.Millisecond}, hint: "watch 500ms", note: "watch on · every 500ms"},
+		{name: "backed off", outcomes: []error{errTimeout, errTimeout}, hint: "watch 20s (slow API)", status: "refresh 20s (slow API)", note: "watch on · every 20s (slow API)"},
+		{name: "recovered", outcomes: []error{errTimeout, nil}, hint: "watch 5s", note: "watch on · every 5s"},
+		{name: "throttled", outcomes: []error{errThrottled}, hint: "watch 10s (throttled)", status: "refresh 10s (throttled)", note: "watch on · every 10s (throttled)"},
+		{name: "retry-after", outcomes: []error{apierrors.NewTooManyRequests("slow down", 45)}, hint: "watch 45s (throttled)", status: "refresh 45s (throttled)", note: "watch on · every 45s (throttled)"},
+		{name: "paused", disable: true, outcomes: []error{errTimeout}, hint: "paused", note: "watch paused"},
+		{name: "inactive", inactive: true, outcomes: []error{errTimeout}, hint: "paused", note: "watch paused"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -179,6 +180,9 @@ func TestHintAndStatus(t *testing.T) {
 			}
 			if p.Hint() != tc.hint || p.Status() != tc.status {
 				t.Fatalf("Hint, Status = %q, %q, want %q, %q", p.Hint(), p.Status(), tc.hint, tc.status)
+			}
+			if got := p.WatchNote(); got != tc.note {
+				t.Fatalf("WatchNote = %q, want %q", got, tc.note)
 			}
 			if !tc.disable && !tc.inactive && p.BackedOff() != (tc.status != "") {
 				t.Fatalf("BackedOff = %v with status %q", p.BackedOff(), tc.status)

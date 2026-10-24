@@ -139,7 +139,7 @@ func (m Model) toggleWatch() (Model, tea.Cmd) {
 	}
 	var cmd tea.Cmd
 	m.poll, cmd = m.poll.WithEnabled(!m.poll.Enabled())
-	return m, cmd
+	return m, tea.Batch(cmd, views.WatchToggled(m.poll))
 }
 
 // refresh is 'r': a consistent read now, unless a list is in flight.

@@ -123,6 +123,21 @@ func (p Poller) Hint() string {
 	return "watch " + seconds(p.Delay()) + " (" + p.backoff.reason() + ")"
 }
 
+// WatchNote is the status w answers with, which the hint says in fewer
+// words: "watch on · every 5s", "watch on · every 20s (slow API)" while
+// backed off, and "watch paused" while disabled or inactive. A narrow
+// footer cuts the hint, never the status.
+func (p Poller) WatchNote() string {
+	if !p.enabled || !p.active {
+		return "watch paused"
+	}
+	note := "watch on · every " + seconds(p.Delay())
+	if p.BackedOff() {
+		note += " (" + p.backoff.reason() + ")"
+	}
+	return note
+}
+
 // Begin starts a poll on demand: the first load or 'r'. It works whether
 // or not the poller is enabled and retires the armed tick; Done arms the
 // next. ok is false while a poll is in flight, and the caller sends

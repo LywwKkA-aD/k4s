@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/LywwKkA-aD/k4s/internal/k8s/dash"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -69,6 +71,25 @@ func TestWatchOffSchedulesNothing(t *testing.T) {
 	m, _ = press(t, m, "w")
 	if got := hint(m, "w"); got != "watch 5s" || f.clock.Pending() != 1 {
 		t.Fatalf("w again: hint %q, pending %d; want watch 5s and one tick", got, f.clock.Pending())
+	}
+}
+
+// TestWatchKeySaysTheCadence: w answers on the status row with the
+// cadence the plan polls at, the blurred stretch included, since a
+// narrow footer cuts the w hint.
+func TestWatchKeySaysTheCadence(t *testing.T) {
+	t.Parallel()
+
+	f := newFeed(busyK3s)
+	m := mount(t, f, wideW, wideH)
+	m, _ = tuitest.Drive(t, m, tuitest.Blur())
+	steps := []struct{ want string }{{want: "watch paused"}, {want: "watch on · every 15s"}}
+	for _, step := range steps {
+		var out []tea.Msg
+		m, out = press(t, m, "w")
+		if msg, ok := tuitest.Find[views.StatusMsg](out); !ok || msg.Text != step.want {
+			t.Fatalf("w said %+v, want %q:\n%s", msg, step.want, tuitest.Describe(out))
+		}
 	}
 }
 

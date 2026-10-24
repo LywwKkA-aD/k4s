@@ -243,7 +243,7 @@ every key goes to it: `q`, `y` and `o` are just letters there.
 | `z`                   | zoom the focused panel to the whole screen, and back         |
 | `s`                   | in panel 7, sort the top pods by CPU or memory               |
 | `r`                   | refresh every source now                                     |
-| `w`                   | watch on or off; off polls nothing                           |
+| `w`                   | watch on or off; off polls nothing. The status row says which, with the cadence |
 | `esc`                 | leave the zoom, then the row, then the panel                 |
 | `o` / `y`             | YAML of the row's object / copy the focused command          |
 
@@ -258,7 +258,7 @@ In pods, deployments, services, namespaces, events and nodes:
 | Key | Action                                                                  |
 | --- | ----------------------------------------------------------------------- |
 | `/` | filter by substring, ignoring case; `enter` keeps it, `esc` drops it    |
-| `w` | auto-refresh on or off; the hint shows `watch 5s`, `watch 20s (slow API)` or `paused` |
+| `w` | auto-refresh on or off; the hint shows `watch 5s`, `watch 20s (slow API)` or `paused`, and the status row says `watch on · every 5s` or `watch paused` |
 | `r` | refresh now                                                             |
 
 | In a pod row | Action                                                         |

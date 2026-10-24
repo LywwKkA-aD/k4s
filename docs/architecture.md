@@ -226,7 +226,8 @@ is `Throttled` and doubles the whole poller, a `Retry-After` (capped at
 5 minutes) floors the next tick; any answer, even an error, resets the slow
 streak. `Hint` gives the `w` label (`watch 5s`, `watch 20s (slow API)`,
 `paused`): that is where watch state shows, since no footer command
-carries `--watch`. Polls read the watch cache (`resourceVersion=0`); `r`
+carries `--watch`; `WatchNote` is the status `w` answers with (`watch on ·
+every 5s`, `watch paused`), since a narrow footer cuts the label. Polls read the watch cache (`resourceVersion=0`); `r`
 asks for a consistent read. Views take a clock option, so tests drive
 ticks by hand.
 

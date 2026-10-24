@@ -5,6 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -52,7 +53,11 @@ func TestFooterGoldens(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			m, _ := tuitest.Drive(t, started(t, tuitest.NewFakeClient(t)), tc.input...)
+			clk := newClock()
+			m, _ := tuitest.Drive(t, startedAt(t, tuitest.NewFakeClient(t), clk), tc.input...)
+			// A key's own status, such as w's, gives the hints back at its
+			// TTL; an error waits for a key.
+			clk.Advance(status.TTL)
 			tuitest.Golden(t, "footer_"+tc.name, footer(m)+"\n")
 		})
 	}

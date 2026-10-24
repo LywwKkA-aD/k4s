@@ -4,8 +4,11 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/LywwKkA-aD/k4s/internal/tui"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 )
 
@@ -19,8 +22,10 @@ func header(m tui.Model) string {
 func TestEscBringsTopBackAsLeft(t *testing.T) {
 	t.Parallel()
 
-	m, _ := tuitest.Mount(t, tui.New(tuitest.NewFakeClient(t), nil), 160, 40)
+	clk := asynctest.NewClock(time.Now())
+	m, _ := tuitest.Mount(t, tui.New(tuitest.NewFakeClient(t), nil, tui.WithClock(clk.Now)), 160, 40)
 	m, _ = tuitest.Drive(t, m, slices.Concat(tuitest.Colon("top"), tuitest.Keys("n", "s", "w"))...)
+	clk.Advance(status.TTL) // w's own status gives the hints back
 	before := tuitest.Footer(m)
 	tuitest.Golden(t, "footer_top_left", before+"\n")
 

@@ -244,9 +244,12 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	case key.Matches(msg, m.sortKey):
 		return m.withSort(otherSort(m.sort)).withRows(), nil, true
 	case key.Matches(msg, m.watchKey):
+		if m.client == nil {
+			return m, nil, true
+		}
 		var cmd tea.Cmd
-		m.poll, cmd = m.poll.WithEnabled(!m.poll.Enabled() && m.client != nil)
-		return m, cmd, true
+		m.poll, cmd = m.poll.WithEnabled(!m.poll.Enabled())
+		return m, tea.Batch(cmd, views.WatchToggled(m.poll)), true
 	case key.Matches(msg, m.refreshKey) && m.client != nil:
 		var ok bool
 		if m.poll, ok = m.poll.Begin(); !ok {

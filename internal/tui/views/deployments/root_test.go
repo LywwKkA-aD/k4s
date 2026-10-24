@@ -3,8 +3,11 @@ package deployments_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/LywwKkA-aD/k4s/internal/tui"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -19,9 +22,11 @@ func TestEscFromLogsBringsTheListBack(t *testing.T) {
 	t.Parallel()
 
 	c := tuitest.NewFakeClient(t, tuitest.WithObjects(payObjects()...))
-	m, _ := tuitest.Mount(t, tui.New(c, nil), rootWidth, height)
+	clk := asynctest.NewClock(time.Now())
+	m, _ := tuitest.Mount(t, tui.New(c, nil, tui.WithClock(clk.Now)), rootWidth, height)
 	m, _ = tuitest.Drive(t, m, tuitest.Press(":"), tuitest.Type("deploy"), tuitest.Enter())
 	m, _ = tuitest.Drive(t, m, on("pay", tuitest.Press("down"), tuitest.Press("down"), tuitest.Press("w"))...)
+	clk.Advance(status.TTL) // w's own status gives the hints back
 	before := tuitest.Footer(m)
 	tuitest.Golden(t, "footer_filtered_paused", before+"\n")
 

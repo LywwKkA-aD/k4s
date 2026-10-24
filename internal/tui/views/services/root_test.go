@@ -7,11 +7,14 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -22,9 +25,9 @@ const (
 	rootH = 40
 )
 
-func startedRoot(t *testing.T, c *k8s.Client) tui.Model {
+func startedRoot(t *testing.T, c *k8s.Client, opts ...tui.Option) tui.Model {
 	t.Helper()
-	m, _ := tuitest.Mount(t, tui.New(c.WithNamespace(shop), nil), rootW, rootH)
+	m, _ := tuitest.Mount(t, tui.New(c.WithNamespace(shop), nil, opts...), rootW, rootH)
 	return m
 }
 
@@ -61,7 +64,9 @@ func toLogsOfThirdMatch(t *testing.T, c *k8s.Client, extra ...tea.Msg) (onList, 
 		tuitest.Keys("down", "down"),
 		extra,
 	)
-	onList, _ = tuitest.Drive(t, startedRoot(t, c), keys...)
+	clk := asynctest.NewClock(time.Now())
+	onList, _ = tuitest.Drive(t, startedRoot(t, c, tui.WithClock(clk.Now)), keys...)
+	clk.Advance(status.TTL) // w's own status gives the hints back
 	requireRootView(t, onList, "services")
 	onLogs, out := tuitest.Drive(t, onList, tuitest.Press("l"), tuitest.Enter())
 	req, ok := tuitest.Find[views.LogsRequestMsg](out)

@@ -25,6 +25,9 @@ func (m Model) onKey(msg tea.KeyPressMsg) (next Model, cmd tea.Cmd, handled bool
 		m.watch = !m.watch
 		m.poll, cmd = m.poll.WithEnabled(m.watch && m.client != nil)
 		next = m
+		if m.client != nil {
+			cmd = tea.Batch(cmd, views.WatchToggled(m.poll))
+		}
 	case key.Matches(msg, m.keys.describe):
 		next, cmd = m, m.describe()
 	case key.Matches(msg, m.keys.logs):

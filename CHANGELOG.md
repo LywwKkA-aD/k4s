@@ -17,7 +17,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   namespaces.
 - Footer commands no longer end in `--watch`: k4s refreshes by polling,
   which `kubectl get --watch` does not do. The `w` hint shows the refresh
-  state instead: `watch 5s`, `watch 20s (slow API)` or `paused`.
+  state instead: `watch 5s`, `watch 20s (slow API)` or `paused`; `w`
+  itself says what it did on the status row (`watch on · every 5s`,
+  `watch paused`), which a narrow footer never cuts.
 - `l` on a deployment streams the pods its ReplicaSets run, not every pod
   its labels match, so CronJob pods that share the label stay out. `l` on a
   service skips finished pods. When `kubectl logs -l` would stream more

@@ -3,11 +3,14 @@ package pods_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"k8s.io/apimachinery/pkg/runtime"
 
 	"github.com/LywwKkA-aD/k4s/internal/tui"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -53,11 +56,13 @@ func TestEscFromLogsBringsThePodsBack(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			c := tuitest.NewFakeClient(t, tuitest.WithObjects(shopObjects()...))
-			m, _ := tuitest.Mount(t, tui.New(c, nil), rootW, rootH)
+			clk := asynctest.NewClock(time.Now())
+			m, _ := tuitest.Mount(t, tui.New(c, nil, tui.WithClock(clk.Now)), rootW, rootH)
 			m, _ = tuitest.Drive(t, m, views.NamespaceSelectedMsg{Namespace: shop})
 			m, _ = tuitest.Drive(t, m, tuitest.FilterBy("pay")...)
 			m, _ = tuitest.Drive(t, m, down(2)...)
 			m, _ = tuitest.Drive(t, m, tc.extra...)
+			clk.Advance(status.TTL) // w's own status gives the hints back
 			before := tuitest.Footer(m)
 			if !strings.Contains(before, tc.hint) {
 				t.Fatalf("footer before lacks %q:\n%s", tc.hint, before)

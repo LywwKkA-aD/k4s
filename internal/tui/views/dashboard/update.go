@@ -220,7 +220,7 @@ func (m Model) onWatchKey() (views.View, tea.Cmd) {
 	}
 	var cmd tea.Cmd
 	m.poll, cmd = m.poll.WithEnabled(!m.mem.paused)
-	return m, cmd
+	return m, tea.Batch(cmd, statusCmd(status.Info, m.watchNote()))
 }
 
 // move handles the focus keys: tab and shift+tab through the panels, 0 to
