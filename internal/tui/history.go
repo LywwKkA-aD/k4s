@@ -182,7 +182,7 @@ func (m Model) newView(name string) views.View {
 	case viewPods:
 		return pods.New(m.client, m.namespace, pods.WithSession(s))
 	case viewNamespaces:
-		return namespaces.New(m.client, namespaces.WithRecent(m.recentNamespaces()...), namespaces.WithSession(s))
+		return namespaces.New(m.client, namespaces.WithCurrent(m.namespace), namespaces.WithRecent(m.recentNamespaces()...), namespaces.WithSession(s))
 	case viewDeployments:
 		return deployments.New(m.client, m.namespace, deployments.WithSession(s))
 	case viewServices:

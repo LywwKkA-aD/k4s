@@ -16,6 +16,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/filter"
 	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
@@ -38,7 +39,10 @@ type Model struct {
 	// for another instance of this view carries another Token.
 	poll  async.Poller
 	table table.Model
-	raw   []k8s.Namespace
+	width int
+	// now is the time AGE counts back from.
+	now func() time.Time
+	raw []k8s.Namespace
 	// shown are the namespaces behind the table's rows after the <all>
 	// row, in row order (see rowName).
 	shown []k8s.Namespace
@@ -47,13 +51,17 @@ type Model struct {
 	health stale.Health
 	loaded bool
 	bodyH  int
-	width  int
 	filter filter.Model
 	// session decorates the commands the body spells out (a refusal's
 	// can-i) as the root decorates the footer's.
 	session kubectl.Session
 	// pending is the row a Restore asked for, held until the first list.
 	pending pendingRow
+	// current is the namespace the session is in, "" for all of them; the
+	// first list puts the cursor on it unless placed says a Restore put it
+	// somewhere already.
+	current string
+	placed  bool
 	// prompt is up while RBAC forbids listing namespaces; recent are the
 	// namespaces it offers besides the client's own.
 	prompt prompt
@@ -70,7 +78,9 @@ type Option func(options) options
 
 type options struct {
 	clock   async.Clock
+	now     func() time.Time
 	recent  []string
+	current string
 	session kubectl.Session
 }
 
@@ -102,10 +112,28 @@ func WithRecent(names ...string) Option {
 	}
 }
 
+// WithNow measures AGE from now instead of the wall clock, so tests pin
+// the ages they show.
+func WithNow(now func() time.Time) Option {
+	return func(o options) options {
+		o.now = now
+		return o
+	}
+}
+
+// WithCurrent names the namespace the session is in ("" for all of
+// them): the cursor starts on its row.
+func WithCurrent(namespace string) Option {
+	return func(o options) options {
+		o.current = namespace
+		return o
+	}
+}
+
 // New constructs the namespaces view. With a client its first list is
 // already under way: Init sends it.
 func New(client *k8s.Client, opts ...Option) Model {
-	var o options
+	o := options{now: time.Now}
 	for _, opt := range opts {
 		o = opt(o)
 	}
@@ -118,30 +146,25 @@ func New(client *k8s.Client, opts ...Option) Model {
 		poll, _ = poll.Begin()
 	}
 
-	t := table.New(
-		table.WithColumns([]table.Column{
-			{Title: "NAME", Width: 32},
-			{Title: "STATUS", Width: 12},
-			{Title: "AGE", Width: 18},
-		}),
-		table.WithFocused(true),
-		table.WithHeight(20),
-	)
+	t := table.New(table.WithFocused(true), table.WithHeight(20))
 	t.SetStyles(styles.Table())
-	styles.FitTable(&t)
 
-	return Model{
+	m := Model{
 		client:     client,
 		poll:       poll,
 		table:      t,
+		now:        o.now,
 		filter:     filter.New(),
 		session:    o.session,
 		recent:     o.recent,
+		current:    o.current,
 		selectKey:  key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "select")),
 		watchKey:   key.NewBinding(key.WithKeys("w"), key.WithHelp("w", "watch")),
 		refreshKey: key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "refresh")),
 		filterKey:  key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "filter")),
 	}
+	m.table = m.laidOut()
+	return m
 }
 
 // Init sends the first list, as a refresh tick would.
@@ -165,10 +188,10 @@ func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		// msg.Height is already the body height (root model adjusts it).
-		m.bodyH = msg.Height
-		m.width = msg.Width
+		m.bodyH, m.width = msg.Height, msg.Width
 		m.filter.SetWidth(msg.Width)
-		m.table.SetHeight(max(m.tableHeight(), minTableRows))
+		m.table = m.laidOut()
+		m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	case async.TickMsg:
 		var due bool
 		if m.poll, due = m.poll.Due(msg); due {
@@ -212,14 +235,14 @@ func (m Model) onList(msg async.Result[[]k8s.Namespace]) (views.View, tea.Cmd) {
 	m.loaded = true
 	if msg.Err != nil {
 		m = m.enterPrompt(msg.Err)
-		m.table.SetHeight(max(m.tableHeight(), minTableRows))
+		m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 		return m, tea.Batch(next, said)
 	}
 	m.prompt = prompt{}
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	m.raw = msg.Value
 	m, gone := m.withRows().landPending()
-	return m, tea.Batch(next, said, gone)
+	return m.onCurrent(), tea.Batch(next, said, gone)
 }
 
 // handleKey reports handled when the key matched a binding.

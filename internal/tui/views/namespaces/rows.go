@@ -1,12 +1,16 @@
 package namespaces
 
 import (
+	"time"
+
 	"charm.land/bubbles/v2/table"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"k8s.io/apimachinery/pkg/util/duration"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
 )
 
@@ -56,8 +60,40 @@ func (m Model) withRows() Model {
 		}
 	}
 	m.shown = items
-	m.table.SetRows(toRows(items))
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	m.table = m.laidOut()
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
+	return m
+}
+
+// specs are the columns of `kubectl get namespaces`.
+var specs = []columns.Spec{
+	{Title: "NAME", Min: 12, Flex: 1},
+	{Title: "STATUS", Min: 6},
+	{Title: "AGE", Min: 5},
+}
+
+// laidOut is the table with the shown rows laid out for the screen.
+func (m Model) laidOut() table.Model {
+	return columns.Apply(m.table, m.width, specs, toRows(m.shown, m.now()))
+}
+
+// onCurrent puts the cursor on the session's namespace once, after the
+// first list a Restore did not place the cursor for. A namespace not in
+// that list (gone, filtered out) leaves it on <all>, and later lists do
+// not try again: by then the cursor is the user's.
+func (m Model) onCurrent() Model {
+	if m.placed {
+		return m
+	}
+	m.placed = true
+	if m.current == "" {
+		return m
+	}
+	for i, n := range m.shown {
+		if n.Name == m.current {
+			return m.withCursor(i + 1)
+		}
+	}
 	return m
 }
 
@@ -80,14 +116,15 @@ func (m Model) cursorName() (string, bool) {
 }
 
 // toRows renders the <all> row, then items, each cell made inert at draw
-// time (sanitize.Cell).
-func toRows(items []k8s.Namespace) []table.Row {
+// time (sanitize.Cell). AGE counts back from now as kubectl prints it; a
+// namespace the view only knows by name has none.
+func toRows(items []k8s.Namespace, now time.Time) []table.Row {
 	rows := make([]table.Row, 0, len(items)+1)
 	rows = append(rows, table.Row{allRowName, "", ""})
 	for _, n := range items {
 		age := ""
 		if !n.Age.IsZero() {
-			age = n.Age.Format("2006-01-02 15:04")
+			age = duration.HumanDuration(now.Sub(n.Age.Time))
 		}
 		rows = append(rows, table.Row{sanitize.Cell(n.Name), sanitize.Cell(string(n.Status)), age})
 	}

@@ -40,6 +40,7 @@ func (m Model) Restore(st views.State) (views.View, tea.Cmd) {
 	m.filter = m.filter.WithQuery(st.Filter)
 	m = m.withRows()
 	m.pending = pendingRow{set: true, key: st.Selected, cursor: st.Cursor}
+	m.placed = true
 	var cmd tea.Cmd
 	m.poll, cmd = m.poll.WithEnabled(!st.Paused && m.client != nil)
 	if !m.loaded {
