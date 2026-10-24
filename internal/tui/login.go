@@ -68,7 +68,8 @@ func (p loginProbeMsg) apply(m Model) (tea.Model, tea.Cmd) {
 	case p.afterLogin && needsLogin:
 		return m.setError(noReusableToken(p.context))
 	case p.afterLogin:
-		return m.setError("context " + p.context + ": " + stale.Describe(p.err, m.kubectlSession))
+		about := stale.About(status.Error, "context "+p.context+": ", p.err)
+		return m.setStatusAbout(about.Level, about.Text, about.Cmd)
 	case !needsLogin:
 		// The views say what is wrong with the cluster.
 		return m, nil

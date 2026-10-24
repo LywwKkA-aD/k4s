@@ -17,11 +17,13 @@ import (
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/rest"
 	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui/overlay"
+	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -244,6 +246,25 @@ func TestLoginProbeAnswers(t *testing.T) {
 				t.Errorf("status = %+v, %v; want %+v", msg, ok, tc.want)
 			}
 		})
+	}
+}
+
+// TestRefusalAfterTheLoginIsAboutItsCanI: a refusal after the login names
+// its can-i and puts it on the command row, decorated for the session,
+// as every other status does.
+func TestRefusalAfterTheLoginIsAboutItsCanI(t *testing.T) {
+	t.Parallel()
+
+	refused := apierrors.NewForbidden(schema.GroupResource{}, "", errors.New(`User "u" cannot get path "/version"`))
+	next, _ := pluginModel(t).Update(selfApplyingMsg(loginProbeMsg{context: "eks", afterLogin: true, err: refused}))
+	m := next.(Model)
+	msg, ok := m.status.Current(time.Now())
+	want := "context eks: forbidden: get /version · " + stale.CopyCanI
+	if !ok || msg.Level != status.Error || msg.Text != want {
+		t.Errorf("status = %+v, %v; want an error %q", msg, ok, want)
+	}
+	if got, _ := m.status.Command(time.Now()); got.String() != "kubectl auth can-i get /version" {
+		t.Errorf("the status is about %q, want the can-i", got.String())
 	}
 }
 

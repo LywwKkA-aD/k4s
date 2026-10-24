@@ -40,8 +40,14 @@ func Say(level status.Level, prefix string, err error) tea.Cmd {
 	if err == nil {
 		return nil
 	}
-	msg := message(statusOf(level, prefix, k8s.Classify(err)))
+	msg := message(About(level, prefix, err))
 	return func() tea.Msg { return msg }
+}
+
+// About is the status Say sends for err, as a value, for the root, which
+// sets its status row itself; its Cmd is zero when err names no command.
+func About(level status.Level, prefix string, err error) views.StatusAboutMsg {
+	return statusOf(level, prefix, k8s.Classify(err))
 }
 
 // statusOf is the status Say sends for d: a views.StatusAboutMsg, whose
