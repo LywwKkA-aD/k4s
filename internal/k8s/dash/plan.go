@@ -58,6 +58,9 @@ type Plan struct {
 	Cadence    time.Duration // fast-tier interval in effect, for the "watch 5s" hint
 	Slowed     bool          // stretched by payload size, wall time, 429 or timeouts
 	ResolveCap int           // most typed lookups of problem objects this refresh
+	// Login is set while credentials fail: Next waits out the login
+	// backoff, and each refresh probes with one request first.
+	Login bool
 }
 
 // never is the wait of a once-per-context endpoint already fetched.
@@ -93,12 +96,13 @@ func MakePlan(in PlanInput) Plan {
 		}
 	}
 	p.Arm = in.Watch && in.Focus.Active
+	p.Login = in.Auth > 0
 	if !p.Arm {
 		return p
 	}
 	backoff := backoffFor(in.Throttle, in.Failures)
 	p.Slowed = p.Slowed || backoff > 0
-	p.Next = max(next, base, backoff)
+	p.Next = max(next, base, backoff, loginWait(in.Auth))
 	return p
 }
 

@@ -1,6 +1,9 @@
 package dashboard_test
 
 import (
+	"testing"
+	"time"
+
 	"github.com/LywwKkA-aD/k4s/internal/k8s/dash"
 )
 
@@ -38,4 +41,29 @@ func loggedOut() dash.Snapshot {
 	}}
 	s.Daily = daily()
 	return s
+}
+
+// TestWithoutCredentialsTheWatchWaits: while credentials fail the next
+// refresh waits out the login backoff, and the w hint says why; r still
+// asks at once.
+func TestWithoutCredentialsTheWatchWaits(t *testing.T) {
+	t.Parallel()
+
+	f := newFeed(loggedOut)
+	m := mount(t, f, wideW, wideH)
+	if got := hint(m, "w"); got != "watch 30s (login needed)" {
+		t.Fatalf("w hint = %q, want watch 30s (login needed)", got)
+	}
+	m = advance(t, m, f, 25*time.Second)
+	if n := len(f.calls()); n != 1 {
+		t.Fatalf("refreshes within the backoff = %d, want only the first", n)
+	}
+	m = advance(t, m, f, 5*time.Second)
+	if n := len(f.calls()); n != 2 {
+		t.Fatalf("refreshes after the backoff = %d, want 2", n)
+	}
+	press(t, m, "r")
+	if calls := f.calls(); len(calls) != 3 || !calls[2].Force {
+		t.Fatalf("r made %d refreshes, want a forced third", len(calls))
+	}
 }

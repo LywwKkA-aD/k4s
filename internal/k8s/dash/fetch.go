@@ -2,6 +2,7 @@ package dash
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"time"
 )
@@ -58,27 +59,53 @@ func (f Fetcher) Fetch(ctx context.Context, p Plan, prev Snapshot) Snapshot {
 	next.Now, next.At, next.Scope, next.host = p.Now, now, p.Scope, f.src.Host
 	next.Requests, next.Bytes = 0, 0
 
-	outs := f.runAll(ctx, p, now)
+	probe := prev.Auth > 0 || (f.src.Exec && !prev.Ledger[Pods].Fetched)
+	outs := f.runAll(ctx, p, probe, now)
 	for _, o := range outs {
 		next = record(next, o, p)
 	}
-	next = f.place(ctx, next, p, now)
 	next.Throttle, next.Failures = backoffCounts(prev, outs)
 	next.Auth = authCount(prev.Auth, outs)
+	if next.Auth == 0 {
+		// Without credentials every lookup would fail as the lists did.
+		next = f.place(ctx, next, p, now)
+	}
 	return derive(next)
 }
 
-func (f Fetcher) runAll(ctx context.Context, p Plan, now time.Time) []outcome {
-	outs := make([]outcome, len(p.Due))
+// runAll runs the due requests. With probe set, as while credentials fail,
+// one request goes first, and the rest only when it was not refused for
+// want of credentials: a credential plugin runs once per request.
+func (f Fetcher) runAll(ctx context.Context, p Plan, probe bool, now time.Time) []outcome {
+	if !probe || len(p.Due) == 0 {
+		return f.runEach(ctx, p.Due, p.Scope, now)
+	}
+	i := probeOf(p.Due)
+	first := f.withFallback(ctx, p.Due[i], p.Scope, now)
+	if first.state == StateUnauthorized {
+		return []outcome{first}
+	}
+	rest := slices.Delete(slices.Clone(p.Due), i, i+1)
+	return append(f.runEach(ctx, rest, p.Scope, now), first)
+}
+
+// probeOf picks the request that tries the credentials: SelfSubjectReview
+// when it is due, the smallest answer there is, else the first.
+func probeOf(due []Request) int {
+	return max(slices.IndexFunc(due, func(r Request) bool { return r.Endpoint == Whoami }), 0)
+}
+
+func (f Fetcher) runEach(ctx context.Context, due []Request, scope Scope, now time.Time) []outcome {
+	outs := make([]outcome, len(due))
 	sem := make(chan struct{}, maxInFlight)
 	var wg sync.WaitGroup
-	for i, r := range p.Due {
+	for i, r := range due {
 		wg.Add(1)
 		sem <- struct{}{}
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()
-			outs[i] = f.withFallback(ctx, r, p.Scope, now)
+			outs[i] = f.withFallback(ctx, r, scope, now)
 		}()
 	}
 	wg.Wait()

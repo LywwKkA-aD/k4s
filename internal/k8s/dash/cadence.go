@@ -22,6 +22,8 @@ const (
 	manyNodes      = 20
 	eventCap       = 2000 // above this many warnings, list a capped page every minute
 	maxBackoffWait = 60 * time.Second
+	loginFirst     = 30 * time.Second
+	loginMax       = 5 * time.Minute
 )
 
 // backoffSteps is the M3.3 sequence for consecutive failed refreshes.
@@ -117,4 +119,17 @@ func backoffFor(throttle, failures int) time.Duration {
 		wait = max(wait, backoffSteps[min(failures, len(backoffSteps)-1)])
 	}
 	return min(wait, maxBackoffWait)
+}
+
+// loginWait is the wait after n consecutive refreshes without credentials:
+// 30 s doubling to 5 minutes, zero for none. A credential plugin runs on
+// every request it has no token for, and one that needs a login keeps
+// failing until the user logs in elsewhere (aws sso login, kubelogin);
+// asking this seldom notices that within minutes, without launching the
+// plugin more than twice a minute, and r asks at once.
+func loginWait(n int) time.Duration {
+	if n <= 0 {
+		return 0
+	}
+	return min(loginFirst<<min(n-1, 4), loginMax)
 }

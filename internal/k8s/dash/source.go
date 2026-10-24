@@ -22,6 +22,10 @@ type Source struct {
 	Typed kubernetes.Interface
 	REST  rest.Interface
 	Host  string
+	// Exec is set when a credential plugin supplies the credentials. It
+	// runs for every request until it hands over a token, so the first
+	// refresh asks one request before the rest.
+	Exec bool
 }
 
 // NewSource builds the dashboard's clients from c. Typed calls use a
@@ -39,6 +43,7 @@ func NewSource(c *k8s.Client) (Source, error) {
 		return src, nil
 	}
 	src.Host = c.RestConfig.Host
+	src.Exec = c.RestConfig.ExecProvider != nil
 	if _, real := c.Clientset.(*kubernetes.Clientset); !real {
 		return src, nil
 	}

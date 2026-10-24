@@ -326,8 +326,13 @@ snap  = fetch(ctx, plan, snap)            // requests, then a new Snapshot
   while the terminal is blurred or after 10 idle minutes, and to 15 or
   30 s on large clusters (rows, bytes or wall time); nodes past 20 go to
   60 s; more than 2000 warnings are read as a capped page. 403 and 404 are
-  parked for 5 minutes and asked again on `r` or a scope change. With watch
-  off, or the dashboard off screen, `Arm` is false: no tick at all.
+  parked for 5 minutes and asked again on `r` or a scope change. A refresh
+  whose requests met a credential failure, with none answering, counts
+  toward a login backoff (30 s doubling to 5 minutes); while it lasts every
+  refresh, `r` included, sends one request first and the rest only when
+  it is not refused, so a credential plugin runs once per refresh. With an
+  exec plugin the first refresh probes the same way. With watch off, or
+  the dashboard off screen, `Arm` is false: no tick at all.
 - **Ledger.** One `Usage` per endpoint (fetched, when, state, rows, bytes,
   wall time, stale since, last error) carries what the plan needs from one
   refresh to the next.

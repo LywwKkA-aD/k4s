@@ -72,7 +72,10 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
     read the API server's watch cache; pod metrics are asked only while
     panel 7 shows. Polls slow down on large clusters, while the terminal
     is in the background, after 10 minutes without a key, on timeouts and
-    on 429s. With watch off nothing is polled.
+    on 429s. While credentials fail, k4s asks one request every 30 s,
+    doubling to 5 minutes (`watch 30s (login needed)`), so a credential
+    plugin is not launched for every source; `r` asks at once. With watch
+    off nothing is polled.
 - `o` opens the YAML of the object under the cursor, or of the object
   describe shows: `kubectl get <kind> <name> -o yaml` for pods,
   deployments, statefulsets, daemonsets, jobs, cronjobs, services,

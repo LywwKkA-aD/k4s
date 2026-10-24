@@ -73,10 +73,12 @@ type Model struct {
 	blurred bool
 	lastKey time.Time
 	// cadence and slowed are the last plan's, for the watch hint; next is
-	// when it asks again, backoff included, for the stale banner.
+	// when it asks again, backoff included, for the stale banner; login is
+	// set while credentials fail and next waits out the login backoff.
 	cadence time.Duration
 	slowed  bool
 	next    time.Duration
+	login   bool
 
 	keys keyMap
 
@@ -230,17 +232,25 @@ func (m Model) HelpMap() []key.Binding {
 }
 
 // watchHint is the cadence for the w hint: "watch 5s", "watch 15s (slow
-// API)" while stretched, "paused" with watch off. The compact layouts,
-// whose banner has no room for it, keep it in the hints as "w 5s".
+// API)" while stretched, "watch 30s (login needed)" while credentials
+// fail, "paused" with watch off. The compact layouts, whose banner has no
+// room for it, keep it in the hints as "w 5s".
 func (m Model) watchHint() string {
 	if !m.poll.Enabled() {
 		return "paused"
 	}
-	hint := seconds(m.cadence)
+	every := m.cadence
+	if m.login {
+		every = m.next
+	}
+	hint := seconds(every)
 	if m.lay.w == 0 || m.lay.kind > kindCompact {
 		hint = "watch " + hint
 	}
-	if m.slowed {
+	switch {
+	case m.login:
+		hint += " (login needed)"
+	case m.slowed:
 		hint += " (slow API)"
 	}
 	return hint

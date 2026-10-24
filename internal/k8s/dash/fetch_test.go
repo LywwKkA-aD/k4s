@@ -12,6 +12,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/rest"
+	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s/k8stest"
 )
@@ -360,8 +361,13 @@ func TestNewSource(t *testing.T) {
 	named, _ := k8stest.NewFakeClient()
 	named.RestConfig = &rest.Config{Host: "https://10.0.0.5:6443"}
 	src, err = NewSource(named)
-	if err != nil || src.Typed != named.Clientset || usable(src.REST) || src.Host != "https://10.0.0.5:6443" {
+	if err != nil || src.Typed != named.Clientset || usable(src.REST) || src.Host != "https://10.0.0.5:6443" || src.Exec {
 		t.Fatalf("named fake source = %+v, %v", src, err)
+	}
+	plugin, _ := k8stest.NewFakeClient()
+	plugin.RestConfig = &rest.Config{Host: "https://10.0.0.5:6443", ExecProvider: &clientcmdapi.ExecConfig{Command: "aws"}}
+	if src, err = NewSource(plugin); err != nil || !src.Exec {
+		t.Fatalf("plugin source = %+v, %v; want Exec", src, err)
 	}
 }
 
