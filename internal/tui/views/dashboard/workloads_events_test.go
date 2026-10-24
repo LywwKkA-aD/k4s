@@ -40,6 +40,18 @@ func requireAll(t *testing.T, screen string, want, not []string) {
 	}
 }
 
+// allWorkloadsDenied is panel 4 for a user who may list no workload kind.
+func allWorkloadsDenied() dash.WorkloadsPanel {
+	return dash.WorkloadsPanel{
+		Cmd:    kc("get", "deploy,sts,ds", "-A"),
+		Deploy: dash.KindSummary{Avail: denied("auth", "can-i", "list", "deployments", "-A")},
+		STS:    dash.KindSummary{Avail: denied("auth", "can-i", "list", "statefulsets", "-A")},
+		DS:     dash.KindSummary{Avail: denied("auth", "can-i", "list", "daemonsets", "-A")},
+		Jobs:   dash.JobsSummary{Avail: denied("auth", "can-i", "list", "jobs", "-A")},
+		Cron:   dash.CronSummary{Avail: denied("auth", "can-i", "list", "cronjobs", "-A")},
+	}
+}
+
 // TestWorkloadsPanel draws panel 4 as the mockup: a ready bar per kind,
 // the jobs and cron lines, then the rows that need a look.
 func TestWorkloadsPanel(t *testing.T) {
@@ -91,6 +103,30 @@ func TestWorkloadsPanel(t *testing.T) {
 			},
 			want: []string{"sts     — statefulsets forbidden", "deploy  ███", "54/57 ready"},
 			not:  []string{"0/0"},
+		},
+		{
+			name: "every kind denied reads forbidden with the probe, never 0 ready",
+			change: func(s *dash.Snapshot) {
+				s.Workloads = allWorkloadsDenied()
+			},
+			want: []string{
+				"deploy  — deployments forbidden", "sts     — statefulsets forbidden", "ds      — daemonsets forbidden",
+				"jobs    — jobs forbidden", "cron    — cronjobs forbidden", "kubectl auth can-i list deployments -A",
+				"─ — ─╮",
+			},
+			not: []string{"k4s can read", "● all 0", "0/0 ready"},
+		},
+		{
+			name: "every kind unanswered says nothing is ready",
+			change: func(s *dash.Snapshot) {
+				w := allWorkloadsDenied()
+				for _, k := range []*dash.KindSummary{&w.Deploy, &w.STS, &w.DS} {
+					k.Avail = dash.Avail{State: dash.StateUnauthorized}
+				}
+				s.Workloads = w
+			},
+			want: []string{"deploy  — deployments: not logged in"},
+			not:  []string{"k4s can read", "● all 0", "kubectl auth can-i list deployments"},
 		},
 		{
 			name: "no cronjobs, jobs denied",

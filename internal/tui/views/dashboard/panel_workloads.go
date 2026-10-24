@@ -118,11 +118,12 @@ func readyTotals(w dash.WorkloadsPanel) (ready, total, unreadable int) {
 	return ready, total, unreadable
 }
 
-// workloadsInfo is the top border's note: "61/65 ready".
+// workloadsInfo is the top border's note: "61/65 ready", or — when no
+// kind could be read.
 func workloadsInfo(w dash.WorkloadsPanel) string {
 	ready, total, unreadable := readyTotals(w)
 	if unreadable == len(readyKinds(w)) {
-		return ""
+		return markGlyphs[markUnknown]
 	}
 	return fmt.Sprintf("%d/%d ready", ready, total)
 }

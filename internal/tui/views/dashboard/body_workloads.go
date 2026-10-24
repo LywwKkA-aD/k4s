@@ -137,13 +137,30 @@ func cronText(f frame) string {
 	return strings.Join(parts, " · ")
 }
 
-// allReadyLine stands for the table when no workload needs a look.
+// allReadyLine stands for the table when no workload needs a look. With
+// no kind readable nothing is known to be ready: the bars say why, and a
+// denial adds its auth can-i probe.
 func allReadyLine(f frame) string {
-	ready, total, unreadable := readyTotals(f.snap.Workloads)
-	if unreadable > 0 {
+	w := f.snap.Workloads
+	ready, total, unreadable := readyTotals(w)
+	switch {
+	case unreadable == len(readyKinds(w)):
+		return "   " + f.command(firstCanI(w))
+	case unreadable > 0:
 		return " " + f.paint(markOK) + fmt.Sprintf(" the %d k4s can read are ready", ready)
 	}
 	return " " + f.paint(markOK) + fmt.Sprintf(" all %d ready", total)
+}
+
+// firstCanI is the probe of the first denied kind, the zero Cmd when none
+// was denied.
+func firstCanI(w dash.WorkloadsPanel) dash.Cmd {
+	for _, k := range readyKinds(w) {
+		if k.sum.Avail.State == dash.StateForbidden {
+			return k.sum.Avail.CanI
+		}
+	}
+	return dash.Cmd{}
 }
 
 // workloadTable is the header and the rows that fit in room lines, the
