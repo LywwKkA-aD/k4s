@@ -20,6 +20,9 @@ func TestFirstLine(t *testing.T) {
 		{"carriage return and bell", "error\a: boom\r", "error: boom"},
 		{"invalid utf-8", "bad \xff byte", "bad  byte"},
 		{"tabs survive", "a\tb", "a\tb"},
+		// kubectl prints API warnings first; the error is what failed.
+		{"a warning before the error", "Warning: v1 Endpoints is deprecated in v1.33+\n\nError from server (NotFound): endpoints \"web\" not found\n", `Error from server (NotFound): endpoints "web" not found`},
+		{"only warnings", "Warning: a\nWarning: b\n", "Warning: a"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

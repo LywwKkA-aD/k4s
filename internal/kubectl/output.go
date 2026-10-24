@@ -29,15 +29,21 @@ func (b *cappedBuffer) Write(p []byte) (int, error) {
 
 // firstLine returns the first non-blank line of out as inert text: the
 // message comes from the cluster and can carry terminal escapes into the
-// status line.
+// status line. API warnings, which kubectl prints ahead of an error, are
+// passed over for the line after them, unless warnings are all there is.
 func firstLine(out []byte) string {
+	warning := ""
 	for line := range strings.SplitSeq(string(out), "\n") {
 		clean := strings.TrimSpace(printable(line))
-		if clean != "" {
+		switch {
+		case clean == "":
+		case !strings.HasPrefix(clean, "Warning: "):
 			return clean
+		case warning == "":
+			warning = clean
 		}
 	}
-	return ""
+	return warning
 }
 
 // printable drops the replacement runes the sanitizer puts in for invalid
