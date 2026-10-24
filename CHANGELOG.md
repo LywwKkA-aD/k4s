@@ -254,6 +254,10 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 - Logs search is smart-case, counts every match, and highlights only the
   log text; `n` and `N` reach matches in wrapped lines, and a paused view
   keeps its place while old lines scroll out.
+- `/` in logs, describe and YAML opens an empty prompt, so what you type is
+  a new query instead of more text on the end of the last one. Until a new
+  one is entered, `n`, `N` and Enter on the empty prompt keep stepping
+  through the last.
 - A header whose cluster did not answer `/version` at start asks again
   after 15 s, 30 s and then every minute, instead of staying unnamed.
 - `:ctx` no longer waits for port-forwards that hang: the status row says

@@ -5,10 +5,10 @@
 //
 // Lifecycle of a search:
 //
-//	'/'                → the prompt opens, prefilled with the last query
+//	'/'                → the prompt opens empty; the last query stays
 //	typing             → the prompt takes every key (CapturesKeys)
 //	Enter              → the query is committed and the first match shown;
-//	                     an empty query ends the search
+//	                     an empty one goes to the last query's next match
 //	Esc in the prompt  → the prompt closes, the committed query stays
 //	n / N              → the next or previous match, wrapping around;
 //	                     before any search, a status says to press /
@@ -157,8 +157,7 @@ func (m Model) onKey(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, searchKey):
 		m.open = true
-		m.input.SetValue(m.query)
-		m.input.CursorEnd()
+		m.input.SetValue("")
 		blink := m.input.Focus()
 		return m.relayout(), blink
 	case key.Matches(msg, nextKey), key.Matches(msg, prevKey):
@@ -203,10 +202,11 @@ func noSearch() tea.Msg {
 	return views.StatusMsg{Level: status.Info, Text: "no search: press / first"}
 }
 
-// commit makes query the search and shows its first match.
+// commit makes query the search and shows its first match. An empty
+// query goes on to the next match of the last one, as n does.
 func (m Model) commit(query string) Model {
 	if query == "" {
-		return m.ClearSearch()
+		return m.relayout().step(1)
 	}
 	m.query = query
 	m.pattern = regexp.MustCompile("(?i)" + regexp.QuoteMeta(query))

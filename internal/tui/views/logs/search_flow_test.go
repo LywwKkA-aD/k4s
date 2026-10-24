@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views/logs"
 )
@@ -70,6 +72,37 @@ func sgrWellFormed(s string) string {
 		i = j
 	}
 	return ""
+}
+
+// TestSearchOpensEmpty: / opens an empty prompt, so what is typed is the
+// new query, not the last one with more on its end. Until a new one is
+// entered the last query stays: n steps through it, and Enter on the
+// empty prompt goes to its next match.
+func TestSearchOpensEmpty(t *testing.T) {
+	t.Parallel()
+
+	body := "tick #1\ntock #2\ntick #3\ntock #4\n"
+	cases := []struct {
+		name  string
+		keys  []tea.Msg
+		title string
+	}{
+		{name: "a new query replaces the last", keys: []tea.Msg{tuitest.Press("/"), tuitest.Type("tock"), tuitest.Enter()}, title: "pod · web-1 · logs · /tock · 1/2 · paused"},
+		{name: "Esc keeps the last query for n", keys: []tea.Msg{tuitest.Press("/"), tuitest.Esc(), tuitest.Press("n")}, title: "pod · web-1 · logs · /tick · 2/2 · paused"},
+		{name: "Enter on the empty prompt goes on", keys: []tea.Msg{tuitest.Press("/"), tuitest.Enter()}, title: "pod · web-1 · logs · /tick · 2/2 · paused"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m := search(t, streaming(t, body, 20, tuitest.PodWeb1), "tick")
+			opened, _ := tuitest.Drive(t, m, tuitest.Press("/"))
+			if prompt := strings.TrimSpace(strings.Split(tuitest.Screen(opened), "\n")[0]); prompt != "/" {
+				t.Fatalf("the prompt opens with %q, want it empty", prompt)
+			}
+			m, _ = tuitest.Drive(t, m, tc.keys...)
+			requireTitle(t, m, tc.title)
+		})
+	}
 }
 
 func TestSearchNeverBreaksTheColours(t *testing.T) {

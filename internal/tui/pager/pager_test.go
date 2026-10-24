@@ -178,14 +178,34 @@ func TestSearchPromptEscKeepsTheCommittedQuery(t *testing.T) {
 	}
 }
 
-func TestEmptyQueryClearsTheSearch(t *testing.T) {
+// TestSearchOpensEmpty: / opens an empty prompt, so what is typed is the
+// new query, not the last one with more on its end. Until a new one is
+// entered the last query stays: n and N step through it, and Enter on the
+// empty prompt goes to its next match.
+func TestSearchOpensEmpty(t *testing.T) {
 	t.Parallel()
 
-	m := feed(t, sized(text(50), 40, 10), tuitest.Press("/"), tuitest.Type("needle"), tuitest.Enter())
-	m = feed(t, m, tuitest.Press("/"), tuitest.Press("backspace"), tuitest.Press("backspace"),
-		tuitest.Press("backspace"), tuitest.Press("backspace"), tuitest.Press("backspace"), tuitest.Press("backspace"), tuitest.Enter())
-	if m.Searching() {
-		t.Error("an empty query left the search on")
+	cases := []struct {
+		name string
+		keys []tea.Msg
+		bar  string
+	}{
+		{name: "a new query replaces the last", keys: []tea.Msg{tuitest.Press("/"), tuitest.Type("line 07"), tuitest.Enter()}, bar: "/ line 07  ·  1/1"},
+		{name: "Esc keeps the last query for n", keys: []tea.Msg{tuitest.Press("/"), tuitest.Esc(), tuitest.Press("n")}, bar: "/ needle  ·  2/5"},
+		{name: "Enter on the empty prompt goes on", keys: []tea.Msg{tuitest.Press("/"), tuitest.Enter()}, bar: "/ needle  ·  2/5"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m := feed(t, sized(text(50), 60, 10), tuitest.Press("/"), tuitest.Type("needle"), tuitest.Enter())
+			if opened := feed(t, m, tuitest.Press("/")); last(screen(opened)) != "/" {
+				t.Fatalf("the prompt opens with %q, want it empty", last(screen(opened)))
+			}
+			m = feed(t, m, tc.keys...)
+			if bar := last(screen(m)); !strings.HasPrefix(bar, tc.bar) {
+				t.Errorf("search bar = %q, want it to start with %q", bar, tc.bar)
+			}
+		})
 	}
 }
 

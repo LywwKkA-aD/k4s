@@ -10,10 +10,11 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
 
+// openSearch opens an empty prompt: what is typed is a new query. The last
+// one stays until it is entered, so n and N still step through it.
 func (m *Model) openSearch() {
 	m.searchOpen = true
 	m.searchInput.Reset()
-	m.searchInput.SetValue(m.search.text)
 	m.searchInput.Focus()
 	m.layoutViewport()
 }
@@ -42,7 +43,14 @@ func (m Model) onSearchKey(msg tea.KeyPressMsg) (views.View, tea.Cmd) {
 		m.searchOpen = false
 		m.searchInput.Blur()
 		m.layoutViewport()
-		m.search = newQuery(strings.TrimSpace(m.searchInput.Value()))
+		text := strings.TrimSpace(m.searchInput.Value())
+		if text == "" {
+			// An empty prompt goes on to the last query's next match, as n.
+			m.gotoMatch(+1)
+			m.syncViewport()
+			return m, nil
+		}
+		m.search = newQuery(text)
 		m.computeMatches()
 		m.matchIdx = 0
 		if len(m.matches) == 0 {
