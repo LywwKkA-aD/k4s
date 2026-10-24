@@ -126,16 +126,18 @@ func TestSortToggle(t *testing.T) {
 	}
 }
 
-func TestSortHintNamesTheColumn(t *testing.T) {
+// TestSortHintSaysWhatSDoes: the s hint names the sort the key switches
+// to, as the dashboard's panel 7 does, not the sort in effect.
+func TestSortHintSaysWhatSDoes(t *testing.T) {
 	t.Parallel()
 
 	m := top.New(nil, "")
-	if got := hint(t, m, "s"); got != "sort cpu" {
-		t.Errorf("s hint = %q", got)
+	if got := hint(t, m, "s"); got != "sort by memory" {
+		t.Errorf("s hint sorted by cpu = %q, want sort by memory", got)
 	}
 	m, _ = tuitest.Drive(t, m, tuitest.Press("s"))
-	if got := hint(t, m, "s"); got != "sort memory" {
-		t.Errorf("s hint after s = %q", got)
+	if got := hint(t, m, "s"); got != "sort by cpu" {
+		t.Errorf("s hint sorted by memory = %q, want sort by cpu", got)
 	}
 }
 

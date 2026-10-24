@@ -314,11 +314,11 @@ func (m Model) Command() kubectl.Cmd {
 	return kubectl.New("top", "pods", "-A", sortBy)
 }
 
-// Help implements views.View. The s and w hints show the current sort and
-// the refresh cadence.
+// Help implements views.View. The s hint names the sort s switches to,
+// as the dashboard's panel 7 does; the w hint the refresh cadence.
 func (m Model) Help() []key.Binding {
 	sortBy := m.sortKey
-	sortBy.SetHelp("s", "sort "+string(m.sort))
+	sortBy.SetHelp("s", "sort by "+string(otherSort(m.sort)))
 	watch := m.watchKey
 	watch.SetHelp("w", m.poll.Hint())
 	return []key.Binding{m.toggleKey, sortBy, watch, m.refreshKey}

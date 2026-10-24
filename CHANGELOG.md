@@ -290,6 +290,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 
 ### Fixed
 
+- The `s` hint in `:top` names the sort the key switches to
+  (`s sort by memory`), as the dashboard's panel 7 does, instead of the
+  sort in effect.
 - The header and the window title name the namespace the dashboard lists
   after RBAC refused every namespace and it fell back to the context's
   (`ns k4s-demo`, as its verdict says), not `ns ALL`, also after Esc back
