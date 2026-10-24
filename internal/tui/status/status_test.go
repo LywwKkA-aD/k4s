@@ -1,8 +1,11 @@
 package status
 
 import (
+	"fmt"
 	"testing"
 	"time"
+
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 )
 
 var t0 = time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
@@ -70,6 +73,43 @@ func TestMessagesLiveForTheTTL(t *testing.T) {
 				t.Fatalf("showing at %v = %v, want %v", tc.lookAt, ok, tc.showing)
 			}
 		})
+	}
+}
+
+// TestViewChangedDropsWhatWasAboutTheOldView: Info, OK and Warn answer
+// something done on the view left behind and go with it; an error still
+// waits for its key, an alert, news about the cluster, keeps its TTL, and
+// a message about a command keeps it for y.
+func TestViewChangedDropsWhatWasAboutTheOldView(t *testing.T) {
+	t.Parallel()
+
+	now := t0
+	cases := []struct {
+		level Level
+		stays bool
+	}{
+		{level: Info},
+		{level: OK},
+		{level: Warn},
+		{level: Error, stays: true},
+		{level: Alert, stays: true},
+	}
+	for _, tc := range cases {
+		t.Run(fmt.Sprint(tc.level), func(t *testing.T) {
+			t.Parallel()
+			l, _ := Line{}.Set(tc.level, "x", now)
+			_, showing := l.ViewChanged().Current(now)
+			if showing != tc.stays {
+				t.Errorf("showing after a view change = %v, want %v", showing, tc.stays)
+			}
+		})
+	}
+	if _, showing := (Line{}).ViewChanged().Current(now); showing {
+		t.Error("an empty line shows something after a view change")
+	}
+	about, _ := Line{}.SetCommand(Warn, "describe node needs kubectl", kubectl.New("describe", "node", "n1"), now)
+	if _, showing := about.ViewChanged().Current(now); !showing {
+		t.Error("a warning about a command went with the view; y could no longer copy it")
 	}
 }
 

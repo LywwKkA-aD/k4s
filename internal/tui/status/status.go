@@ -79,6 +79,18 @@ func (l Line) Clear() Line {
 	return Line{seq: l.seq}
 }
 
+// ViewChanged drops a message about the view just replaced: Info, OK and
+// Warn answer something done there. An error still waits for its key, an
+// alert is news about the cluster that keeps its TTL, and a message about
+// a command (SetCommand) keeps it on the command row for y to copy, on
+// any view.
+func (l Line) ViewChanged() Line {
+	if l.shown && (l.msg.Level == Error || l.msg.Level == Alert || !l.cmd.IsZero()) {
+		return l
+	}
+	return l.Clear()
+}
+
 // KeyPressed records a key press: an error already past its TTL goes, one
 // still inside it goes when the TTL runs out.
 func (l Line) KeyPressed() Line {

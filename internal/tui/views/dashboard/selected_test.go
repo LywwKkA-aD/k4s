@@ -64,6 +64,39 @@ func TestSelectedIsTheObjectUnderTheCursor(t *testing.T) {
 	}
 }
 
+// TestNoSelectionSaysWhy: where Selected has no object, the root's o
+// says why: no row, or a row that stands for many objects or none.
+func TestNoSelectionSaysWhy(t *testing.T) {
+	t.Parallel()
+
+	const many = "no single object for this row · y copies its command"
+	tests := []struct {
+		name  string
+		keys  []string
+		panel string
+		cmd   string
+		want  string
+	}{
+		{name: "the banner", want: "no row selected"},
+		{name: "a panel", keys: []string{"4"}, want: "no row selected"},
+		{name: "the jobs line", keys: []string{"4", "down"}, want: many},
+		{name: "a summary line", panel: "1", cmd: "kubectl get ns", want: many},
+		{name: "a pod row", keys: []string{"3", "down"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			m, _ := press(t, mount(t, newFeed(busyK3s), wideW, wideH), tt.keys...)
+			if tt.panel != "" {
+				m = onRow(t, m, tt.panel, tt.cmd)
+			}
+			if got := m.NoSelection(); got != tt.want {
+				t.Errorf("NoSelection() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 // TestSelectedSkipsAGoneObject: a node that left the cluster stays in the
 // ring as gone; o has no object to open there, as Enter has none to
 // describe.

@@ -232,13 +232,16 @@ func (m Model) restore(st views.State) (Model, tea.Cmd) {
 }
 
 // swap closes the outgoing view (so its goroutines / streams are stopped)
-// and installs the incoming one.
+// and installs the incoming one. A status about the outgoing view goes
+// with it (status.Line.ViewChanged): a warning left by o on one view must
+// not read as the answer of the next.
 func (m Model) swap(next views.View) Model {
 	if m.current != nil {
 		m = m.keepDashboard(m.current)
 		_ = m.current.Close()
 	}
 	m.current = next
+	m.status = m.status.ViewChanged()
 	return m.noteViewCommand()
 }
 

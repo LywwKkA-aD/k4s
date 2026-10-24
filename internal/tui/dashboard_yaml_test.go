@@ -10,8 +10,28 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 )
 
+// TestStaleWarningStaysWithItsView: a warning about the view left behind
+// does not show over the next one: o on the jobs row warns, o on a pod
+// row then opens its YAML with the hints, not that warning.
+func TestStaleWarningStaysWithItsView(t *testing.T) {
+	t.Parallel()
+
+	c := tuitest.NewFakeClient(t)
+	m, _ := tuitest.Mount(t, tui.New(c, nil, instantFrames(), answeredWith(t, c, crashRow)), screenW, screenH)
+	m, _ = tuitest.Drive(t, m, tuitest.Keys("4", "down", "o")...)
+	if got := statusRow(footer(m)); !strings.HasPrefix(got, "no single object") {
+		t.Fatalf("status row = %q, want the warning", got)
+	}
+	m, _ = tuitest.Drive(t, m, tuitest.Keys("3", "down", "o")...)
+	requireView(t, m, "pod · crash-0 · yaml")
+	if got := statusRow(footer(m)); !strings.Contains(got, "? help") {
+		t.Errorf("status row in the YAML view = %q, want the hints", got)
+	}
+}
+
 // TestOOnTheDashboard: o on a dashboard row of an object opens its YAML;
-// on a panel, which stands for a list, the root says there is no row.
+// on a panel, which stands for a list, the root says there is no row, and
+// on a row of many objects that there is no single one.
 func TestOOnTheDashboard(t *testing.T) {
 	t.Parallel()
 
@@ -26,7 +46,11 @@ func TestOOnTheDashboard(t *testing.T) {
 			name: "a pod row", keys: tuitest.Keys("3", "down", "o"),
 			view: "pod · crash-0 · yaml", cmd: "kubectl get pod crash-0 -n demo -o yaml",
 		},
-		{name: "the pods panel", keys: tuitest.Keys("3", "o"), view: "dashboard", status: "yaml: no row selected"},
+		{name: "the pods panel", keys: tuitest.Keys("3", "o"), view: "dashboard", status: "△ no row selected\n"},
+		{
+			name: "the jobs row, which stands for many", keys: tuitest.Keys("4", "down", "o"), view: "dashboard",
+			status: "△ no single object for this row · y copies its command\n",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

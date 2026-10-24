@@ -149,7 +149,8 @@ func TestOAgainInYAMLReloadsInPlace(t *testing.T) {
 }
 
 // TestOWithoutAnObjectSaysSo: a view without a row answers o with a
-// status, never silence.
+// status, never silence, a warning worded as the view's other row keys
+// word it.
 func TestOWithoutAnObjectSaysSo(t *testing.T) {
 	t.Parallel()
 
@@ -160,9 +161,9 @@ func TestOWithoutAnObjectSaysSo(t *testing.T) {
 		view   string
 		status string
 	}{
-		{name: "the dashboard's banner", client: true, keys: tuitest.Keys("o"), view: "dashboard", status: "yaml: no row selected"},
-		{name: "the <all> namespace row", client: true, keys: then(colon("ns"), tuitest.Keys("o")), view: "namespaces", status: "yaml: no row selected"},
-		{name: "an empty filter", client: true, keys: then(colon("pods"), tuitest.FilterBy("zzz"), tuitest.Keys("o")), view: "pods", status: "yaml: no row selected"},
+		{name: "the dashboard's banner", client: true, keys: tuitest.Keys("o"), view: "dashboard", status: "△ no row selected\n"},
+		{name: "the <all> namespace row", client: true, keys: then(colon("ns"), tuitest.Keys("o")), view: "namespaces", status: "△ no namespace selected\n"},
+		{name: "an empty filter", client: true, keys: then(colon("pods"), tuitest.FilterBy("zzz"), tuitest.Keys("o")), view: "pods", status: "△ no pod selected\n"},
 		{name: "no kubeconfig", keys: then(colon("pods"), tuitest.Keys("o")), view: "pods", status: "no kubeconfig"},
 	}
 	for _, tc := range cases {

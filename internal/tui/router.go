@@ -171,7 +171,8 @@ func (m Model) onDescribeRequest(msg views.DescribeRequestMsg) (tea.Model, tea.C
 }
 
 // openYAML is o: the YAML of the object the current view shows or has
-// under its cursor, or a status that says why there is none.
+// under its cursor, or a warning that says why there is none, as the
+// view's other row keys warn.
 func (m Model) openYAML() (tea.Model, tea.Cmd) {
 	sel, ok := m.current.(views.Selection)
 	if !ok {
@@ -184,7 +185,7 @@ func (m Model) openYAML() (tea.Model, tea.Cmd) {
 	case m.client == nil:
 		return m.setStatus(status.Warn, "yaml: no kubeconfig")
 	}
-	return m.setStatus(status.Info, "yaml: no row selected")
+	return m.setStatus(status.Warn, noSelection(m.current))
 }
 
 // onYAMLRequest opens the YAML view of msg.Ref. Asked again for the YAML

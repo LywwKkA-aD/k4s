@@ -60,8 +60,10 @@ func (p loginProbeMsg) apply(m Model) (tea.Model, tea.Cmd) {
 	needsLogin := d.Kind == k8s.KindUnauthorized || d.Kind == k8s.KindLogin
 	switch {
 	case p.err == nil && p.afterLogin:
-		m, said := m.setStatus(status.OK, "logged in to "+p.context)
+		// The status is set after the reload, which drops one about the
+		// view it replaces.
 		m, reload := m.reloadView()
+		m, said := m.setStatus(status.OK, "logged in to "+p.context)
 		return m, tea.Batch(said, reload)
 	case p.err == nil:
 		return m, nil

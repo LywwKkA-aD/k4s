@@ -288,6 +288,11 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 
 ### Fixed
 
+- `o` with nothing under the cursor warns as the view's other row keys do
+  (`△ no pod selected`); on a dashboard row that stands for many objects
+  (the jobs and cron lines, a summary line) it says there is no single
+  object for it. A warning about the view left behind no longer shows over
+  the next one, such as the YAML the next `o` opens.
 - A namespace that cannot be one (`:pods Bad_NS`, `-n`, a context's) is
   refused in a few words that fit the status row, such as
   `invalid namespace "Bad_NS": use lowercase letters, digits and '-'`,

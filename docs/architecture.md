@@ -187,7 +187,10 @@ The status row (`internal/tui/status`) holds one message:
 
 Text is folded onto one line, stripped of escape sequences and control
 characters, and `$HOME` is shortened to `~`. The glyph means no level is
-told by colour alone.
+told by colour alone. A view switch drops an Info, OK or Warn message,
+which answered something done on the view left behind; an error, an
+alert and a message about a command (`StatusAboutMsg`, which `y` still
+copies) stay.
 
 ## Async: tokens, bounded calls, pollers
 
