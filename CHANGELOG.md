@@ -25,8 +25,11 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   were skipped and why.
 - Describe runs `kubectl describe` (or `k3s kubectl describe`) exactly as
   the footer shows it. The built-in describer answers only when kubectl is
-  missing, fails or takes more than 10 s; the footer then marks the command
-  `≈` and the status row says why.
+  missing, crashes, fails for a reason of its own or takes more than 10 s;
+  the footer then marks the command `≈` and the status row says why. A
+  NotFound or Forbidden from the API server is the answer: describe says
+  `pod demo/web-1 not found: it was deleted`, or names the refusal and its
+  `kubectl auth can-i`.
 - The question about saved port-forwards answers yes on Enter only: `y`
   now copies the command.
 

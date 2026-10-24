@@ -23,7 +23,7 @@ func TestBuiltInFallbackHasItsOwnDeadline(t *testing.T) {
 	}{
 		{name: "without kubectl"},
 		{name: "after kubectl failed", opts: []describe.Option{
-			describe.WithKubectl(describe.NewKubectl(kubectl.NewRunner(fakeKubectl(t, "fail", true).cfg), decorate)),
+			describe.WithKubectl(describe.NewKubectl(kubectl.NewRunner(fakeKubectl(t, "crash", true).cfg), decorate)),
 		}},
 	}
 	for _, tc := range cases {

@@ -281,8 +281,11 @@ type Cmd struct {
   uses `Runner.Command` with `tea.ExecProcess`, so the terminal goes to
   kubectl and comes back. Describe runs `kubectl describe` through it,
   decorated exactly as the footer shows it, and falls back to the built-in
-  describer (pods, deployments, services) when kubectl is missing, fails or
-  times out.
+  describer (pods, deployments, services) when kubectl is missing,
+  crashes, times out or fails for a reason of its own. A NotFound or a
+  Forbidden kubectl got from the API server is the answer: the built-in
+  describer would ask the same server as the same user, so the view says
+  the object is gone, or names the refusal and its can-i.
 
 Every command a session leads to is recorded once (`recap`) and printed
 after the TUI exits, at most 15, least recently used first; one that sets

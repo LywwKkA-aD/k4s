@@ -7,8 +7,11 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
+	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -109,7 +112,7 @@ func TestFallbackToBuiltIn(t *testing.T) {
 		reason  string
 	}{
 		{name: "kubectl missing", mode: "ok", found: false, level: status.Info, reason: "kubectl not found on PATH"},
-		{name: "kubectl fails", mode: "fail", found: true, level: status.Warn, reason: `Error from server (Forbidden): pods "web-1" is forbidden`},
+		{name: "kubectl crashes", mode: "crash", found: true, level: status.Warn, reason: "kubectl exited with status 2: panic: runtime error"},
 		{name: "kubectl hangs", mode: "sleep", found: true, timeout: 300 * time.Millisecond, level: status.Warn, reason: "kubectl timed out"},
 	}
 	for _, tc := range cases {
@@ -133,6 +136,51 @@ func TestFallbackToBuiltIn(t *testing.T) {
 			}
 			if got, want := st.Cmd.String(), m.Command().String(); got != want {
 				t.Errorf("status is about %q, want the describe %q", got, want)
+			}
+		})
+	}
+}
+
+// TestServerAnswersAreNotFallenBackFrom: a NotFound or a Forbidden that
+// kubectl got from the API server is the answer. The built-in describer,
+// which asks the same server as the same user, is not asked, and nothing
+// says "built-in": the view says plainly what the server said, a refusal
+// with its can-i decorated as the footer would.
+func TestServerAnswersAreNotFallenBackFrom(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name  string
+		mode  string
+		body  string
+		level status.Level
+		text  string
+		about string
+	}{
+		{
+			name: "the object was deleted", mode: "notfound",
+			body: "pod demo/web-1 not found: it was deleted", level: status.Warn, text: "pod demo/web-1 not found: it was deleted",
+		},
+		{
+			name: "RBAC refuses it", mode: "forbidden",
+			body:  "forbidden: get pods in demo · kubectl --kubeconfig /etc/k4s/kubeconfig --context prod auth can-i get pods -n demo",
+			level: status.Error, text: "forbidden: get pods in demo · " + stale.CopyCanI, about: "kubectl auth can-i get pods -n demo",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m, msgs := mounted(t, fakeKubectl(t, tc.mode, true))
+			screen := tuitest.Screen(m)
+			if !strings.Contains(screen, tc.body) || strings.Contains(screen, "Containers:") || strings.Contains(screen, "built-in") {
+				t.Errorf("screen lacks %q or fell back:\n%s", tc.body, screen)
+			}
+			if got, want := m.Title(), "pod · web-1"; got != want {
+				t.Errorf("Title = %q, want %q", got, want)
+			}
+			said := tuitest.Statuses(msgs)
+			if len(said) != 1 || said[0].Level != tc.level || said[0].Text != tc.text || said[0].Cmd.String() != tc.about {
+				t.Errorf("statuses = %+v, want one %v %q about %q", said, tc.level, tc.text, tc.about)
 			}
 		})
 	}
@@ -193,7 +241,10 @@ func TestKubectlRefusesAnInvalidName(t *testing.T) {
 			t.Parallel()
 			f := fakeKubectl(t, "ok", true)
 			k := describe.NewKubectl(kubectl.NewRunner(f.cfg), decorate)
-			m := describe.New(tuitest.NewFakeClient(t), describe.KindPod, tc.namespace, tc.pod, describe.WithKubectl(k))
+			// A fake clientset takes any name, so the built-in finds it.
+			odd := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: tc.pod, Namespace: tc.namespace}}
+			c := tuitest.NewFakeClient(t, tuitest.WithObjects(odd))
+			m := describe.New(c, describe.KindPod, tc.namespace, tc.pod, describe.WithKubectl(k))
 			_, msgs := tuitest.InitWith(t, driver, m)
 			if got := f.ranArgv(t); got != nil {
 				t.Errorf("kubectl ran %q", got)

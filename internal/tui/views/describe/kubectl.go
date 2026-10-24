@@ -5,8 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"regexp"
 	"sync"
 	"time"
+
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
@@ -137,6 +142,30 @@ func (e kubectlOnlyError) Error() string {
 }
 
 func (e kubectlOnlyError) Unwrap() error { return e.err }
+
+// serverError is kubectl's line for an error the API server sent back.
+var serverError = regexp.MustCompile(`^Error from server \((NotFound|Forbidden)\): (.+)$`)
+
+// serverAnswer is the API error behind a kubectl that the API server
+// answered with a NotFound or a Forbidden, as the classifier reads one
+// from client-go; ok is false for any other failure. Such an answer is
+// the describe's, not a reason to fall back: the built-in describer asks
+// the same server as the same user.
+func serverAnswer(err error) (answer error, ok bool) {
+	var exit *kubectl.ExitError
+	if !errors.As(err, &exit) {
+		return nil, false
+	}
+	m := serverError.FindStringSubmatch(exit.Stderr)
+	if m == nil {
+		return nil, false
+	}
+	st := metav1.Status{Status: metav1.StatusFailure, Code: http.StatusNotFound, Reason: metav1.StatusReasonNotFound, Message: m[2]}
+	if m[1] == "Forbidden" {
+		st.Code, st.Reason = http.StatusForbidden, metav1.StatusReasonForbidden
+	}
+	return &apierrors.StatusError{ErrStatus: st}, true
+}
 
 // fallbackNote is the status that says why the built-in describer runs
 // instead of kubectl.

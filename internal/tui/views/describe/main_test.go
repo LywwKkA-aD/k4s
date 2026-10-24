@@ -56,8 +56,14 @@ func playKubectl(mode string, args []string) int {
 	case "escape":
 		fmt.Print("Name:  \x1b]52;c;cm0gLXJmIH4=\x07evil\x1b[2J\nNext: line\r\n")
 		return 0
-	case "fail":
-		fmt.Fprint(os.Stderr, "Error from server (Forbidden): pods \"web-1\" is forbidden\nmore\n")
+	case "crash":
+		fmt.Fprint(os.Stderr, "panic: runtime error: index out of range [3] with length 3\n\ngoroutine 1 [running]:\n")
+		return 2
+	case "forbidden":
+		fmt.Fprint(os.Stderr, `Error from server (Forbidden): pods "web-1" is forbidden: User "u" cannot get resource "pods" in API group "" in the namespace "demo"`+"\n")
+		return 1
+	case "notfound":
+		fmt.Fprint(os.Stderr, `Error from server (NotFound): pods "web-1" not found`+"\n")
 		return 1
 	case "sleep":
 		time.Sleep(30 * time.Second)

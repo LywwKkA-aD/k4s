@@ -1,14 +1,28 @@
 package describe_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	k8stesting "k8s.io/client-go/testing"
 
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views/describe"
 )
+
+// refuseGet makes RBAC refuse reading a pod, worded as the apiserver
+// words it.
+func refuseGet() tuitest.FakeOption {
+	return tuitest.WithReactor("get", "pods", func(a k8stesting.Action) (bool, runtime.Object, error) {
+		denial := errors.New(`User "u" cannot get resource "pods" in API group "" in the namespace "` + a.GetNamespace() + `"`)
+		return true, nil, apierrors.NewForbidden(schema.GroupResource{Resource: "pods"}, tuitest.PodWeb1, denial)
+	})
+}
 
 func TestDescribeRendersEachKind(t *testing.T) {
 	t.Parallel()
@@ -122,7 +136,11 @@ func TestDescribeFailures(t *testing.T) {
 		want string
 	}{
 		{name: "no kubeconfig", m: describe.New(nil, describe.KindPod, "demo", "x"), want: "no kubeconfig"},
-		{name: "missing object", m: describe.New(tuitest.NewFakeClient(t), describe.KindPod, "demo", "nope"), want: "describe failed: get pod:"},
+		{name: "missing object", m: describe.New(tuitest.NewFakeClient(t), describe.KindPod, "demo", "nope"), want: "pod demo/nope not found: it was deleted"},
+		{
+			name: "refused", m: describe.New(tuitest.NewFakeClient(t, refuseGet()), describe.KindPod, "demo", tuitest.PodWeb1),
+			want: "forbidden: get pods in demo · kubectl auth can-i get pods -n demo",
+		},
 		{name: "a kind only kubectl describes", m: describe.New(tuitest.NewFakeClient(t), describe.Kind("secret"), "demo", "x"), want: "describe secret needs kubectl"},
 	}
 	for _, tc := range cases {

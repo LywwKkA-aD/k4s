@@ -1,9 +1,12 @@
 // Package describe is the describe view: `kubectl describe <kind> <name>`
 // run through the session's kubectl, exactly as the footer shows it, with
-// the built-in describer as the fallback when kubectl is missing, fails or
-// times out. The title says which one wrote the text. The built-in
-// describer knows pods, deployments and services; for any other kind,
-// such as a node, the view says what kubectl needs when it cannot run.
+// the built-in describer as the fallback when kubectl is missing, crashes,
+// times out or fails for a reason of its own. A NotFound or a Forbidden
+// from the API server is the answer, not a reason to fall back: the view
+// says the object is gone, or names the refusal and its can-i. The title
+// says who wrote the text. The built-in describer knows pods, deployments
+// and services; for any other kind, such as a node, the view says what
+// kubectl needs when it cannot run.
 package describe
 
 import (
@@ -137,7 +140,8 @@ type output struct {
 }
 
 // fetch describes the object under the current Token: kubectl first, the
-// built-in describer when kubectl cannot and knows the kind.
+// built-in describer when kubectl cannot and knows the kind. A NotFound or
+// a Forbidden kubectl got from the server is the answer (serverAnswer).
 func (m Model) fetch() tea.Cmd {
 	k, c, kind, ns, name := m.kubectl, m.client, m.kind, m.namespace, m.name
 	limit := m.builtInTimeout
@@ -147,6 +151,9 @@ func (m Model) fetch() tea.Cmd {
 			text, version, err := k.describe(ctx, kind, ns, name)
 			if err == nil {
 				return output{text: text, version: version}, nil
+			}
+			if answer, ok := serverAnswer(err); ok {
+				return output{}, answer
 			}
 			kubectlErr = err
 		}
@@ -223,7 +230,7 @@ func (m Model) onContent(msg async.Result[output]) (Model, tea.Cmd) {
 		warn := views.StatusAboutMsg{StatusMsg: views.StatusMsg{Level: status.Warn, Text: only.Error()}, Cmd: m.Command()}
 		return m, func() tea.Msg { return warn }
 	}
-	return m, fallbackStatus(out.kubectlErr, m.Command())
+	return m, m.outcomeStatus(out.kubectlErr, msg.Err)
 }
 
 func sourceOf(out output) string {
@@ -259,12 +266,8 @@ func (m Model) View() string {
 	if !m.loaded {
 		return styles.Hint.Render("loading describe…")
 	}
-	var only kubectlOnlyError
-	switch {
-	case errors.As(m.err, &only):
-		return styles.Warn.Render(only.Error())
-	case m.err != nil:
-		return styles.Warn.Render("describe failed: " + sanitize.Line(m.err.Error()))
+	if m.err != nil {
+		return styles.Warn.Render(m.failureText())
 	}
 	return m.pager.View()
 }
