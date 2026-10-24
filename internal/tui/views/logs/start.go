@@ -151,7 +151,7 @@ func (m *Model) onEnd(ev logEvent) (tea.Cmd, bool) {
 		m.appendOne("", sanitize.Line(ev.Err.Error()), lineStreamErr)
 		return said, false
 	case m.previous && ev.Err != nil:
-		m.appendOne(ev.Pod, errText(ev.Err), lineStreamErr)
+		m.appendOne(ev.Pod, errText(ev.Err, m.session), lineStreamErr)
 		return said, false
 	case m.previous:
 		m.appendOne(ev.Pod, notePrevious, lineNotice)
@@ -169,7 +169,7 @@ func (m *Model) onEnd(ev logEvent) (tea.Cmd, bool) {
 	s.phase = phaseDone
 	m.streams = m.streams.with(ev.Pod, s)
 	if ev.Err != nil {
-		m.appendOne(ev.Pod, noteEndedHead+errText(ev.Err), lineAlert)
+		m.appendOne(ev.Pod, noteEndedHead+errText(ev.Err, m.session), lineAlert)
 		return said, false
 	}
 	m.appendOne(ev.Pod, "○ ended", lineNotice)

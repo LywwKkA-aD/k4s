@@ -12,6 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 )
 
@@ -110,6 +111,13 @@ func TestJudge(t *testing.T) {
 				t.Fatalf("judge = %v %q, want %v %q", got.outcome, got.note, tc.want, tc.note)
 			}
 		})
+	}
+
+	// A refusal's can-i is decorated for the session the view was given.
+	pinned := kubectl.Session{Kubeconfig: []string{"/home/u/.kube/restricted"}, KubeconfigFlag: true}
+	got := judge(end{found: true, state: podIn("Running", k8s.ContainerState{Running: true, Started: started}), container: "app", err: forbidden, session: pinned})
+	if want := "○ ended: forbidden: pods/log · kubectl --kubeconfig /home/u/.kube/restricted auth can-i --list"; got.note != want {
+		t.Fatalf("judge for a pinned session = %q, want %q", got.note, want)
 	}
 }
 

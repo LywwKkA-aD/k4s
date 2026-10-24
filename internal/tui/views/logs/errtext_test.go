@@ -9,6 +9,8 @@ import (
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 )
 
 // Errors read as the classifier words them everywhere else in k4s, minus
@@ -46,9 +48,16 @@ func TestErrTextIsClassified(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			if got := errText(tc.err); got != tc.want {
+			if got := errText(tc.err, kubectl.Session{}); got != tc.want {
 				t.Errorf("errText = %q\nwant      %q", got, tc.want)
 			}
 		})
+	}
+
+	// The can-i is decorated for the session, as the footer would.
+	pinned := kubectl.Session{Kubeconfig: []string{"/home/u/.kube/restricted"}, KubeconfigFlag: true}
+	want := "forbidden: get pods/log in shop · kubectl --kubeconfig /home/u/.kube/restricted auth can-i get pods --subresource=log -n shop"
+	if got := errText(forbidden, pinned); got != want {
+		t.Errorf("errText for a pinned session = %q\nwant      %q", got, want)
 	}
 }

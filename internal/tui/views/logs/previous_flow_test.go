@@ -12,6 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	k8stesting "k8s.io/client-go/testing"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -106,6 +107,7 @@ func TestPreviousWithoutOneSaysWhy(t *testing.T) {
 		err       error
 		level     status.Level
 		text      string
+		about     string // the command the status hands the root to decorate
 	}{
 		{
 			name: "not restarted", container: tuitest.ContainerNginx, err: noPrevious(tuitest.ContainerNginx, tuitest.PodWeb1),
@@ -121,11 +123,13 @@ func TestPreviousWithoutOneSaysWhy(t *testing.T) {
 		},
 		{
 			name: "refused by RBAC", err: logsForbidden(tuitest.NamespaceDemo, tuitest.PodWeb1),
-			level: status.Error, text: "previous logs of pod web-1: forbidden: get pods/log in demo · kubectl auth can-i get pods --subresource=log -n demo",
+			level: status.Error, text: "previous logs of pod web-1: forbidden: get pods/log in demo · " + stale.CopyCanI,
+			about: "kubectl auth can-i get pods --subresource=log -n demo",
 		},
 		{
 			name: "refused without the API's words", err: apierrors.NewForbidden(corev1.Resource("pods/log"), tuitest.PodWeb1, nil),
-			level: status.Error, text: "previous logs of pod web-1: forbidden: pods/log · kubectl auth can-i --list",
+			level: status.Error, text: "previous logs of pod web-1: forbidden: pods/log · " + stale.CopyCanI,
+			about: "kubectl auth can-i --list",
 		},
 		{
 			name: "credentials expired", err: apierrors.NewUnauthorized("token expired"),
@@ -142,9 +146,9 @@ func TestPreviousWithoutOneSaysWhy(t *testing.T) {
 			in := &instances{current: "serving\n", prevErr: tc.err}
 			m := mountInstances(t, in, tc.container, tuitest.PodWeb1)
 			m, out := tuitest.Drive(t, m, tuitest.Press("p"))
-			got, ok := tuitest.Find[views.StatusMsg](out)
-			if !ok || got.Level != tc.level || got.Text != tc.text {
-				t.Fatalf("status = %+v (found %v), want level %v %q", got, ok, tc.level, tc.text)
+			said := tuitest.Statuses(out)
+			if len(said) != 1 || said[0].Level != tc.level || said[0].Text != tc.text || said[0].Cmd.String() != tc.about {
+				t.Fatalf("statuses = %+v, want one %v %q about %q", said, tc.level, tc.text, tc.about)
 			}
 			if strings.Contains(m.Title(), "previous") || !strings.Contains(tuitest.Screen(m), "serving") {
 				t.Errorf("a failed p left the current stream:\ntitle %q\n%s", m.Title(), tuitest.Screen(m))

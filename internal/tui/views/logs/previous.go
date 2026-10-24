@@ -156,7 +156,7 @@ func previousFailed(pod, container string, err error) tea.Cmd {
 	case apierrors.IsNotFound(err):
 		return statusCmd(status.Warn, "pod "+pod+" is gone")
 	}
-	return statusCmd(status.Error, "previous logs of pod "+pod+": "+errText(err))
+	return errSay(status.Error, "previous logs of pod "+pod+": ", err)
 }
 
 // apiMessage is the API server's own message when err carries a status,

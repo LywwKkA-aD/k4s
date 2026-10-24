@@ -26,7 +26,7 @@ func (m Model) judgeEnded(upTo uint64, lookup stateOf) (Model, tea.Cmd) {
 		st, found, known := lookup(pod)
 		v := verdict{outcome: outDropped, note: noteDropped, restarts: s.restarts}
 		if known {
-			v = judge(end{found: found, state: st, container: s.container, restarts: s.restarts, err: s.err, waiting: !s.streamed})
+			v = judge(end{found: found, state: st, container: s.container, restarts: s.restarts, err: s.err, waiting: !s.streamed, session: m.session})
 		}
 		var cmd tea.Cmd
 		var req *attachReq

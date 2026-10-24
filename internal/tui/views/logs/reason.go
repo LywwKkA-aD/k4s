@@ -7,10 +7,15 @@ import (
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
+	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
+	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
 
 // outcome is what a pod's stream comes to once its state is known.
@@ -49,6 +54,8 @@ type end struct {
 	err error
 	// waiting is set for a pod that has not streamed yet.
 	waiting bool
+	// session decorates the can-i a refusal's note spells out.
+	session kubectl.Session
 }
 
 // verdict is the outcome, the notice that says it (empty for none) and
@@ -112,7 +119,7 @@ func judgeInstance(e end, c k8s.ContainerState) verdict {
 	case c.Waiting != "" && c.LastExit != nil:
 		return verdict{outcome: outExited, note: "◇ container exited" + exitDetail(c.LastExit) + " · waiting for a restart"}
 	case hardError(e.err):
-		return verdict{outcome: outError, note: noteEndedHead + errText(e.err)}
+		return verdict{outcome: outError, note: noteEndedHead + errText(e.err, e.session)}
 	}
 	return verdict{outcome: outDropped, note: noteDropped}
 }
@@ -189,16 +196,18 @@ func hardError(err error) bool {
 }
 
 // errText is err as k8s.Classify words it everywhere in k4s: inert, with
-// no URL query or credentials. Only a refusal's can-i command and an
-// unreachable k3s server's fix are kept as hints; the others offer r,
-// which the logs view does not have: its re-resolve retries by itself.
-// An error the classifier does not know reads as the API's own message
-// when it carries one, worded by Classify on its own so it is redacted
-// the same way.
-func errText(err error) string {
+// no URL query or credentials. Only a refusal's can-i command, decorated
+// for s as the footer would be, and an unreachable k3s server's fix are
+// kept as hints; the others offer r, which the logs view does not have:
+// its re-resolve retries by itself. An error the classifier does not know
+// reads as the API's own message when it carries one, worded by Classify
+// on its own so it is redacted the same way.
+func errText(err error, s kubectl.Session) string {
 	d := k8s.Classify(err)
 	switch d.Kind {
-	case k8s.KindForbidden, k8s.KindUnreachable:
+	case k8s.KindForbidden:
+		return d.Short + " · " + kubectl.Decorate(d.CanI, s).String()
+	case k8s.KindUnreachable:
 		return d.Text()
 	case k8s.KindOther:
 		if msg := apiMessage(err); msg != "" && msg != err.Error() {
@@ -206,6 +215,21 @@ func errText(err error) string {
 		}
 	}
 	return d.Short
+}
+
+// errSay is the status for err at level, led by prefix: errText's words,
+// except that a refusal names its can-i (stale.CopyCanI) and hands it to
+// the root, which decorates it for the footer and y.
+func errSay(level status.Level, prefix string, err error) tea.Cmd {
+	d := k8s.Classify(err)
+	if d.CanI.IsZero() {
+		return statusCmd(level, prefix+errText(err, kubectl.Session{}))
+	}
+	msg := views.StatusAboutMsg{
+		StatusMsg: views.StatusMsg{Level: level, Text: prefix + d.Short + " · " + stale.CopyCanI},
+		Cmd:       d.CanI,
+	}
+	return func() tea.Msg { return msg }
 }
 
 // retrySteps are the waits before a dropped stream reconnects, the last

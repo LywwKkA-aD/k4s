@@ -148,8 +148,8 @@ func (m Model) onReresolved(msg async.Result[k8s.LogTarget]) (views.View, tea.Cm
 		if said {
 			return m, tick
 		}
-		return m, tea.Batch(tick, statusCmd(status.Warn, "logs of "+m.target.Kind+" "+m.target.Name+
-			": cannot list its pods again: "+errText(msg.Err)))
+		return m, tea.Batch(tick, errSay(status.Warn, "logs of "+m.target.Kind+" "+m.target.Name+
+			": cannot list its pods again: ", msg.Err))
 	}
 	m.explain.failing = false
 	first := len(m.rawLines)

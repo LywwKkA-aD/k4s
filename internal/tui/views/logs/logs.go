@@ -31,6 +31,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -94,6 +95,9 @@ type Model struct {
 	// target is the deployment or service the pods were resolved from,
 	// zero for a single pod; Command shows its selector.
 	target k8s.LogTarget
+	// session decorates the commands the stream's notes spell out (a
+	// refusal's can-i) as the root decorates the footer's.
+	session kubectl.Session
 	// multi is set once more than one pod streams: lines carry a prefix.
 	multi bool
 
@@ -197,6 +201,12 @@ func WithTarget(t k8s.LogTarget) Option {
 // stream's end, reconnects) on c, for tests; the root never passes one.
 func WithClock(c async.Clock) Option {
 	return func(m *Model) { m.clock = c }
+}
+
+// WithSession decorates the kubectl commands the stream's notes spell out
+// for s, the session the root decorates footer commands for.
+func WithSession(s kubectl.Session) Option {
+	return func(m *Model) { m.session = s }
 }
 
 // New constructs a logs view and *immediately* starts the streaming
