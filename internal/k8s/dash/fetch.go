@@ -59,7 +59,10 @@ func (f Fetcher) Fetch(ctx context.Context, p Plan, prev Snapshot) Snapshot {
 	next.Now, next.At, next.Scope, next.host = p.Now, now, p.Scope, f.src.Host
 	next.Requests, next.Bytes = 0, 0
 
-	probe := prev.Auth > 0 || (f.src.Exec && !prev.Ledger[Pods].Fetched)
+	// A credential plugin runs for every request it has no token for: with
+	// one, a first refresh and one after a refresh that only timed out
+	// (a plugin waiting on a browser looks the same) probe first too.
+	probe := prev.Auth > 0 || (f.src.Exec && (!prev.Ledger[Pods].Fetched || prev.Failures > 0))
 	outs := f.runAll(ctx, p, probe, now)
 	for _, o := range outs {
 		next = record(next, o, p)
@@ -74,10 +77,10 @@ func (f Fetcher) Fetch(ctx context.Context, p Plan, prev Snapshot) Snapshot {
 }
 
 // runAll runs the due requests. With probe set, as while credentials fail,
-// one request goes first, and the rest only when it was not refused for
-// want of credentials: a credential plugin runs once per request. The
-// rest are then not sent and fail as the probe did, so no panel reads as
-// waiting for a first answer that will not come.
+// one request goes first, and the rest only when it was neither refused
+// for want of credentials nor timed out: a credential plugin runs once per
+// request. The rest are then not sent and end as the probe did, so no
+// panel reads as waiting for a first answer that will not come.
 func (f Fetcher) runAll(ctx context.Context, p Plan, probe bool, now time.Time) []outcome {
 	if !probe || len(p.Due) == 0 {
 		return f.runEach(ctx, p.Due, p.Scope, now)
@@ -85,12 +88,12 @@ func (f Fetcher) runAll(ctx context.Context, p Plan, probe bool, now time.Time) 
 	i := probeOf(p.Due)
 	first := f.withFallback(ctx, p.Due[i], p.Scope, now)
 	rest := slices.Delete(slices.Clone(p.Due), i, i+1)
-	if first.state != StateUnauthorized {
+	if first.state != StateUnauthorized && first.state != StateStale {
 		return append(f.runEach(ctx, rest, p.Scope, now), first)
 	}
 	outs := make([]outcome, 0, len(p.Due))
 	for _, r := range rest {
-		outs = append(outs, outcome{req: r, ns: r.Namespace, state: StateUnauthorized, err: first.err})
+		outs = append(outs, outcome{req: r, ns: r.Namespace, state: first.state, err: first.err})
 	}
 	return append(outs, first)
 }

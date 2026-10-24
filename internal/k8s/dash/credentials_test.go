@@ -1,6 +1,7 @@
 package dash
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -12,6 +13,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/rest"
 	ktesting "k8s.io/client-go/testing"
+
+	"github.com/LywwKkA-aD/k4s/internal/k8s/k8stest"
 )
 
 // errPlugin is client-go's error for an exec credential plugin that failed
@@ -199,6 +202,30 @@ func TestLostCredentialsLookUpNothing(t *testing.T) {
 	}
 	if s.Auth != 1 {
 		t.Fatalf("auth = %d, want 1", s.Auth)
+	}
+}
+
+// TestAHangingPluginIsAskedOnce: with an exec credential plugin, a refresh
+// after one where every request timed out probes first, and a probe that
+// times out (a plugin waiting on a browser, an API gone) holds the rest
+// back as stale: the plugin is not launched for every source.
+func TestAHangingPluginIsAskedOnce(t *testing.T) {
+	t.Parallel()
+
+	a := newAPIServer(t, busyK3s(fixedNow))
+	a.src.Exec = true
+	s := tickAt(t, a, NewSnapshot(Scope{}), 0)
+	s.Failures = 1
+	a.override("/", k8stest.Hang())
+	a.take()
+	ctx, cancel := context.WithTimeout(t.Context(), 150*time.Millisecond)
+	defer cancel()
+	s = fetcher(a).Fetch(ctx, MakePlan(s.PlanInput(10*sec, true, false, watching)), s)
+	if log := a.take(); len(log) != 1 || s.Requests != 1 {
+		t.Fatalf("a timed-out probe let %d requests out (snapshot counts %d), want 1", len(log), s.Requests)
+	}
+	if d := s.Workloads.Deploy.Avail.State; d != StateStale || s.Pods.Avail.State != StateStale || s.Failures != 2 {
+		t.Fatalf("deployments %v pods %v failures %d, want stale and a longer backoff", d, s.Pods.Avail.State, s.Failures)
 	}
 }
 

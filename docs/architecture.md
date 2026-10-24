@@ -331,7 +331,9 @@ snap  = fetch(ctx, plan, snap)            // requests, then a new Snapshot
   toward a login backoff (30 s doubling to 5 minutes); while it lasts every
   refresh, `r` included, sends one request first and the rest only when
   it is not refused, so a credential plugin runs once per refresh. With an
-  exec plugin the first refresh probes the same way. With watch off, or
+  exec plugin the first refresh probes the same way, and so does one after
+  a refresh where every request timed out; a probe that times out holds
+  the rest back as stale. With watch off, or
   the dashboard off screen, `Arm` is false: no tick at all.
 - **Ledger.** One `Usage` per endpoint (fetched, when, state, rows, bytes,
   wall time, stale since, last error) carries what the plan needs from one
