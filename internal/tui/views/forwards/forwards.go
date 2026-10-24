@@ -18,6 +18,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -50,10 +51,12 @@ func WithClock(now func() time.Time) Option {
 type Model struct {
 	manager *forwards.Manager
 	table   table.Model
+	width   int
 	// shown are the forwards behind the table rows, in row order. The
 	// cursor, the keys and Command read them, never a fresh List, so a key
-	// acts on the row the user sees.
+	// acts on the row the user sees. rows are their cells, uncut.
 	shown []forwards.Active
+	rows  []table.Row
 	// busy holds the ids whose operation is running. A key on such a row is
 	// ignored until the result lands: a repeat would run the operation twice
 	// and report a delete the user wanted as a gone forward. Rebuilt, never
@@ -80,13 +83,9 @@ type Model struct {
 // allowed for tests and for the (rare) case where Manager construction
 // itself failed at startup.
 func New(mgr *forwards.Manager, opts ...Option) Model {
-	t := table.New(
-		table.WithColumns(columns()),
-		table.WithFocused(true),
-		table.WithHeight(10),
-	)
+	t := table.New(table.WithFocused(true), table.WithHeight(10))
 	t.SetStyles(styles.Table())
-	styles.FitTable(&t)
+	t = columns.Apply(t, 0, specs, nil)
 	m := Model{
 		manager: mgr,
 		table:   t,
@@ -140,8 +139,9 @@ func (m Model) wait(changes <-chan struct{}) tea.Cmd {
 func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.bodyH = msg.Height
-		m.table.SetHeight(max(m.bodyH, minTableRows))
+		m.bodyH, m.width = msg.Height, msg.Width
+		m.table = m.laidOut()
+		m.table = columns.WithHeight(m.table, max(m.bodyH, minTableRows))
 		return m, nil
 	case changedMsg:
 		if !m.tok.Accept(msg.tok) || m.manager == nil {

@@ -10,17 +10,24 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/forwards"
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 )
 
-func columns() []table.Column {
-	return []table.Column{
-		{Title: "STATUS", Width: 10},
-		{Title: "KIND", Width: 11},
-		{Title: "NAMESPACE", Width: 16},
-		{Title: "NAME", Width: 26},
-		{Title: "LOCAL → REMOTE", Width: 18},
-		{Title: "DETAIL", Width: 42},
-	}
+// specs are the forwards' columns. The ports are never cut and a pod
+// name is cut in the middle; DETAIL takes what is left. A narrow screen
+// drops KIND, DETAIL and NAMESPACE, in that order.
+var specs = []columns.Spec{
+	{Title: "STATUS", Min: 8},
+	{Title: "KIND", Min: 4, Drop: 3},
+	{Title: "NAMESPACE", Min: 9, Flex: 1, Drop: 1},
+	{Title: "NAME", Min: 12, Flex: 2, Cut: columns.CutMiddle},
+	{Title: "LOCAL → REMOTE", Min: 14},
+	{Title: "DETAIL", Min: 12, Flex: 2, Drop: 2},
+}
+
+// laidOut is the table with the shown rows laid out for the screen.
+func (m Model) laidOut() table.Model {
+	return columns.Apply(m.table, m.width, specs, m.rows)
 }
 
 // show replaces the rows with list. The cursor stays on the forward it was
@@ -28,7 +35,7 @@ func columns() []table.Column {
 func (m *Model) show(list []forwards.Active) {
 	prev, _ := m.selected()
 	rows := make([]table.Row, 0, len(list))
-	cursor := m.table.Cursor()
+	cursor := max(m.table.Cursor(), 0)
 	now := m.now()
 	for i, a := range list {
 		rows = append(rows, rowFor(a, now))
@@ -36,10 +43,14 @@ func (m *Model) show(list []forwards.Active) {
 			cursor = i
 		}
 	}
-	m.shown = list
-	m.table.SetRows(rows)
-	// SetRows leaves the cursor at -1 once the table was empty.
-	m.table.SetCursor(cursor)
+	m.shown, m.rows = list, rows
+	m.table = m.laidOut()
+	if cursor != m.table.Cursor() {
+		// Through the table's own scrolling: SetCursor alone can select a
+		// row below the screen, and leaves -1 once the table was empty.
+		m.table.GotoTop()
+		m.table.MoveDown(cursor)
+	}
 }
 
 // WithCursorOn returns m with the cursor on the forward id, when it is
