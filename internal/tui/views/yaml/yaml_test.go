@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
@@ -71,6 +72,26 @@ func TestYAMLOfEachKind(t *testing.T) {
 				t.Errorf("Title = %q, want %q", got, tc.title)
 			}
 		})
+	}
+}
+
+// TestYAMLOfAGroupedKind: describe reached from an event names a batch
+// kind with its group, as kubectl takes it; o from there opens its YAML
+// and the footer keeps the command kubectl accepts.
+func TestYAMLOfAGroupedKind(t *testing.T) {
+	t.Parallel()
+
+	cron := &batchv1.CronJob{
+		ObjectMeta: metav1.ObjectMeta{Name: "heartbeat", Namespace: tuitest.NamespaceDemo},
+		Spec:       batchv1.CronJobSpec{Schedule: "*/1 * * * *"},
+	}
+	c := tuitest.NewFakeClient(t, tuitest.WithObjects(cron))
+	m, _ := tuitest.Mount(t, yaml.New(c, ref("cronjob.batch", tuitest.NamespaceDemo, "heartbeat")), 120, 40)
+	if screen := tuitest.Screen(m); !strings.Contains(screen, "kind: CronJob") || strings.Contains(screen, "failed") {
+		t.Errorf("no CronJob YAML:\n%s", screen)
+	}
+	if got, want := m.Command().String(), "kubectl get cronjob.batch heartbeat -n demo -o yaml"; got != want {
+		t.Errorf("Command = %q, want %q", got, want)
 	}
 }
 

@@ -59,6 +59,12 @@ func TestObjectYAML(t *testing.T) {
 		{kind: "namespace", name: granted, head: "apiVersion: v1\nkind: Namespace\n", want: []string{"  name: " + granted + "\n"}},
 		{kind: "node", name: "node-1", head: "apiVersion: v1\nkind: Node\n", want: []string{"    kubeletVersion: v1.36.5+k3s1\n"}},
 		{kind: "event", namespace: granted, name: "web-1.17a", head: "apiVersion: v1\n", want: []string{"kind: Event\n", "message: the whole message\n"}},
+		// A kind reached from an event names its group, as kubectl takes it.
+		{kind: "deployment.apps", namespace: granted, name: "web", head: "apiVersion: apps/v1\nkind: Deployment\n"},
+		{kind: "statefulset.apps", namespace: granted, name: "db", head: "apiVersion: apps/v1\nkind: StatefulSet\n"},
+		{kind: "daemonset.apps", namespace: granted, name: "agent", head: "apiVersion: apps/v1\nkind: DaemonSet\n"},
+		{kind: "job.batch", namespace: granted, name: "backup-1", head: "apiVersion: batch/v1\nkind: Job\n"},
+		{kind: "cronjob.batch", namespace: granted, name: "backup", head: "apiVersion: batch/v1\nkind: CronJob\n", want: []string{"  schedule: 0 3 * * *\n"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.kind, func(t *testing.T) {
@@ -103,10 +109,22 @@ func TestObjectYAMLErrors(t *testing.T) {
 		{name: "missing daemonset", kind: "daemonset", objName: "gone", is: apierrors.IsNotFound, prefix: "get daemonset: "},
 		{name: "missing job", kind: "job", objName: "gone", is: apierrors.IsNotFound, prefix: "get job: "},
 		{name: "missing cronjob", kind: "cronjob", objName: "gone", is: apierrors.IsNotFound, prefix: "get cronjob: "},
+		{name: "missing grouped cronjob", kind: "cronjob.batch", objName: "gone", is: apierrors.IsNotFound, prefix: "get cronjob.batch: "},
 		{
 			name: "unsupported kind", kind: "secret", objName: "token",
 			is:     func(err error) bool { return errors.Is(err, k8s.ErrYAMLKind) },
 			prefix: "unsupported kind for yaml: secret",
+		},
+		{
+			// A kind of the same name in another group is another resource.
+			name: "kind of another group", kind: "job.example.com", objName: "backup-1",
+			is:     func(err error) bool { return errors.Is(err, k8s.ErrYAMLKind) },
+			prefix: "unsupported kind for yaml: job.example.com",
+		},
+		{
+			name: "core kind with a group", kind: "pod.apps", objName: "web-1",
+			is:     func(err error) bool { return errors.Is(err, k8s.ErrYAMLKind) },
+			prefix: "unsupported kind for yaml: pod.apps",
 		},
 	}
 	for _, tc := range cases {
