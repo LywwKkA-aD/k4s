@@ -53,7 +53,9 @@ depguard keeps two rules in `make lint`:
    makes no API call.
 6. `startup.Preflight` (unless `--no-preflight`): only for contexts with an
    exec or auth-provider plugin, run once on the plain terminal so a login
-   prompt can show, bounded at 30 s.
+   prompt can show, bounded at 30 s. After a second without an answer it
+   prints `k4s: connecting to …`; the plugin's output is held until then
+   (`logsink.HushPluginStderr`), so its own lines follow that notice.
 7. `tea.NewProgram` with `tea.WithFPS(20)`. After it returns, `main`
    prints the exit recap, the held plugin output and the log summary.
 

@@ -179,6 +179,70 @@ func TestCaptureHoldsWhileTUIRuns(t *testing.T) {
 	}
 }
 
+// TestHushHoldsUntilReleased: the preflight hushes the plugin until k4s
+// has said what it waits for, so the plugin's lines follow k4s's notice
+// on the terminal, as they came, and later ones pass straight through.
+func TestHushHoldsUntilReleased(t *testing.T) {
+	term := fakeTerminal(t)
+	c := &stderrCapture{}
+	c.enable()
+	held := buildHoldingStderr(t, c, "")
+
+	release := c.hush()
+	_, _ = fmt.Fprintln(held, "plugin: fetching a token")
+	eventually(t, "hushed plugin output", func() bool { return heldBytes(c) > 0 })
+	if strings.Contains(term.String(), "fetching") {
+		t.Fatalf("hushed output reached the terminal: %q", term.String())
+	}
+	_, _ = fmt.Fprintln(os.Stderr, "k4s: connecting to sso…")
+	release()
+	release()
+	_, _ = fmt.Fprintln(held, "plugin: done")
+	eventually(t, "the plugin's lines after the notice", func() bool {
+		return strings.Contains(term.String(), "plugin: done")
+	})
+	want := "k4s: connecting to sso…\nplugin: fetching a token\nplugin: done\n"
+	if got := term.String(); got != want {
+		t.Fatalf("terminal = %q, want %q", got, want)
+	}
+}
+
+// TestHushLeavesTheTUIsHoldAlone: a release that comes after the TUI took
+// the terminal keeps what was held for the flush after exit.
+func TestHushLeavesTheTUIsHoldAlone(t *testing.T) {
+	term := fakeTerminal(t)
+	c := &stderrCapture{}
+	c.enable()
+	held := buildHoldingStderr(t, c, "")
+
+	release := c.hush()
+	_, _ = fmt.Fprintln(held, "device code ABCD-EFGH")
+	eventually(t, "hushed plugin output", func() bool { return heldBytes(c) > 0 })
+	c.hold()
+	release()
+	if strings.Contains(term.String(), "ABCD") {
+		t.Fatalf("a late release let held output onto the TUI's terminal: %q", term.String())
+	}
+	var out bytes.Buffer
+	if err := c.flush(&out); err != nil {
+		t.Fatalf("flush: %v", err)
+	}
+	if !strings.Contains(out.String(), "device code ABCD-EFGH") {
+		t.Fatalf("flush = %q, want the held line", out.String())
+	}
+}
+
+// TestHushBeforeInstallDoesNothing: without the capture there is nothing
+// to hold.
+func TestHushBeforeInstallDoesNothing(t *testing.T) {
+	c := &stderrCapture{}
+	release := c.hush()
+	release()
+	if c.route != nil {
+		t.Fatal("hush started a capture that Install never enabled")
+	}
+}
+
 func TestFlushLetsLaterOutputThrough(t *testing.T) {
 	term := fakeTerminal(t)
 	c := &stderrCapture{}

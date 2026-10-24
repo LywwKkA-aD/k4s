@@ -38,6 +38,17 @@ func HoldPluginStderr() {
 	pluginStderr.hold()
 }
 
+// HushPluginStderr holds plugin output in memory until the returned
+// release is called, which writes it to the real stderr as it came and
+// lets later output through. The preflight hushes the plugin until k4s
+// has said what it waits for, so a slow plugin's own lines follow k4s's
+// notice instead of coming before it. Release may be called more than
+// once; after HoldPluginStderr it lets nothing through, and before
+// Install hush and release do nothing.
+func HushPluginStderr() (release func()) {
+	return pluginStderr.hush()
+}
+
 // FlushPluginStderr writes what plugins printed while held to w as inert
 // text (w should be the real stderr once the TUI has released the
 // terminal), and lets later plugin output through to the real stderr
@@ -98,6 +109,35 @@ func (c *stderrCapture) startLocked() error {
 	}()
 	c.w, c.route = w, route
 	return nil
+}
+
+func (c *stderrCapture) hush() func() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.enabled || c.holding {
+		return func() {}
+	}
+	if c.w == nil {
+		if err := c.startLocked(); err != nil {
+			klog.ErrorS(err, "exec plugin stderr not captured")
+			return func() {}
+		}
+	}
+	route := c.route
+	route.setHold(true)
+	var once sync.Once
+	return func() { once.Do(func() { c.unhush(route) }) }
+}
+
+// unhush lets what route holds through, unless the TUI's hold began
+// since: then it stays for the flush after exit.
+func (c *stderrCapture) unhush(route *routeWriter) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.holding {
+		return
+	}
+	route.passHeld()
 }
 
 func (c *stderrCapture) hold() {
@@ -200,6 +240,17 @@ func (r *routeWriter) setHold(hold bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.hold = hold
+}
+
+// passHeld writes what was held to out as it came, as pass-through would
+// have, and stops holding.
+func (r *routeWriter) passHeld() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	data, _ := r.buf.Snapshot()
+	_, _ = r.out.Write(data)
+	r.hold = false
+	r.buf = newTailBuffer(pluginStderrLimit)
 }
 
 // release stops holding and returns what was held, starting a fresh buffer.

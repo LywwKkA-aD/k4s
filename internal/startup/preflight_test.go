@@ -282,6 +282,55 @@ func TestPreflight(t *testing.T) {
 	}
 }
 
+// TestPreflightNoticeLeadsThePluginsLines: the plugin is hushed until k4s
+// has said what it waits for, so on a slow login its own lines read after
+// k4s's notice, and on a fast one they come out with no notice at all.
+func TestPreflightNoticeLeadsThePluginsLines(t *testing.T) {
+	t.Parallel()
+
+	const pluginLine = "plugin: fetching a token\n"
+	cases := []struct {
+		name        string
+		serverDelay time.Duration
+		noticeAfter time.Duration
+		notice      bool
+	}{
+		{name: "slow", serverDelay: 300 * time.Millisecond, noticeAfter: 20 * time.Millisecond, notice: true},
+		{name: "fast", noticeAfter: time.Minute},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var hits atomic.Int32
+			srv := versionServer(t, tc.serverDelay, &hits, nil)
+			s := pluginSession(t, srv, "0", "")
+			var out bytes.Buffer
+			var hushed, released atomic.Int32
+			// The fake plugin said its line while hushed; release lets
+			// it through, once.
+			hush := func() func() {
+				hushed.Add(1)
+				var once sync.Once
+				return func() { once.Do(func() { released.Add(1); out.WriteString(pluginLine) }) }
+			}
+			got, err := Preflight(context.Background(), s, PreflightConfig{NoticeAfter: tc.noticeAfter, Out: &out, Hush: hush})
+			if err != nil || got.ServerVersion == nil {
+				t.Fatalf("Preflight = %+v, %v", got, err)
+			}
+			want := pluginLine
+			if tc.notice {
+				want = "k4s: connecting to sso (" + hostPort(t, srv) + ")…\n" + pluginLine
+			}
+			if out.String() != want {
+				t.Errorf("stderr = %q, want %q", out.String(), want)
+			}
+			if hushed.Load() != 1 || released.Load() != 1 {
+				t.Errorf("hushed %d, released %d times; want once each", hushed.Load(), released.Load())
+			}
+		})
+	}
+}
+
 func TestHostOf(t *testing.T) {
 	t.Parallel()
 

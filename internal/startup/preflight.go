@@ -14,6 +14,7 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/cluster"
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
+	"github.com/LywwKkA-aD/k4s/internal/logsink"
 )
 
 // Preflight defaults.
@@ -41,6 +42,11 @@ type PreflightConfig struct {
 	Grace time.Duration
 	// Out receives the notice: the real stderr, before the TUI starts.
 	Out io.Writer
+	// Hush holds the credential plugin's output until k4s has said what it
+	// waits for, and returns the release that lets it through; release may
+	// be called more than once. A slow plugin's own lines then follow the
+	// notice instead of coming first. Default logsink.HushPluginStderr.
+	Hush func() (release func())
 }
 
 func (c PreflightConfig) withDefaults() PreflightConfig {
@@ -55,6 +61,9 @@ func (c PreflightConfig) withDefaults() PreflightConfig {
 	}
 	if c.Out == nil {
 		c.Out = io.Discard
+	}
+	if c.Hush == nil {
+		c.Hush = logsink.HushPluginStderr
 	}
 	return c
 }
@@ -100,6 +109,11 @@ type versionResult struct {
 func fetchVersion(parent context.Context, c *k8s.Client, cfg PreflightConfig) (*apiversion.Info, error) {
 	ctx, cancel := context.WithTimeout(parent, cfg.Timeout)
 	defer cancel()
+	// The plugin runs with the request: hushed from before it starts until
+	// k4s has spoken, or until the wait ends without a notice, so a fast
+	// login prints the plugin's lines alone.
+	release := cfg.Hush()
+	defer release()
 	done := make(chan versionResult, 1)
 	go func() {
 		info, err := c.ServerVersion(ctx)
@@ -115,6 +129,7 @@ func fetchVersion(parent context.Context, c *k8s.Client, cfg PreflightConfig) (*
 			return r.info, r.err
 		case <-notice.C:
 			_, _ = fmt.Fprintf(cfg.Out, "k4s: connecting to %s…\n", target(c.Context, host))
+			release()
 		case <-ctx.Done():
 			if parent.Err() != nil {
 				return nil, ErrAborted
