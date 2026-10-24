@@ -49,7 +49,7 @@ func podsBody(f frame, w, h int) panelBody {
 		body.lines = []string{" " + f.unreadable("pods", p.Avail)}
 		return body
 	}
-	items := podItems(f.snap)
+	items := podItems(f.snap, f.zoom == dash.PanelPods)
 	head := podsHead(f, w, items, h)
 	room := h - len(head)
 	if len(items) == 0 {
@@ -281,7 +281,7 @@ func podsFooter(f frame, items []podItem, hidden int) string {
 	if attention := f.snap.Pods.Attention(); attention > 0 {
 		parts = append(parts, fmt.Sprintf("%d need attention", attention))
 	}
-	if n := len(f.snap.Pods.Restarted); n > 0 {
+	if n := f.snap.Pods.RestartedCount; n > 0 {
 		parts = append(parts, fmt.Sprintf("%d restarting", n))
 	}
 	return strings.Join(parts, " · ")

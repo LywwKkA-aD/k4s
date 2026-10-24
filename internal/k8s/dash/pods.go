@@ -9,7 +9,9 @@ import (
 )
 
 const (
-	maxRestartedRows = 3
+	// maxRestartedRows caps PodsPanel.Restarted as maxProblemRows caps
+	// Problems: more than a zoomed panel 3 shows.
+	maxRestartedRows = maxProblemRows
 	restartWindow    = 24 * time.Hour
 )
 
@@ -118,9 +120,12 @@ func derivePods(st store, led Ledger, scope Scope, now time.Time) PodsPanel {
 			p.Cut = p.Cut.add(row)
 		case row.Sev > SevOK:
 			p.Problems = append(p.Problems, row)
-		case row.HasRestart && row.LastRestart < restartWindow && len(p.Restarted) < maxRestartedRows:
-			row.Sev = SevInfo
-			p.Restarted = append(p.Restarted, row)
+		case row.HasRestart && row.LastRestart < restartWindow:
+			p.RestartedCount++
+			if len(p.Restarted) < maxRestartedRows {
+				row.Sev = SevInfo
+				p.Restarted = append(p.Restarted, row)
+			}
 		}
 	}
 	p.Failing = reasonCounts(failing)

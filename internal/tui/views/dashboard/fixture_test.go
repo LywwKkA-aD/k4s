@@ -145,6 +145,6 @@ func busyPods() dash.PodsPanel {
 			problem("ci", "runner-build-8812-k7x2p", "Pending", 0, 1, 0, 0, 6*minute, "", dash.SevWaiting),
 			evicted,
 		},
-		Restarted: []dash.PodRow{traefik, ingest},
+		Restarted: []dash.PodRow{traefik, ingest}, RestartedCount: 2,
 	}
 }

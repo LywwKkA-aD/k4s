@@ -12,12 +12,21 @@ type podItem struct {
 	pod dash.PodRow
 }
 
+// restartedShown is how many pods that restarted in the last day panel 3
+// lists below its problems; zoomed, it lists them all.
+const restartedShown = 3
+
 // podItems are panel 3's rows: the problems, most severe and most recent
-// first, then up to three pods that restarted in the last day. Two rows
-// for same-named pods not yet placed in a namespace get distinct keys.
-func podItems(s dash.Snapshot) []podItem {
-	all := make([]dash.PodRow, 0, len(s.Pods.Problems)+len(s.Pods.Restarted))
-	all = append(append(all, s.Pods.Problems...), s.Pods.Restarted...)
+// first, then the pods that restarted in the last day, most recent first:
+// three of them, or all of them in a zoomed panel. Two rows for
+// same-named pods not yet placed in a namespace get distinct keys.
+func podItems(s dash.Snapshot, zoomed bool) []podItem {
+	restarted := s.Pods.Restarted
+	if !zoomed {
+		restarted = restarted[:min(len(restarted), restartedShown)]
+	}
+	all := make([]dash.PodRow, 0, len(s.Pods.Problems)+len(restarted))
+	all = append(append(all, s.Pods.Problems...), restarted...)
 	seen := map[string]int{}
 	out := make([]podItem, 0, len(all))
 	for _, p := range all {

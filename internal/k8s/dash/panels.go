@@ -49,8 +49,11 @@ type PodsPanel struct {
 	PerNode   []NodeCount
 	Problems  []PodRow      // ▲, △ and · rows, most severe and most recent first; at most maxProblemRows
 	Cut       ProblemCounts // the problem rows past the cap, which Attention and Waiting add in
-	Restarted []PodRow      // up to 3 ◇ rows restarted in the last 24 h
-	Missing   []string      // Table columns the server did not send; their metrics are dropped
+	Restarted []PodRow      // ◇ rows restarted in the last 24 h, most recent first; at most maxRestartedRows
+	// RestartedCount counts every pod restarted in the last 24 h, those past
+	// the cap included.
+	RestartedCount int
+	Missing        []string // Table columns the server did not send; their metrics are dropped
 }
 
 // PhaseCounts feeds the phase bar.

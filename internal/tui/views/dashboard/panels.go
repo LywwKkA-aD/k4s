@@ -72,7 +72,7 @@ func rowsOf(p dash.Panel, mem Memory, l layout) []row {
 	case dash.PanelNodes:
 		return nodeRows(s, l.drawsChart(s))
 	case dash.PanelPods:
-		return rowsFrom(podItems(s), func(it podItem) row { return it.row })
+		return rowsFrom(podItems(s, l.zoom == dash.PanelPods), func(it podItem) row { return it.row })
 	case dash.PanelWorkloads:
 		return workloadRows(s, l.drawsKindLines(s))
 	case dash.PanelEvents:

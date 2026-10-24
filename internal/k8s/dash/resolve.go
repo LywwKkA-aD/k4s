@@ -101,7 +101,6 @@ func podWants(st store, now time.Time) []want {
 	shapes := map[string][]string{}
 	spaces := map[string]string{}
 	ranks := map[string]int{}
-	restarted := 0
 	for _, r := range rankedPods(st, now) {
 		c, _ := st.podClass(r, now)
 		// A namespaced list already names the namespace; only a crash still
@@ -109,7 +108,7 @@ func podWants(st store, now time.Time) []want {
 		if !validName(r.name) || (r.namespace != "" && c != ClassCrash) {
 			continue
 		}
-		rank, ok := podRank(c, r, now, &restarted)
+		rank, ok := podRank(c, r, now)
 		if !ok {
 			continue
 		}
@@ -137,9 +136,9 @@ func podWants(st store, now time.Time) []want {
 	return out
 }
 
-// podRank orders lookups: failing pods, then waiting, evicted, and up to
-// three recently restarted ones.
-func podRank(c Class, r podRow, now time.Time, restarted *int) (int, bool) {
+// podRank orders lookups: failing pods, then waiting, evicted, and the
+// recently restarted ones, which get what maxPodLookups leaves.
+func podRank(c Class, r podRow, now time.Time) (int, bool) {
 	switch severityOf(c) {
 	case SevFailing:
 		return rankFailingPod, true
@@ -149,8 +148,7 @@ func podRank(c Class, r podRow, now time.Time, restarted *int) (int, bool) {
 		return rankEvicted, true
 	}
 	recent := !r.lastRestart.IsZero() && now.Sub(r.lastRestart) < restartWindow
-	if c == ClassOK && r.restarts > 0 && recent && *restarted < maxRestartedRows {
-		*restarted++
+	if c == ClassOK && r.restarts > 0 && recent {
 		return rankRestarted, true
 	}
 	return 0, false
