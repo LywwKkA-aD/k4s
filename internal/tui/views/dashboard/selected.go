@@ -16,6 +16,14 @@ func (m Model) Selected() (views.ResourceRef, bool) {
 	return views.ResourceRef{Kind: r.target.Kind, Namespace: r.target.Namespace, Name: r.target.Name}, true
 }
 
+// ShownNamespace is the namespace the dashboard lists when it is not the
+// one it was asked for: the context's, after RBAC refused every namespace
+// (the verdict says so). The root's header shows it.
+func (m Model) ShownNamespace() (string, bool) {
+	s := m.mem.snap.Scope
+	return s.Namespace, s.Fallback
+}
+
 // NoSelection is why Selected has no object, for the root's status: no
 // row, a row whose object is gone, or a row that stands for many objects
 // or none (the jobs and cron lines, a summary line), whose command y

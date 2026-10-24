@@ -15,7 +15,9 @@ import (
 	k8stesting "k8s.io/client-go/testing"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
+	"github.com/LywwKkA-aD/k4s/internal/k8s/dash"
 	"github.com/LywwKkA-aD/k4s/internal/k8s/k8stest"
+	"github.com/LywwKkA-aD/k4s/internal/tui"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -136,6 +138,43 @@ func TestFallbackNamesTheNamespaceInTheRoot(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestHeaderNamesTheDashboardsFallback: a dashboard asked for every
+// namespace that RBAC limits to the context's lists that one, and the
+// header says so, on the dashboard and again after Esc back to it. The
+// fake serves no Tables, so the data layer's fallback is the fixture's.
+func TestHeaderNamesTheDashboardsFallback(t *testing.T) {
+	t.Parallel()
+
+	var asked atomic.Int32
+	c := clusterWideDenied(t, "pods", &asked)
+	fellBack := func(s dash.Snapshot) dash.Snapshot {
+		s.Scope = dash.Scope{Namespace: tuitest.NamespaceDemo, Context: tuitest.NamespaceDemo, Fallback: true}
+		return s
+	}
+	m, _ := tuitest.Mount(t, tui.New(c, nil, instantFrames(), answeredWith(t, c, fellBack)), screenW, screenH)
+	requireView(t, m, "dashboard")
+	if got := tuitest.HeaderNamespace(m); got != tuitest.NamespaceDemo {
+		t.Fatalf("header namespace on the dashboard = %q, want demo:\n%s", got, tuitest.Screen(m))
+	}
+	if !strings.Contains(windowTitleOf(m), "/"+tuitest.NamespaceDemo) {
+		t.Errorf("window title = %q, want the namespace shown", windowTitleOf(m))
+	}
+	m, _ = tuitest.Drive(t, m, colon("pods")...)
+	if got := tuitest.HeaderNamespace(m); got != tuitest.NamespaceDemo {
+		t.Fatalf("header namespace on pods = %q, want demo", got)
+	}
+	m, _ = tuitest.Drive(t, m, tuitest.Esc())
+	requireView(t, m, "dashboard")
+	if got := tuitest.HeaderNamespace(m); got != tuitest.NamespaceDemo {
+		t.Errorf("header namespace back on the dashboard = %q, want demo:\n%s", got, tuitest.Screen(m))
+	}
+}
+
+// windowTitleOf is the terminal title m asks for.
+func windowTitleOf(m interface{ View() tea.View }) string {
+	return m.View().WindowTitle
 }
 
 // TestFallbackFromAnotherViewIsIgnored: a fallback for a list that is

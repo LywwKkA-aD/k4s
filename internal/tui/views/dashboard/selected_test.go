@@ -97,6 +97,32 @@ func TestNoSelectionSaysWhy(t *testing.T) {
 	}
 }
 
+// TestShownNamespace: the dashboard names the namespace it lists only
+// when it fell back from every namespace to the context's, for the
+// root's header.
+func TestShownNamespace(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		base   func() dash.Snapshot
+		ns     string
+		differ bool
+	}{
+		{name: "every namespace", base: busyK3s},
+		{name: "fell back to the context's", base: nsScopedEKS, ns: "shop", differ: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			ns, differ := mount(t, newFeed(tt.base), wideW, wideH).ShownNamespace()
+			if differ != tt.differ || (differ && ns != tt.ns) {
+				t.Errorf("ShownNamespace() = %q, %v; want %q, %v", ns, differ, tt.ns, tt.differ)
+			}
+		})
+	}
+}
+
 // TestSelectedSkipsAGoneObject: a node that left the cluster stays in the
 // ring as gone; o has no object to open there, as Enter has none to
 // describe.

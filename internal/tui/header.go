@@ -66,7 +66,7 @@ func (m Model) headerParts() headerParts {
 	p := headerParts{
 		context: m.ident.context,
 		host:    m.ident.host,
-		ns:      headerNamespace(m.namespace),
+		ns:      headerNamespace(m.shownNamespace()),
 		view:    sanitize.Line(m.current.Title()),
 	}
 	if m.client == nil {
@@ -80,6 +80,26 @@ func (m Model) headerParts() headerParts {
 		p.distro = d.Name()
 	}
 	return p
+}
+
+// scoped is a view that can list another namespace than the root's: the
+// dashboard, asked for every namespace, lists the context's when RBAC
+// refuses every one (its verdict says so). Lists that fall back tell the
+// root instead (views.NamespaceFallbackMsg); the dashboard keeps asking
+// for every namespace, so the root's stays as it is.
+type scoped interface {
+	ShownNamespace() (ns string, ok bool)
+}
+
+// shownNamespace is the namespace the screen shows: the view's when it
+// says it lists another (scoped), else the root's.
+func (m Model) shownNamespace() string {
+	if s, ok := m.current.(scoped); ok {
+		if ns, ok := s.ShownNamespace(); ok {
+			return ns
+		}
+	}
+	return m.namespace
 }
 
 // headerNamespace is the namespace as the header and the window title show
@@ -189,5 +209,5 @@ func (m Model) windowTitle() string {
 	if m.client == nil {
 		return headerBrand
 	}
-	return headerBrand + headerSep + m.ident.context + "/" + headerNamespace(m.namespace)
+	return headerBrand + headerSep + m.ident.context + "/" + headerNamespace(m.shownNamespace())
 }

@@ -290,6 +290,10 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 
 ### Fixed
 
+- The header and the window title name the namespace the dashboard lists
+  after RBAC refused every namespace and it fell back to the context's
+  (`ns k4s-demo`, as its verdict says), not `ns ALL`, also after Esc back
+  to it.
 - On the dashboard, `l` on a pod row that names no container (panel 7's
   top pods) looks the pod up as `:pods` does, so a pod with several
   containers opens the container picker instead of a stream kubectl ends

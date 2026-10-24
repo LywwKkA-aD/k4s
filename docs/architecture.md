@@ -88,6 +88,9 @@ The root looks for optional interfaces on top:
 | `BackHandler`          | asks the view first on Esc: a list clears a kept filter, describe and YAML a search, the dashboard steps zoom → row → panel |
 | `Selection`            | `o` asks it for the object under the cursor and opens its YAML |
 | `mapper` (unexported, `internal/tui/help.go`) | its `HelpMap()` adds a map of the view's parts to the help popup; the dashboard has one |
+| `fullHelper` (unexported, `internal/tui/help.go`) | its `HelpKeys()` replaces `Help()` in the help popup: the dashboard hints only the keys that act where the cursor is, and its help lists all |
+| `unselected` (unexported, `internal/tui/selection.go`) | its `NoSelection()` says why `o` found no object, such as a dashboard row of many objects |
+| `scoped` (unexported, `internal/tui/header.go`) | its `ShownNamespace()` is the namespace the header shows when the view lists another than the root's |
 
 `State` is a comparable value. The row is a key (`ns/name`), never an
 index: rows move between polls. A restored view applies its filter at
@@ -244,6 +247,9 @@ otherwise ask in the context's namespace), unauthorized, login needed,
 not found, timeout, unreachable, throttled, unavailable. When `-A` is
 forbidden and the context names a namespace, the list falls back to it and
 sends `NamespaceFallbackMsg`, so the header and the history entry follow.
+The dashboard keeps asking for every namespace and says which one it lists
+(`ShownNamespace`, the root's unexported `scoped`), which the header and
+the window title show.
 
 ## The kubectl command model
 
