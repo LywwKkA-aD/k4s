@@ -74,6 +74,21 @@ func TestExecRefusal(t *testing.T) {
 			state: k8s.PodState{Phase: "Running", Containers: []k8s.ContainerState{{Name: "app\x1b]0;x\x07", Waiting: "ContainerCreating"}}},
 			want:  "container app is not running (waiting: ContainerCreating)",
 		},
+		{
+			// PodStateOf makes reasons inert; a state built by hand is too.
+			name: "reasons made inert",
+			state: k8s.PodState{Phase: "Running", Containers: []k8s.ContainerState{
+				{Name: "app", Waiting: "Crash\x1b[2J"}, {Name: "db", Exit: &k8s.ContainerExit{Reason: "Err\x1b]52;c;x\x07or", Code: 1}},
+			}},
+			want: "container app is not running (waiting: Crash)",
+		},
+		{
+			name: "an exit reason made inert",
+			state: k8s.PodState{Phase: "Running", Containers: []k8s.ContainerState{
+				{Name: "db", Exit: &k8s.ContainerExit{Reason: "Err\x1b]52;c;x\x07or", Code: 1}},
+			}},
+			want: "container db is not running (exited: Error, exit 1)",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

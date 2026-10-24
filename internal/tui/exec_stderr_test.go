@@ -47,6 +47,13 @@ func TestShellDoneSaysWhatKubectlSaid(t *testing.T) {
 			stderr: "error: \x1b]52;c;cm0gLXJmIH4=\x07boom\x1b[2J\n",
 			want:   "exec: boom",
 		},
+		{
+			// kubectl's notices say nothing about why it failed.
+			name:   "notices are skipped",
+			stderr: "Defaulted container \"app\" out of: app, proxy\nerror: unable to upgrade connection: Forbidden\nUnable to use a TTY - input is not a terminal or the right kind of file\n",
+			want:   "exec: unable to upgrade connection: Forbidden",
+		},
+		{name: "only notices", stderr: "Defaulted container \"app\" out of: app, proxy\n", want: "exec: exit status 1"},
 		{name: "nothing on stderr", stderr: "", want: "exec: exit status 1"},
 		{name: "only blank lines", stderr: "\r\n \n", want: "exec: exit status 1"},
 	}

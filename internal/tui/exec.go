@@ -267,18 +267,26 @@ func (s *shellRun) SetStderr(w io.Writer) {
 	s.cmd.Stderr = io.MultiWriter(w, s.stderr)
 }
 
-// lastStderrLine is the last line of kubectl's stderr that says
-// something, made inert and without kubectl's "error: " prefix; "" when
-// there is none.
+// kubectlNotices start the lines kubectl exec writes on stderr whatever
+// the outcome; they never say why it failed.
+var kubectlNotices = []string{"Defaulted container ", "Unable to use a TTY", "Use 'kubectl describe pod/"}
+
+// lastStderrLine is the last line of kubectl's stderr that says why it
+// failed, made inert and without kubectl's "error: " prefix; "" when there
+// is none.
 func lastStderrLine(stderr string) string {
 	lines := strings.Split(stderr, "\n")
 	for i := len(lines) - 1; i >= 0; i-- {
 		line := strings.TrimSpace(sanitize.Line(lines[i]))
-		if line != "" {
+		if line != "" && !isNotice(line) {
 			return strings.TrimPrefix(line, "error: ")
 		}
 	}
 	return ""
+}
+
+func isNotice(line string) bool {
+	return slices.ContainsFunc(kubectlNotices, func(p string) bool { return strings.HasPrefix(line, p) })
 }
 
 // tailWriter keeps the last stderrTail bytes written to it.

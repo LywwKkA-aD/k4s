@@ -23,7 +23,7 @@ func (s PodState) ExecRefusal(container string) string {
 	why := "container " + sanitize.Line(c.Name) + " is not running"
 	switch {
 	case c.Waiting != "":
-		return why + " (waiting: " + c.Waiting + ")"
+		return why + " (waiting: " + sanitize.Line(c.Waiting) + ")"
 	case c.Exit != nil:
 		return why + " (exited: " + exitText(*c.Exit) + ")"
 	}
@@ -37,5 +37,5 @@ func exitText(e ContainerExit) string {
 	if e.Reason == "" {
 		return code
 	}
-	return e.Reason + ", " + code
+	return sanitize.Line(e.Reason) + ", " + code
 }
