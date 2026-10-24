@@ -96,7 +96,26 @@ cover: ## print per-package test coverage, lowest last (profile: COVER_PROFILE)
 		$(COVER_PROFILE) | sort -k2,2nr -k1,1 | awk '{ printf "%-36s %7s%%\n", $$1, $$2 }'
 	@$(GO) tool cover -func=$(COVER_PROFILE) | awk 'END { printf "%-36s %8s\n", "total", $$NF }'
 
-ci: ## full quality gate: tidy-check + line cap + vet + lint + test + idle-cpu lint/test + vuln
+# Release gate: the stripped linux/amd64 build, made with the release flags,
+# stays under MAX_SIZE_MIB and links none of the heavy kubectl-side modules.
+MAX_SIZE_MIB ?= 36
+SIZE_BIN     := bin/size/k4s-linux-amd64
+HEAVY_DEPS   := ^(k8s\.io/kubectl|k8s\.io/cli-runtime|github\.com/alecthomas/chroma)(/|$$)
+
+.PHONY: size
+
+size: export GOTOOLCHAIN ?= $(GO_TOOLCHAIN)
+size: ## fail if the stripped linux/amd64 build is over MAX_SIZE_MIB (default 36) or links kubectl, cli-runtime or chroma
+	@mkdir -p $(dir $(SIZE_BIN))
+	@CGO_ENABLED=0 GOOS=linux GOARCH=amd64 $(GO) build -trimpath -ldflags "-s -w" -o $(SIZE_BIN) ./cmd/k4s
+	@heavy=$$(GOOS=linux GOARCH=amd64 $(GO) list -deps ./cmd/k4s | grep -E '$(HEAVY_DEPS)'); \
+	if [ -n "$$heavy" ]; then echo "k4s links modules it must not:"; echo "$$heavy"; exit 1; fi
+	@wc -c < $(SIZE_BIN) | awk -v max=$(MAX_SIZE_MIB) '{ \
+		mib = $$1 / 1048576; \
+		printf "linux/amd64 stripped: %.2f MiB (cap %d MiB)\n", mib, max; \
+		if (mib > max) exit 1 }'
+
+ci: ## full quality gate: tidy-check + line cap + vet + lint + test + idle-cpu lint/test + vuln + size
 	@$(MAKE) --no-print-directory tools-go-check
 	@$(MAKE) --no-print-directory lines
 	$(GO) mod tidy -diff
@@ -106,6 +125,7 @@ ci: ## full quality gate: tidy-check + line cap + vet + lint + test + idle-cpu l
 	$(GO) test -race -cover $(PKGS)
 	@$(MAKE) --no-print-directory idle-cpu-lint idle-cpu-test
 	$(TOOL) govulncheck $(PKGS)
+	@$(MAKE) --no-print-directory size
 	@echo "all checks passed"
 
 # The tagged release is built in CI on the go.mod toolchain; this uses the local

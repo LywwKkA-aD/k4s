@@ -456,8 +456,10 @@ make vuln        # govulncheck — known CVEs in the dependency graph
 make tidy-check  # go.mod / go.sum of both modules are tidy
 make lines       # no non-test .go file over 800 lines
 make cover       # per-package test coverage
+make size        # stripped linux/amd64 build at most 36 MiB, no kubectl,
+                 # cli-runtime or chroma linked
 make ci          # tidy-check + line cap + vet + lint + race tests
-                 # + idle-cpu harness lint and tests + vuln
+                 # + idle-cpu harness lint and tests + vuln + size
 ```
 
 GitHub Actions runs `make ci` and cross-builds (linux amd64/arm64/armv7,
