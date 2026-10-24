@@ -15,7 +15,9 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/forwards"
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
+	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
 
 const restoreServer = "https://127.0.0.1:6443"
@@ -62,8 +64,9 @@ func TestRestoreOffersOnlyThisClustersForwards(t *testing.T) {
 	}
 	screen := o.View(80)
 	for _, want := range []string{
-		"Found 2 saved forwards from a previous session, for:",
-		"\n  default · 127.0.0.1:6443\n",
+		"Found 2 saved forwards from a previous session:",
+		"\n  pod/here · demo · 19001 → 80\n  pod/legacy · demo · 19002 → 80\n",
+		"\nsaved for:\n  default · 127.0.0.1:6443\n",
 		"\n  default · unknown cluster, confirm\n",
 	} {
 		if !strings.Contains(screen, want) {
@@ -86,7 +89,7 @@ func TestStartupAsksToRestoreNamingTheClusters(t *testing.T) {
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	screen := tuitest.Screen(next)
 	for _, want := range []string{
-		"Found 2 saved forwards from a previous session, for:",
+		"Found 2 saved forwards from a previous session:",
 		"default · 127.0.0.1:6443",
 		"default · unknown cluster, confirm",
 	} {
@@ -126,14 +129,14 @@ func TestReviveBindsTheLegacyForwardAndStartsThisClusters(t *testing.T) {
 		t.Fatalf("NewManager: %v", err)
 	}
 
-	// Each revival is a Cmd of its own; run them as Bubble Tea would.
-	revive := Model{forwardMgr: mgr, client: client}.reviveAll()
-	batch, ok := revive().(tea.BatchMsg)
-	if !ok || len(batch) != 2 {
-		t.Fatalf("reviveAll = %#v, want a batch of 2 revivals", batch)
+	// The revivals run together in one Cmd, which says how they went.
+	revive, n := Model{forwardMgr: mgr, client: client}.reviveAll()
+	if n != 2 {
+		t.Fatalf("reviveAll revives %d forwards, want 2", n)
 	}
-	for _, c := range batch {
-		go c()
+	want := views.StatusMsg{Level: status.OK, Text: "revived 2 forwards · :pf shows them"}
+	if got := revive(); got != want {
+		t.Fatalf("reviveAll said %#v, want %#v", got, want)
 	}
 
 	deadline := time.Now().Add(5 * time.Second)

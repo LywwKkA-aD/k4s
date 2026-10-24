@@ -34,11 +34,11 @@ func TestHostileNamesRenderInert(t *testing.T) {
 			want: []string{"Context eks-prod needs a login"},
 		},
 		{
-			name: "restore names the clusters",
+			name: "restore names the clusters and the forwards",
 			open: func() overlay.Overlay {
-				return overlay.NewRestore(1, newClock().Now, tuitest.Hostile("prod")+" · "+tuitest.Hostile("10.0.0.5"))
+				return overlay.NewRestore([]string{"pod/" + tuitest.Hostile("web") + " · demo · 19000 → 80"}, newClock().Now, tuitest.Hostile("prod")+" · "+tuitest.Hostile("10.0.0.5"))
 			},
-			want: []string{"prod · 10.0.0.5"},
+			want: []string{"prod · 10.0.0.5", "pod/web · demo · 19000 → 80"},
 		},
 		{
 			name: "container picker names the target and containers",

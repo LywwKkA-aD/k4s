@@ -44,6 +44,31 @@ func TestListServicesRendersClusterIPType(t *testing.T) {
 	}
 }
 
+// TestListServicesKnowsASelector: a service without one (kubernetes, an
+// ExternalName) has no pods behind it to forward to or read logs of.
+func TestListServicesKnowsASelector(t *testing.T) {
+	t.Parallel()
+
+	with := &corev1.Service{
+		ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "demo"},
+		Spec:       corev1.ServiceSpec{Selector: map[string]string{"app": "web"}},
+	}
+	without := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Name: "kubernetes", Namespace: "demo"}}
+	c := &Client{Clientset: fake.NewSimpleClientset(with, without), Context: "test"}
+
+	got, err := c.ListServices(context.Background(), "demo")
+	if err != nil {
+		t.Fatalf("ListServices: %v", err)
+	}
+	selects := map[string]bool{}
+	for _, s := range got {
+		selects[s.Name] = s.HasSelector
+	}
+	if !selects["web"] || selects["kubernetes"] {
+		t.Errorf("HasSelector = %v, want web only", selects)
+	}
+}
+
 func TestListServicesRendersHeadlessServiceClusterIP(t *testing.T) {
 	t.Parallel()
 

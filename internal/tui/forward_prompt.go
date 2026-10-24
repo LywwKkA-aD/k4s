@@ -13,6 +13,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/tui/overlay"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
+	forwardsview "github.com/LywwKkA-aD/k4s/internal/tui/views/forwards"
 )
 
 // errForwardsUnavailable is shown when the port-forward state could not be
@@ -55,22 +56,25 @@ func checkLocalPort(port uint16) error {
 }
 
 // onForwardChosen registers the forward, starts it, and opens the forwards
-// view so the user sees the entry land.
+// view on it so the user sees the entry land.
 func (m Model) onForwardChosen(msg overlay.ForwardChosenMsg) (tea.Model, tea.Cmd) {
-	start, err := startForward(m.forwardMgr, currentContextName(m.client), msg)
+	id, start, err := startForward(m.forwardMgr, currentContextName(m.client), msg)
 	if err != nil {
 		return m.setError("port-forward: " + err.Error())
 	}
 	next := m.switchTo(viewForwards)
+	if v, ok := next.current.(forwardsview.Model); ok {
+		next.current = v.WithCursorOn(id)
+	}
 	return next, tea.Batch(next.relayoutCmd(), start)
 }
 
-// startForward saves the forward and returns the Cmd that starts it: Start
-// may block briefly while it resolves the target pod, and the Manager
-// reports progress through its change channel.
-func startForward(mgr *forwards.Manager, contextName string, msg overlay.ForwardChosenMsg) (tea.Cmd, error) {
+// startForward saves the forward and returns its id and the Cmd that
+// starts it: Start may block briefly while it resolves the target pod, and
+// the Manager reports progress through its change channel.
+func startForward(mgr *forwards.Manager, contextName string, msg overlay.ForwardChosenMsg) (string, tea.Cmd, error) {
 	if mgr == nil {
-		return nil, errForwardsUnavailable
+		return "", nil, errForwardsUnavailable
 	}
 	fwd := forwards.Forward{
 		ID:         forwards.NewID(),
@@ -82,9 +86,9 @@ func startForward(mgr *forwards.Manager, contextName string, msg overlay.Forward
 		RemotePort: msg.Remote,
 	}
 	if err := mgr.Register(fwd); err != nil {
-		return nil, err
+		return "", nil, err
 	}
-	return forwardStartCmd(mgr.Start, fwd.ID), nil
+	return fwd.ID, forwardStartCmd(mgr.Start, fwd.ID), nil
 }
 
 // forwardStartTimeout bounds one Start or Revive.

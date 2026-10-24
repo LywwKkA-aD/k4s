@@ -154,6 +154,19 @@ func TestRowsAndCommand(t *testing.T) {
 	}
 }
 
+// TestWithCursorOn: the root puts the cursor on the forward the user just
+// started; an id not listed leaves it where it was.
+func TestWithCursorOn(t *testing.T) {
+	alpha, bravo := forward("pod", "alpha", 18081, 80), forward("pod", "bravo", 18082, 80)
+	m := mounted(t, newManager(t, alpha, bravo))
+	if got := m.WithCursorOn(bravo.ID).Command().String(); got != "kubectl port-forward -n demo pod/bravo 18082:80" {
+		t.Errorf("Command = %q, want bravo's", got)
+	}
+	if got := m.WithCursorOn("gone").Command().String(); got != "kubectl port-forward -n demo pod/alpha 18081:80" {
+		t.Errorf("Command = %q, want alpha's", got)
+	}
+}
+
 // The cursor, the keys and the footer read the rows on screen, never a
 // fresh list: a forward registered behind the view's back sorts first here,
 // and must not take the place of the row the user is on.

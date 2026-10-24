@@ -39,11 +39,16 @@ func (m Model) describe() tea.Cmd {
 
 // forward is 'f'. The suggested remote port comes from the listed
 // service, so nothing is resolved and there is nothing to guard: the
-// port prompt the request opens takes the next key.
+// port prompt the request opens takes the next key. A service without a
+// selector has no pod to forward to; refused here, as l refuses it, a
+// forward to it is never saved only to fail.
 func (m Model) forward() tea.Cmd {
 	svc, cmd, ok := m.row()
 	if !ok {
 		return cmd
+	}
+	if !svc.HasSelector {
+		return statusCmd(status.Warn, "service "+svc.Name+" has no selector")
 	}
 	remote := firstServicePort(svc)
 	return func() tea.Msg {

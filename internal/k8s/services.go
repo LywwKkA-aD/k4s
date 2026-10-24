@@ -18,6 +18,9 @@ type Service struct {
 	ExternalIP string // pretty-printed: "<none>" / "<pending>" / "1.2.3.4,host.example"
 	Ports      string // "80/TCP" or "80:31000/TCP" for NodePort
 	Age        time.Duration
+	// HasSelector is false for a service that selects no pods (the
+	// kubernetes service, an ExternalName): nothing to forward to.
+	HasSelector bool
 }
 
 // ListServices returns the services in namespace, or in all namespaces
@@ -32,13 +35,14 @@ func (c *Client) ListServices(ctx context.Context, namespace string, opts ...Lis
 	for i := range list.Items {
 		s := &list.Items[i]
 		out = append(out, Service{
-			Name:       s.Name,
-			Namespace:  s.Namespace,
-			Type:       string(s.Spec.Type),
-			ClusterIP:  serviceClusterIP(s),
-			ExternalIP: serviceExternalIP(s),
-			Ports:      servicePorts(s),
-			Age:        now.Sub(s.CreationTimestamp.Time),
+			Name:        s.Name,
+			Namespace:   s.Namespace,
+			Type:        string(s.Spec.Type),
+			ClusterIP:   serviceClusterIP(s),
+			ExternalIP:  serviceExternalIP(s),
+			Ports:       servicePorts(s),
+			Age:         now.Sub(s.CreationTimestamp.Time),
+			HasSelector: len(s.Spec.Selector) > 0,
 		})
 	}
 	return out, nil

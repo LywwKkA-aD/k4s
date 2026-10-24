@@ -252,9 +252,11 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   forward saved on one k3s cluster no longer comes back on another. Forwards
   saved by earlier releases read `unknown cluster, confirm` and are bound
   when started.
-- The question about saved port-forwards names the clusters it offers
-  (`default · 127.0.0.1:6443`) and ignores keys pressed in its first
-  400 ms.
+- The question about saved port-forwards names the forwards it offers
+  (the first three, then how many more) and the clusters they were saved
+  for (`default · 127.0.0.1:6443`), and ignores keys pressed in its first
+  400 ms. After Enter the status row says how the revival went
+  (`revived 2 forwards`, or which one failed and why).
 - Port-forwards connect as kubectl does (SPDY over WebSocket, else SPDY).
   A start gives up after 10 s; the dial itself is bounded at 15 s.
 - While a popup is open (tail and port prompts, container picker,
@@ -286,6 +288,10 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 
 ### Fixed
 
+- `f` on a service without a selector (`kubernetes`) is refused as `l`
+  refuses it (`service kubernetes has no selector`), instead of saving a
+  forward that can never start. After `f`, `:pf` opens on the new forward
+  rather than on an older one that sorts first.
 - Enter on the current context in `:ctx` no longer switches to it again,
   which went home, dropped the history and stopped the port-forwards; the
   status row says `already on <context>`.

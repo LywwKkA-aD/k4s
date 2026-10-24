@@ -280,7 +280,7 @@ In pods, deployments, services, namespaces, events and nodes:
 | ---------------- | ---------------------------------------------------------- |
 | `enter`          | describe                                                   |
 | `l`              | tail logs of every pod behind it, finished ones skipped    |
-| `f`              | port-forward to the service (default `local = remote + 8000` if remote < 1024) |
+| `f`              | port-forward to the service (default `local = remote + 8000` if remote < 1024); one without a selector is refused |
 
 | Other views             | Action                                                |
 | ----------------------- | ----------------------------------------------------- |

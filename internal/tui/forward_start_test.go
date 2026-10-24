@@ -5,9 +5,49 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/LywwKkA-aD/k4s/internal/forwards"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
+
+// TestReviveReport: the revival of the saved forwards says how it went,
+// in one status: how many came back, and the first that did not, named.
+func TestReviveReport(t *testing.T) {
+	t.Parallel()
+
+	fwd := func(id, name string, local uint16) forwards.Active {
+		return forwards.Active{Forward: forwards.Forward{ID: id, Namespace: "demo", Kind: "pod", Name: name, LocalPort: local, RemotePort: 80}}
+	}
+	one := []forwards.Active{fwd("a", "web", 8080)}
+	two := []forwards.Active{fwd("a", "web", 8080), fwd("b", "api\x1b[2J", 8081)}
+	cases := []struct {
+		name    string
+		offered []forwards.Active
+		fail    string
+		want    views.StatusMsg
+	}{
+		{name: "one", offered: one, want: views.StatusMsg{Level: status.OK, Text: "revived 1 forward · :pf shows it"}},
+		{name: "two", offered: two, want: views.StatusMsg{Level: status.OK, Text: "revived 2 forwards · :pf shows them"}},
+		{
+			name: "one of two fails", offered: two, fail: "b",
+			want: views.StatusMsg{Level: status.Error, Text: "port-forward: revived 1 of 2 forwards · pod/api · demo · 8081 → 80: local port 8081 already in use"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			revive := func(_ context.Context, id string) error {
+				if id == tc.fail {
+					return errors.New("local port 8081 already in use")
+				}
+				return nil
+			}
+			if got := reviveReport(revive, tc.offered); got != tc.want {
+				t.Errorf("report = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
 
 // TestForwardStartCmd: a start runs off the event loop and an error it
 // returns reaches the status row, even one the forward's row never shows

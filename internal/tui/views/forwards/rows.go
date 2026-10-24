@@ -42,6 +42,19 @@ func (m *Model) show(list []forwards.Active) {
 	m.table.SetCursor(cursor)
 }
 
+// WithCursorOn returns m with the cursor on the forward id, when it is
+// listed: the root opens the view on the forward the user just started,
+// which may sort after older ones.
+func (m Model) WithCursorOn(id string) Model {
+	for i, a := range m.shown {
+		if a.Forward.ID == id {
+			m.table.SetCursor(i)
+			return m
+		}
+	}
+	return m
+}
+
 // selected is the forward under the cursor, as shown.
 func (m Model) selected() (forwards.Active, bool) {
 	i := m.table.Cursor()

@@ -1,6 +1,7 @@
 package overlay_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -64,6 +65,16 @@ func requireNarrow(t *testing.T, o overlay.Overlay, width int) {
 			t.Fatalf("line is %d wide at width %d: %q", w, width, ansi.Strip(l))
 		}
 	}
+}
+
+// saved is n labels of saved forwards, as the root names them for the
+// restore question.
+func saved(n int) []string {
+	out := make([]string, 0, n)
+	for i := range n {
+		out = append(out, fmt.Sprintf("pod/web-%d · demo · %d → 80", i, 19000+i))
+	}
+	return out
 }
 
 // clock is a settable time source.

@@ -36,7 +36,7 @@ func TestPopupsNameTheirKeys(t *testing.T) {
 		{name: "tail", o: overlay.NewTail(views.TailPromptRequestMsg{Pods: []string{"p"}}), want: "enter run · esc cancel"},
 		{name: "container", o: overlay.NewContainer(views.ContainerPromptRequestMsg{Pods: []string{"p"}, Containers: []string{"a", "b"}}), want: "↑↓ choose · 1-9 pick · enter pick · esc cancel"},
 		{name: "port", o: overlay.NewForward(views.ForwardRequestMsg{Kind: "pod", Name: "p"}, nil), want: "enter start · esc cancel"},
-		{name: "restore", o: overlay.NewRestore(1, now), want: "enter revive all · n/esc skip"},
+		{name: "restore", o: overlay.NewRestore([]string{"pod/p · demo · 19000 → 80"}, now), want: "enter revive all · n/esc skip"},
 		{name: "login", o: overlay.NewLogin("eks", kubectl.New("version"), nil, nil, now), want: "enter log in · n/esc skip"},
 		{name: "help", o: overlay.NewHelp(overlay.HelpPage{}, key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "help"))), want: "esc/? close"},
 		{name: "help without keys of its own", o: overlay.NewHelp(overlay.HelpPage{}), want: "esc close"},

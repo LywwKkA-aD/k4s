@@ -88,6 +88,13 @@ func TestKeysThatCannotActSaySo(t *testing.T) {
 			keys: on("zzz", tuitest.Keys("enter", "l", "f")...),
 			want: repeatStatus(3, status.Warn, "no service selected"),
 		},
+		{
+			// A forward to it would be saved, then fail to resolve a pod.
+			name: "f on a service without a selector",
+			m:    mounted(t, tuitest.NewFakeClient(t, tuitest.WithObjects(tuitest.Service(tuitest.NamespaceDemo, "kubernetes", 443, nil))), tuitest.NamespaceDemo),
+			keys: on("kubernetes", tuitest.Press("f")),
+			want: repeatStatus(1, status.Warn, "service kubernetes has no selector"),
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

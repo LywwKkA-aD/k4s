@@ -40,27 +40,38 @@ func NewConfirm(spec Confirm, now func() time.Time) Overlay {
 	return confirm{spec: spec, opened: now(), now: now}
 }
 
-// NewRestore asks whether to revive count port-forwards saved by an earlier
-// session; the answer is a RestoreDecisionMsg. clusters, when given, name
-// the clusters they were saved for, one "ctx · host" line each, so the
-// user sees which cluster a stock "default" context means.
-func NewRestore(count int, now func() time.Time, clusters ...string) Overlay {
+// restoreNamed is how many saved forwards the restore question names; the
+// rest are counted, so the popup stays short.
+const restoreNamed = 3
+
+// NewRestore asks whether to revive the port-forwards an earlier session
+// saved, which forwards names ("pod/web · demo · 8080 → 80"): the first
+// restoreNamed, then how many more. The answer is a RestoreDecisionMsg.
+// clusters, when given, name the clusters they were saved for, one
+// "ctx · host" line each, so the user sees which cluster a stock
+// "default" context means.
+func NewRestore(forwards []string, now func() time.Time, clusters ...string) Overlay {
 	noun := "forwards"
-	if count == 1 {
+	if len(forwards) == 1 {
 		noun = "forward"
 	}
-	question := fmt.Sprintf("Found %d saved %s from a previous session.", count, noun)
-	if len(clusters) > 0 {
-		lines := make([]string, 0, len(clusters))
-		for _, c := range clusters {
-			lines = append(lines, sanitize.Line(c))
+	lines := []string{fmt.Sprintf("Found %d saved %s from a previous session:", len(forwards), noun)}
+	for i, f := range forwards {
+		if i == restoreNamed {
+			lines = append(lines, fmt.Sprintf("  +%d more", len(forwards)-restoreNamed))
+			break
 		}
-		question = fmt.Sprintf("Found %d saved %s from a previous session, for:\n  %s",
-			count, noun, strings.Join(lines, "\n  "))
+		lines = append(lines, "  "+sanitize.Line(f))
+	}
+	if len(clusters) > 0 {
+		lines = append(lines, "saved for:")
+		for _, c := range clusters {
+			lines = append(lines, "  "+sanitize.Line(c))
+		}
 	}
 	return NewConfirm(Confirm{
 		Title:    "restore port-forwards",
-		Question: question,
+		Question: strings.Join(lines, "\n"),
 		Hint:     "Enter revive all · n / Esc skip · :pf to manage later",
 		YesHint:  "revive all",
 		NoHint:   "skip",

@@ -122,7 +122,7 @@ func TestOverlaysWithoutACommand(t *testing.T) {
 		nil,
 		overlay.NewCommand(),
 		overlay.NewHelp(overlay.HelpPage{}),
-		overlay.NewRestore(1, now),
+		overlay.NewRestore(saved(1), now),
 	} {
 		if got, ok := overlay.CommandOf(o); ok || !got.IsZero() {
 			t.Errorf("%T: CommandOf = %q, %v; want none", o, got.String(), ok)
@@ -146,7 +146,7 @@ func TestTakesText(t *testing.T) {
 		{name: "tail", o: overlay.NewTail(views.TailPromptRequestMsg{Pods: []string{"p"}}), want: true},
 		{name: "forward", o: overlay.NewForward(views.ForwardRequestMsg{Kind: "pod", Name: "p"}, nil), want: true},
 		{name: "container", o: overlay.NewContainer(pickerRequest())},
-		{name: "restore", o: overlay.NewRestore(1, now)},
+		{name: "restore", o: overlay.NewRestore(saved(1), now)},
 		{name: "help", o: overlay.NewHelp(overlay.HelpPage{})},
 	}
 	for _, tc := range cases {

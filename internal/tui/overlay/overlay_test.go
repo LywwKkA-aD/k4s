@@ -25,7 +25,7 @@ func TestPlacement(t *testing.T) {
 		{name: "tail", o: overlay.NewTail(views.TailPromptRequestMsg{Pods: []string{"p"}}), want: overlay.Popup},
 		{name: "container", o: overlay.NewContainer(views.ContainerPromptRequestMsg{Containers: []string{"c"}}), want: overlay.Popup},
 		{name: "forward", o: overlay.NewForward(views.ForwardRequestMsg{Kind: "pod", Name: "p"}, nil), want: overlay.Popup},
-		{name: "restore", o: overlay.NewRestore(1, now), want: overlay.Popup},
+		{name: "restore", o: overlay.NewRestore(saved(1), now), want: overlay.Popup},
 		{name: "help", o: overlay.NewHelp(overlay.HelpPage{}), want: overlay.Popup},
 	}
 	for _, tc := range cases {

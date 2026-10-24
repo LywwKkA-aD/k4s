@@ -65,12 +65,12 @@ func TestRestorePromptCountsSavedForwards(t *testing.T) {
 		withFake bool
 		want     string
 	}{
-		{name: "one", saved: []string{""}, want: "Found 1 saved forward from a previous session."},
-		{name: "several", saved: []string{"", ""}, want: "Found 2 saved forwards from a previous session."},
+		{name: "one", saved: []string{""}, want: "Found 1 saved forward from a previous session:"},
+		{name: "several", saved: []string{"", ""}, want: "pod/web-1 · demo · 19001 → 80"},
 		{
 			name: "only the current context and context-less ones count", withFake: true,
 			saved: []string{tuitest.FakeContext, "", "elsewhere"},
-			want:  "Found 2 saved forwards from a previous session, for:",
+			want:  "Found 2 saved forwards from a previous session:",
 		},
 	}
 	for _, tc := range cases {
@@ -147,7 +147,11 @@ func TestRestorePromptIgnoresTypeAhead(t *testing.T) {
 func TestRevivedForwardsShowInTheForwardsView(t *testing.T) {
 	isolatedState(t)
 	saveForwards(t, "", "")
-	m, _ := tuitest.Drive(t, startedPastTheGrace(t, newClock()), tuitest.Enter())
+	m, out := tuitest.Drive(t, startedPastTheGrace(t, newClock()), tuitest.Enter())
+	// Without a client the revivals fail; the status says what the key did.
+	if msg, ok := tuitest.Find[views.StatusMsg](out); !ok || !strings.HasPrefix(msg.Text, "port-forward: revived 0 of 2 forwards · ") {
+		t.Errorf("status after Enter = %+v, want how the revival went:\n%s", msg, tuitest.Describe(out))
+	}
 	m, _ = tuitest.Drive(t, m, colon("pf")...)
 	requireView(t, m, "forwards")
 	requireScreen(t, m, "19000 → 80", "19001 → 80")
@@ -168,6 +172,27 @@ func TestForwardPromptRegistersAndOpensForwards(t *testing.T) {
 	// The intent is saved: the next session offers to revive it.
 	next := started(t, tuitest.NewFakeClient(t))
 	requireScreen(t, next, "Found 1 saved forward")
+}
+
+// TestANewForwardTakesTheCursor: :pf opens on the forward just started,
+// not on an older one that sorts first.
+func TestANewForwardTakesTheCursor(t *testing.T) {
+	isolatedState(t)
+	saveForwards(t, tuitest.FakeContext) // pod/web-1 sorts before service/web
+	clk := newClock()
+	m := startedAt(t, tuitest.NewFakeClient(t), clk)
+	clk.Advance(overlay.Grace)
+	m, _ = tuitest.Drive(t, m, tuitest.Press("n"))
+
+	port := freePort(t)
+	req := views.ForwardRequestMsg{Kind: "service", Namespace: tuitest.NamespaceDemo, Name: tuitest.ServiceWeb, RemotePort: 80}
+	m, _ = tuitest.Drive(t, m, req, clearInput(), tuitest.Type(fmt.Sprintf("%d:80", port)), tuitest.Enter())
+	requireView(t, m, "forwards")
+	requireScreen(t, m, "19000 → 80")
+	want := fmt.Sprintf("kubectl port-forward -n demo service/web %d:80", port)
+	if _, row, _ := strings.Cut(footer(m), "\n"); strings.TrimSpace(row) != want {
+		t.Errorf("command row = %q, want the new forward's %q", row, want)
+	}
 }
 
 func TestForwardPromptRefusesABusyPort(t *testing.T) {
