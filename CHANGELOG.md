@@ -57,7 +57,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   - What k4s works out itself is marked `≈`: CPU and memory history, the
     count of pods not ok, and "seen by k4s", the changes between two polls.
     It lives in memory for the session and is still there when you come
-    back from another view. A change between polls raises one toast.
+    back from another view. A change between polls raises one toast. A
+    crash-looping pod stays flagged while it runs between back-offs, until
+    its last restart is 10 minutes old, so its cycle raises no toasts.
   - Wide, medium and compact layouts fit every terminal size; panel
     numbers never change with the size.
   - A denied source reads `—` with the `kubectl auth can-i` that asks the

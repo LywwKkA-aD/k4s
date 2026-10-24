@@ -351,7 +351,11 @@ snap  = fetch(ctx, plan, snap)            // requests, then a new Snapshot
   not-ready, stale and unanswered sources are panel states, never errors
   or zeros. Each section carries an FNV-64 hash.
 - **Severity.** `●` ok, `◇` info, `·` minor, `△` waiting, `▲` failing,
-  one glyph per value. Crash loops, image pulls and config errors fail;
+  one glyph per value. Crash loops, image pulls and config errors fail; a
+  pod k4s saw crash stays failing while it runs again, until its last
+  restart is 10 minutes old (kubelet's own back-off reset), so a crash
+  loop's Running moments between back-offs neither clear it nor reach the
+  change ring;
   pods merely starting stay out of the verdict for 2 minutes; a hot meter
   and its chip are both `△`; a warning event is `△` at most and counts only
   when recent, on an object that exists and no other panel flags.

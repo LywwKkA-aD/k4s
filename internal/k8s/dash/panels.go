@@ -73,12 +73,15 @@ type NodeCount struct {
 // PodRow is one pod row. Namespace is empty, and Resolved false, until a
 // typed lookup placed it: a Table without objects carries no namespace.
 type PodRow struct {
-	Key         ObjectKey
-	Resolved    bool
-	Ready       int
-	ReadyOf     int
-	ReadyKnown  bool
-	Status      string
+	Key        ObjectKey
+	Resolved   bool
+	Ready      int
+	ReadyOf    int
+	ReadyKnown bool
+	Status     string
+	// Reason is the STATUS word the row counts under: Status, or for a pod
+	// still settling after a crash (see restartSettle) the crash k4s saw.
+	Reason      string
 	Class       Class
 	Sev         Severity
 	Restarts    int

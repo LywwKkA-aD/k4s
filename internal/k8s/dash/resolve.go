@@ -102,8 +102,8 @@ func podWants(st store, now time.Time) []want {
 	spaces := map[string]string{}
 	ranks := map[string]int{}
 	restarted := 0
-	for _, r := range rankedPods(st.pods) {
-		c := classOf(r.status, r.ready, r.readyOf, r.readyOK)
+	for _, r := range rankedPods(st, now) {
+		c, _ := st.podClass(r, now)
 		// A namespaced list already names the namespace; only a crash still
 		// needs its container.
 		if !validName(r.name) || (r.namespace != "" && c != ClassCrash) {
@@ -156,13 +156,16 @@ func podRank(c Class, r podRow, now time.Time, restarted *int) (int, bool) {
 	return 0, false
 }
 
-// rankedPods orders rows the way the panel does, so the cap keeps the rows
-// that will be drawn.
-func rankedPods(rows []podRow) []podRow {
-	out := slices.Clone(rows)
+// rankedPods orders the pods the way the panel does, so the cap keeps the
+// rows that will be drawn.
+func rankedPods(st store, now time.Time) []podRow {
+	out := slices.Clone(st.pods)
+	sev := func(r podRow) Severity {
+		c, _ := st.podClass(r, now)
+		return severityOf(c)
+	}
 	sort.SliceStable(out, func(i, j int) bool {
-		si := severityOf(classOf(out[i].status, out[i].ready, out[i].readyOf, out[i].readyOK))
-		sj := severityOf(classOf(out[j].status, out[j].ready, out[j].readyOf, out[j].readyOK))
+		si, sj := sev(out[i]), sev(out[j])
 		if si != sj {
 			return si > sj
 		}

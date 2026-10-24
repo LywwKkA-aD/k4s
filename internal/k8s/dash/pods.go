@@ -98,11 +98,11 @@ func derivePods(st store, led Ledger, scope Scope, now time.Time) PodsPanel {
 	failing := map[string]int{}
 	perNode := map[string]int{}
 	used := map[string][]bool{}
-	for _, r := range rankedPods(st.pods) {
-		c := classOf(r.status, r.ready, r.readyOf, r.readyOK)
+	for _, r := range rankedPods(st, now) {
+		c, reason := st.podClass(r, now)
 		countPhase(&p.Phases, c)
 		if severityOf(c) == SevFailing {
-			failing[r.status]++
+			failing[reason]++
 		}
 		if c != ClassOK && c != ClassDone {
 			p.NotOK++
@@ -111,6 +111,7 @@ func derivePods(st store, led Ledger, scope Scope, now time.Time) PodsPanel {
 			perNode[r.node]++
 		}
 		row, keep := podRowOf(st, r, c, scope, now, used)
+		row.Reason = reason
 		switch {
 		case !keep:
 		case row.Sev > SevOK && len(p.Problems) >= maxProblemRows:

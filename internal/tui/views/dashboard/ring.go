@@ -108,13 +108,23 @@ func withRing(ring, changes []change) []change {
 func answered(a dash.Avail) bool { return a.State == dash.StateOK }
 
 // stated is one row's state for the diff, with the row's command and
-// whether its namespace is known.
+// whether its namespace is known. group is what the diff compares, the
+// state itself unless several states are one (see podGroup).
 type stated struct {
 	key      dash.ObjectKey
 	state    string
+	group    string
 	sev      dash.Severity
 	cmd      dash.Cmd
 	resolved bool
+}
+
+// groupOf is what the diff compares of s.
+func (s stated) groupOf() string {
+	if s.group != "" {
+		return s.group
+	}
+	return s.state
 }
 
 // rowChanges diffs two keyed lists of states: a row that appears goes
@@ -137,7 +147,7 @@ func rowChanges(at time.Time, prev, next []stated, okWord, goneWord func(dash.Ob
 		switch {
 		case !ok:
 			out = append(out, seen(s, s.sev, okWord(s.key), s.state))
-		case p.state != s.state:
+		case p.groupOf() != s.groupOf():
 			out = append(out, seen(s, s.sev, p.state, s.state))
 		}
 	}
@@ -156,11 +166,29 @@ func podChanges(prev, next dash.Snapshot) []change {
 	states := func(rows []dash.PodRow) []stated {
 		out := make([]stated, 0, len(rows))
 		for _, r := range rows {
-			out = append(out, stated{key: r.Key, state: clean(r.Status), sev: r.Sev, cmd: r.Cmd, resolved: r.Resolved})
+			state := r.Reason
+			if state == "" {
+				state = r.Status
+			}
+			out = append(out, stated{key: r.Key, state: clean(state), group: podGroup(r), sev: r.Sev, cmd: r.Cmd, resolved: r.Resolved})
 		}
 		return out
 	}
 	return rowChanges(next.At, states(prev.Pods.Problems), states(next.Pods.Problems), word("ok"), word("cleared"))
+}
+
+// podGroup makes one state of the words a back-off cycle walks through: a
+// crash loop shows Running, Error and CrashLoopBackOff in turn, an image
+// that will not pull ErrImagePull and ImagePullBackOff. None of that is a
+// change while the pod stays flagged.
+func podGroup(r dash.PodRow) string {
+	switch r.Class {
+	case dash.ClassCrash:
+		return "crash"
+	case dash.ClassPull:
+		return "pull"
+	}
+	return ""
 }
 
 func workloadChanges(prev, next dash.Snapshot) []change {

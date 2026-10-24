@@ -11,6 +11,7 @@ import (
 type store struct {
 	pods         []podRow
 	podsMissing  []string
+	crashing     map[podID]string // pods seen crashing that may still loop (crashMemory); never written in place
 	deploys      []workloadRow
 	sts          []workloadRow
 	ds           []workloadRow
@@ -43,7 +44,7 @@ type store struct {
 // clearers drop an endpoint's payload after a denial or a 404, so a panel
 // never shows old numbers as if they were current.
 var clearers = map[Endpoint]func(*store){
-	Pods:             func(s *store) { s.pods, s.podsMissing = nil, nil },
+	Pods:             func(s *store) { s.pods, s.podsMissing, s.crashing = nil, nil, nil },
 	Deployments:      func(s *store) { s.deploys = nil },
 	StatefulSets:     func(s *store) { s.sts = nil },
 	DaemonSets:       func(s *store) { s.ds = nil },

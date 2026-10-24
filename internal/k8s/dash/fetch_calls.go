@@ -77,7 +77,7 @@ func (f Fetcher) tableCall(ctx context.Context, r Request, now time.Time) outcom
 	switch r.Endpoint {
 	case Pods:
 		rows, missing := podRowsFrom(t, ns, now), missingColumns(t, podColumns)
-		o.apply = func(s *store) { s.pods, s.podsMissing = rows, missing }
+		o.apply = func(s *store) { s.pods, s.podsMissing, s.crashing = rows, missing, crashMemory(s.crashing, rows, now) }
 	case Deployments:
 		rows := deployRowsFrom(t, ns)
 		o.apply = func(s *store) { s.deploys = rows }

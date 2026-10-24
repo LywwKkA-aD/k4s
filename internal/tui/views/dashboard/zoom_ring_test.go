@@ -1,6 +1,7 @@
 package dashboard_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -112,6 +113,43 @@ func TestChangeRing(t *testing.T) {
 	if got := command(m); !strings.HasPrefix(got, "kubectl describe ") {
 		t.Fatalf("command on a ring row = %q", got)
 	}
+}
+
+// looping is the busy fixture with its two payments-worker pods crash
+// looping, the second showing status with the crash it counts under.
+func looping(status, reason string) func() dash.Snapshot {
+	return func() dash.Snapshot {
+		s := busyK3s()
+		problems := slices.Clone(s.Pods.Problems)
+		for i := range problems[:2] {
+			problems[i].Class, problems[i].Reason = dash.ClassCrash, problems[i].Status
+		}
+		problems[1].Status, problems[1].Reason = status, reason
+		s.Pods.Problems = problems
+		return s
+	}
+}
+
+// TestACrashLoopCycleIsNoNews: a crash loop goes Running, Error and
+// CrashLoopBackOff on every back-off; while the pod stays flagged as a
+// crash none of that is a change, so it raises no toast and leaves the
+// ring alone. Leaving the problems is news.
+func TestACrashLoopCycleIsNoNews(t *testing.T) {
+	t.Parallel()
+
+	f := newFeed(looping("CrashLoopBackOff", "CrashLoopBackOff"))
+	m := mount(t, f, wideW, wideH)
+	for _, step := range []func() dash.Snapshot{looping("Running", "CrashLoopBackOff"), looping("Error", "Error"), looping("CrashLoopBackOff", "CrashLoopBackOff")} {
+		f.set(step)
+		m = advance(t, m, f, 5*time.Second)
+		screen := tuitest.Screen(m)
+		if strings.Contains(bannerLine(t, screen, 1), "→") || strings.Contains(screen, "SEEN BY K4S") {
+			t.Fatalf("a crash loop cycle read as a change:\n%s", screen)
+		}
+	}
+	f.set(calm)
+	m = advance(t, m, f, 5*time.Second)
+	requireAll(t, tuitest.Screen(m), []string{"pod shop/payments-worker-6c9f7d8b5-r8vqn  CrashLoopBackOff → cleared"}, nil)
 }
 
 // TestToastInTheBanner: in the wide layout a change shows in the banner's
