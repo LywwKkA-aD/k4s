@@ -19,10 +19,10 @@ type container struct {
 	cursor int
 }
 
-// NewContainer opens the picker for req.Containers. Arrows or j/k move,
-// Enter or a digit 1-9 sends ContainerChosenMsg, Esc cancels.
+// NewContainer opens the picker for req.Containers on req.Default. Arrows
+// or j/k move, Enter or a digit 1-9 sends ContainerChosenMsg, Esc cancels.
 func NewContainer(req views.ContainerPromptRequestMsg) Overlay {
-	return container{req: req}
+	return container{req: req, cursor: max(slices.Index(req.Containers, req.Default), 0)}
 }
 
 // Update moves the selection or answers.

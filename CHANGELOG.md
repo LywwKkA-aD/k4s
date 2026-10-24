@@ -132,7 +132,10 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   - The container picker lists init containers and native sidecars as
     `init:<name>`, for a pod, a deployment and a service alike. A pod
     that joins a deployment's or service's stream without the picked
-    container says which one it streams instead.
+    container says which one it streams instead. For a pod it starts on
+    the container whose logs say what is wrong, as the dashboard's `l`
+    picks it (the failing init container of a pod stuck in Init), and
+    for `e` on the first container that runs.
   - The logs title names what it streams: `pod · web-1 / nginx · logs`,
     `deployment · web · logs · 3 pods`.
   - At most 50 pods stream at once, and the footer asks kubectl for no

@@ -69,7 +69,7 @@ func TestExecRefusesWhatCannotRunAShell(t *testing.T) {
 			name: "one container of two running", pod: half,
 			want: views.ContainerPromptRequestMsg{
 				Namespace: demo, Pods: []string{"pair-2"}, Containers: []string{"app", "proxy"}, NextKind: "exec",
-				Target: podRef(demo, "pair-2"), Shell: views.ExecShell,
+				Target: podRef(demo, "pair-2"), Shell: views.ExecShell, Default: "proxy",
 			},
 		},
 	}

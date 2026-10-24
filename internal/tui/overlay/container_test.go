@@ -138,6 +138,39 @@ func TestContainerPickerLabelsInitContainers(t *testing.T) {
 	}
 }
 
+// TestContainerPickerStartsOnTheDefault: the picker opens on the
+// container the view named, such as the init container that keeps a pod
+// from starting, and previews its command; an unknown or empty default is
+// the first container.
+func TestContainerPickerStartsOnTheDefault(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name, def, marked, picked string
+	}{
+		{name: "the failing init container", def: "migrate", marked: "▶ 3. init:migrate", picked: "migrate"},
+		{name: "none named", def: "", marked: "▶ 1. app", picked: "app"},
+		{name: "one the pod lacks", def: "gone", marked: "▶ 1. app", picked: "app"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			req := initPickerRequest()
+			req.Default = tc.def
+			o := overlay.NewContainer(req)
+			requireShows(t, o, tc.marked)
+			cmd, _ := overlay.CommandOf(o)
+			if want := "-c " + tc.picked; !strings.HasSuffix(cmd.String(), want) {
+				t.Errorf("Command = %q, want it to end in %q", cmd.String(), want)
+			}
+			_, out := feed(t, o, keys("enter")...)
+			if want := (overlay.ContainerChosenMsg{Request: req, Container: tc.picked}); len(out) != 1 || !tuitest.Contains(out, want) {
+				t.Errorf("Enter answered %s, want %+v", tuitest.Describe(out), want)
+			}
+		})
+	}
+}
+
 func TestContainerPickerInitLabelIsDisplayOnly(t *testing.T) {
 	t.Parallel()
 

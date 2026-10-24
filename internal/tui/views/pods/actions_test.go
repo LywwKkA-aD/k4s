@@ -103,7 +103,7 @@ func TestDetachedWhenTheCursorMoved(t *testing.T) {
 			want: views.ContainerPromptRequestMsg{
 				Namespace: demo, Pods: []string{tuitest.PodMulti},
 				Containers: []string{tuitest.ContainerApp, tuitest.ContainerSidecar}, NextKind: "logs",
-				Target: podRef(demo, tuitest.PodMulti), Detached: true,
+				Target: podRef(demo, tuitest.PodMulti), Detached: true, Default: tuitest.ContainerApp,
 			},
 		},
 		{
@@ -111,7 +111,7 @@ func TestDetachedWhenTheCursorMoved(t *testing.T) {
 			want: views.ContainerPromptRequestMsg{
 				Namespace: demo, Pods: []string{tuitest.PodMulti},
 				Containers: []string{tuitest.ContainerApp, tuitest.ContainerSidecar}, NextKind: "exec",
-				Target: podRef(demo, tuitest.PodMulti), Detached: true, Shell: views.ExecShell,
+				Target: podRef(demo, tuitest.PodMulti), Detached: true, Shell: views.ExecShell, Default: tuitest.ContainerApp,
 			},
 		},
 	}
@@ -159,21 +159,21 @@ func TestLookupOffersContainersByAction(t *testing.T) {
 			name: "logs of a pod with init containers", pod: initPod("init-0", true), key: "l",
 			want: views.ContainerPromptRequestMsg{
 				Namespace: demo, Pods: []string{"init-0"}, NextKind: "logs", Target: podRef(demo, "init-0"),
-				Containers: []string{"app", "log-shipper", "migrate"}, Init: []string{"log-shipper", "migrate"},
+				Containers: []string{"app", "log-shipper", "migrate"}, Init: []string{"log-shipper", "migrate"}, Default: "app",
 			},
 		},
 		{
 			name: "exec offers the app container and the sidecar", pod: initPod("init-0", true), key: "e",
 			want: views.ContainerPromptRequestMsg{
 				Namespace: demo, Pods: []string{"init-0"}, NextKind: "exec", Target: podRef(demo, "init-0"),
-				Containers: []string{"app", "log-shipper"}, Init: []string{"log-shipper"}, Shell: views.ExecShell,
+				Containers: []string{"app", "log-shipper"}, Init: []string{"log-shipper"}, Shell: views.ExecShell, Default: "app",
 			},
 		},
 		{
 			name: "logs of one app container behind an init container ask which", pod: initPod("migrating-0", false), key: "l",
 			want: views.ContainerPromptRequestMsg{
 				Namespace: demo, Pods: []string{"migrating-0"}, NextKind: "logs", Target: podRef(demo, "migrating-0"),
-				Containers: []string{"app", "migrate"}, Init: []string{"migrate"},
+				Containers: []string{"app", "migrate"}, Init: []string{"migrate"}, Default: "app",
 			},
 		},
 		{
@@ -261,7 +261,7 @@ func TestExecNamesTheShell(t *testing.T) {
 			name: "a windows pod with two containers", pod: windowsPod("iis-2", false, "web", "agent"),
 			want: views.ContainerPromptRequestMsg{
 				Namespace: demo, Pods: []string{"iis-2"}, Containers: []string{"web", "agent"}, NextKind: "exec",
-				Target: podRef(demo, "iis-2"), Shell: views.WindowsShell,
+				Target: podRef(demo, "iis-2"), Shell: views.WindowsShell, Default: "web",
 			},
 		},
 		{

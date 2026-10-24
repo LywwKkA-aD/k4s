@@ -236,7 +236,7 @@ func (m Model) dispatch(a action, t podTarget, res async.Result[Lookup]) tea.Cmd
 	case len(containers) > 1:
 		return send(views.ContainerPromptRequestMsg{
 			Namespace: t.namespace, Pods: pods, Containers: containers, Init: init, NextKind: a.key(),
-			Target: t.ref(), Detached: detached, Shell: t.shell(a),
+			Target: t.ref(), Detached: detached, Shell: t.shell(a), Default: found.Preferred,
 		})
 	case a == actLogs:
 		return send(views.TailPromptRequestMsg{

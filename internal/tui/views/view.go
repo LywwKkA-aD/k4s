@@ -240,6 +240,10 @@ type LogsRequestMsg struct {
 // Shell is the shell an exec runs, ExecShell or WindowsShell, as the view
 // that looked the pod up found it: the picker previews it and carries it
 // on to the ExecRequestMsg.
+//
+// Default is the container the picker starts on, such as the init
+// container that keeps a pod from starting; "" or a name Containers
+// lacks is the first.
 type ContainerPromptRequestMsg struct {
 	Namespace  string
 	Pods       []string
@@ -250,6 +254,7 @@ type ContainerPromptRequestMsg struct {
 	Logs       k8s.LogTarget
 	Detached   bool
 	Shell      string
+	Default    string
 }
 
 // ExecRequestMsg drops the user into a kubectl-exec shell against the named

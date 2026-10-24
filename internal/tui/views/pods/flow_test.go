@@ -56,7 +56,7 @@ func TestRowActionsEmitRequests(t *testing.T) {
 			keys:      keys(tuitest.FilterBy(tuitest.PodMulti), tuitest.Press("l")),
 			want: views.ContainerPromptRequestMsg{
 				Namespace: demo, Pods: []string{tuitest.PodMulti}, Containers: multi, NextKind: "logs",
-				Target: podRef(demo, tuitest.PodMulti),
+				Target: podRef(demo, tuitest.PodMulti), Default: tuitest.ContainerApp,
 			},
 		},
 		{
@@ -80,7 +80,7 @@ func TestRowActionsEmitRequests(t *testing.T) {
 			keys:      keys(tuitest.FilterBy(tuitest.PodMulti), tuitest.Press("e")),
 			want: views.ContainerPromptRequestMsg{
 				Namespace: demo, Pods: []string{tuitest.PodMulti}, Containers: multi, NextKind: "exec",
-				Target: podRef(demo, tuitest.PodMulti), Shell: views.ExecShell,
+				Target: podRef(demo, tuitest.PodMulti), Shell: views.ExecShell, Default: tuitest.ContainerApp,
 			},
 		},
 		{
