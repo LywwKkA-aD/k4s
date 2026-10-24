@@ -288,6 +288,10 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 
 ### Fixed
 
+- A namespace that cannot be one (`:pods Bad_NS`, `-n`, a context's) is
+  refused in a few words that fit the status row, such as
+  `invalid namespace "Bad_NS": use lowercase letters, digits and '-'`,
+  instead of the validator's text cut off mid-sentence.
 - `f` on a service without a selector (`kubernetes`) is refused as `l`
   refuses it (`service kubernetes has no selector`), instead of saving a
   forward that can never start. After `f`, `:pf` opens on the new forward

@@ -12,13 +12,33 @@ import (
 var ErrInvalidNamespace = errors.New("invalid namespace")
 
 // ValidateNamespace checks that name can be a namespace: a DNS-1123 label
-// of lower-case letters, digits and '-', at most 63 characters. It does not
-// ask the cluster, since RBAC may forbid reading namespaces.
+// of lower-case letters, digits and '-', starting and ending with a letter
+// or digit, at most 63 characters. It does not ask the cluster, since RBAC
+// may forbid reading namespaces.
 func ValidateNamespace(name string) error {
-	if errs := validation.IsDNS1123Label(name); len(errs) > 0 {
-		return fmt.Errorf("%w %q: %s", ErrInvalidNamespace, name, strings.Join(errs, "; "))
+	if len(validation.IsDNS1123Label(name)) == 0 {
+		return nil
 	}
-	return nil
+	return fmt.Errorf("%w %q: %s", ErrInvalidNamespace, name, namespaceProblem(name))
+}
+
+// namespaceProblem says in a few words what makes name no namespace. The
+// validator's own text quotes its regular expression, which a one-line
+// status row cuts off before it says anything.
+func namespaceProblem(name string) string {
+	switch {
+	case name == "":
+		return "empty"
+	case len(name) > validation.DNS1123LabelMaxLength:
+		return fmt.Sprintf("at most %d characters", validation.DNS1123LabelMaxLength)
+	case strings.IndexFunc(name, notLabelRune) >= 0:
+		return "use lowercase letters, digits and '-'"
+	}
+	return "start and end with a letter or digit"
+}
+
+func notLabelRune(r rune) bool {
+	return (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-'
 }
 
 // Context is a presentation-friendly view of a kubeconfig context — just

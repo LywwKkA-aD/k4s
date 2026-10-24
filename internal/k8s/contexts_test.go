@@ -57,9 +57,13 @@ func TestListContextsUnreadableKubeconfig(t *testing.T) {
 func TestValidateNamespace(t *testing.T) {
 	t.Parallel()
 
+	// The status row is one line: the error says what to do in a few
+	// words, not the validator's regular expression.
+	const chars = ": use lowercase letters, digits and '-'"
 	cases := []struct {
 		name string
 		ok   bool
+		want string
 	}{
 		{name: "default", ok: true},
 		{name: "k4s-demo", ok: true},
@@ -67,13 +71,13 @@ func TestValidateNamespace(t *testing.T) {
 		// A namespace may literally be called "all"; k4s uses -A for all namespaces.
 		{name: "all", ok: true},
 		{name: strings.Repeat("a", 63), ok: true},
-		{name: "", ok: false},
-		{name: "Team", ok: false},
-		{name: "team_a", ok: false},
-		{name: "-team", ok: false},
-		{name: "team-", ok: false},
-		{name: "a.b", ok: false},
-		{name: strings.Repeat("a", 64), ok: false},
+		{name: "", want: `invalid namespace "": empty`},
+		{name: "Team", want: `invalid namespace "Team"` + chars},
+		{name: "Bad_NS", want: `invalid namespace "Bad_NS"` + chars},
+		{name: "a.b", want: `invalid namespace "a.b"` + chars},
+		{name: "-team", want: `invalid namespace "-team": start and end with a letter or digit`},
+		{name: "team-", want: `invalid namespace "team-": start and end with a letter or digit`},
+		{name: strings.Repeat("a", 64), want: `invalid namespace "` + strings.Repeat("a", 64) + `": at most 63 characters`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -82,8 +86,11 @@ func TestValidateNamespace(t *testing.T) {
 			if tc.ok != (err == nil) {
 				t.Fatalf("ValidateNamespace(%q) = %v, want ok=%v", tc.name, err, tc.ok)
 			}
-			if err != nil && !errors.Is(err, ErrInvalidNamespace) {
-				t.Fatalf("ValidateNamespace(%q) = %v, want ErrInvalidNamespace", tc.name, err)
+			if err == nil {
+				return
+			}
+			if !errors.Is(err, ErrInvalidNamespace) || err.Error() != tc.want {
+				t.Fatalf("ValidateNamespace(%q) = %q, want %q (ErrInvalidNamespace)", tc.name, err, tc.want)
 			}
 		})
 	}

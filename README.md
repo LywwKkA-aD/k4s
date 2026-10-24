@@ -210,8 +210,9 @@ From another view the list opens in that namespace, one Esc away; on the
 list itself it switches in place, keeping the filter, watch and mode.
 `:ns <name>` does the same for the current list (from any other view it
 opens pods there) and `:ns -A` shows every namespace. The name is checked
-as a namespace name and never looked up, since RBAC may forbid reading
-namespaces. `:nodes` and the other commands take no namespace.
+as a namespace name (lowercase letters, digits and `-`, starting and
+ending with a letter or digit, at most 63 characters) and never looked up,
+since RBAC may forbid reading namespaces. `:nodes` and the other commands take no namespace.
 
 ## Keys
 
