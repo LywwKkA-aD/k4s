@@ -170,13 +170,23 @@ func (m Model) footerCommandRow(width int) string {
 	return styles.KubectlHint.Render(ansi.Truncate(shown, width, "…"))
 }
 
-// footerBindings are the key hints: the view's own, then ? help, then the
+// footerBindings are the key hints. While a popup has the keyboard they
+// are its keys (overlay.Hinter), y copy among them over a popup that
+// previews a command and takes no text; the view's do nothing until it
+// closes. Otherwise they are the view's own, then ? help, then the
 // root's. The row is cut to the width, so the root's keys, which ? lists
 // on every view, are the first a narrow terminal loses, and the view's,
 // the watch state among them, the last. ctrl+c is in ? only; esc is
 // hinted where it does something (escActs), and o on a view with an
 // object to open (views.Selection; elsewhere o just says there is none).
 func (m Model) footerBindings() []string {
+	if hints, ok := overlay.HintsOf(m.overlay); ok {
+		bindings := hintLabels(hints)
+		if _, previews := overlay.CommandOf(m.overlay); previews && !overlay.TakesText(m.overlay) {
+			bindings = append(bindings, m.keys.Copy.Help().Key+" copy")
+		}
+		return bindings
+	}
 	bindings := hintLabels(m.current.Help())
 	bindings = append(bindings, m.keys.Help.Help().Key+" help", m.quitHint())
 	if m.escActs() {

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
@@ -14,11 +15,15 @@ import (
 
 // Confirm is a yes/no question. Yes is sent on Enter, No on n, q or Esc; a
 // nil message just closes. y is not an answer: over a confirm it copies
-// the command, as everywhere outside a text prompt.
+// the command, as everywhere outside a text prompt. YesHint and NoHint
+// say what Enter and n do in the footer's hints, "yes" and "no" when
+// empty.
 type Confirm struct {
 	Title    string
 	Question string
 	Hint     string
+	YesHint  string
+	NoHint   string
 	Yes      tea.Msg
 	No       tea.Msg
 }
@@ -57,6 +62,8 @@ func NewRestore(count int, now func() time.Time, clusters ...string) Overlay {
 		Title:    "restore port-forwards",
 		Question: question,
 		Hint:     "Enter revive all · n / Esc skip · :pf to manage later",
+		YesHint:  "revive all",
+		NoHint:   "skip",
 		Yes:      RestoreDecisionMsg{Revive: true},
 		No:       RestoreDecisionMsg{Revive: false},
 	}, now)
@@ -86,6 +93,19 @@ func (confirm) answer(msg tea.Msg) (Overlay, tea.Cmd) {
 		return nil, nil
 	}
 	return nil, send(msg)
+}
+
+// Hints implements Hinter.
+func (c confirm) Hints() []key.Binding {
+	return []key.Binding{hint("enter", orWord(c.spec.YesHint, "yes")), hint("n/esc", orWord(c.spec.NoHint, "no"))}
+}
+
+// orWord is s, or word when s is empty.
+func orWord(s, word string) string {
+	if s == "" {
+		return word
+	}
+	return s
 }
 
 // View is the title, the question and the keys.

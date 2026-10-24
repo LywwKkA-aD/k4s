@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
@@ -87,6 +88,11 @@ func capHint(pods int) string {
 		return "max " + limit + " lines"
 	}
 	return "max " + limit + " per pod, " + strconv.Itoa(views.MaxLogLines) + " in all"
+}
+
+// Hints implements Hinter.
+func (tail) Hints() []key.Binding {
+	return []key.Binding{hint("enter", "run"), hint("esc", "cancel")}
 }
 
 // TakesText reports the count input: y is text there.

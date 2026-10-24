@@ -257,6 +257,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   400 ms.
 - Port-forwards connect as kubectl does (SPDY over WebSocket, else SPDY).
   A start gives up after 10 s; the dial itself is bounded at 15 s.
+- While a popup is open (tail and port prompts, container picker,
+  restore and login questions, help) the footer's hint row lists its keys
+  instead of the view's.
 - Help closes on `?`, Esc or `q`; any other key closes it and does what it
   does without help open. It always fits the screen, dropping detail on a
   small terminal.

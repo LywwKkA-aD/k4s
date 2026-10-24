@@ -7,6 +7,7 @@ package overlay
 import (
 	"time"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
@@ -85,6 +86,27 @@ func CommandOf(o Overlay) (cmd kubectl.Cmd, ok bool) {
 		return kubectl.Cmd{}, false
 	}
 	return c.Command(), true
+}
+
+// Hinter is implemented by popups with keys of their own. While one is
+// open the footer's hint row lists them instead of the view's, which the
+// popup has taken the keyboard from.
+type Hinter interface {
+	Hints() []key.Binding
+}
+
+// HintsOf returns o's keys; ok is false when o names none.
+func HintsOf(o Overlay) (hints []key.Binding, ok bool) {
+	h, ok := o.(Hinter)
+	if !ok {
+		return nil, false
+	}
+	return h.Hints(), true
+}
+
+// hint is a key for a popup's hints, keys as the footer spells them.
+func hint(keys, desc string) key.Binding {
+	return key.NewBinding(key.WithKeys(keys), key.WithHelp(keys, desc))
 }
 
 // Typer is implemented by overlays with a text input. While one is open

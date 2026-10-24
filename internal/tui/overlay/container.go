@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
@@ -80,6 +81,11 @@ func (c container) View(width int) string {
 	}
 	lines = append(lines, "", styles.Hint.Render("↑↓/jk navigate · 1-9 quick · Enter pick · Esc cancel"))
 	return rows(width, lines...)
+}
+
+// Hints implements Hinter.
+func (container) Hints() []key.Binding {
+	return []key.Binding{hint("↑↓", "choose"), hint("1-9", "pick"), hint("enter", "pick"), hint("esc", "cancel")}
 }
 
 // label is how the picker names a container, made inert: init:<name> for

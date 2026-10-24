@@ -218,7 +218,9 @@ namespaces. `:nodes` and the other commands take no namespace.
 The footer's first row lists the keys of the screen you are on, then
 `? help` and the global keys below, which a narrow terminal cuts first;
 `esc back` shows where Esc does something. `?` lists them all. While a filter, a search or a prompt has the keyboard,
-every key goes to it: `q`, `y` and `o` are just letters there.
+every key goes to it: `q`, `y` and `o` are just letters there. While a
+popup is open (a prompt, the container picker, a question, help) the
+footer lists its keys instead.
 
 | Global   | Action                                                              |
 | -------- | ------------------------------------------------------------------- |

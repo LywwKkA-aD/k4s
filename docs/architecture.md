@@ -154,7 +154,8 @@ message (`TailChosenMsg`, `ForwardChosenMsg`, ...). Help closes on `?`,
 Esc or `q`; any other key or paste closes it and goes on to the root, as
 if help had not been open. Confirms ignore keys for their first 400 ms. An overlay that previews a command (the tail prompt, the
 container picker, the port prompt) puts it in the footer instead of the
-view's.
+view's, and a popup puts its keys (`overlay.Hinter`) in the hint row
+instead of the view's, which do nothing while it is open.
 
 ## Chrome: header, footer, status row
 

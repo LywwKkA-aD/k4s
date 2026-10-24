@@ -3,6 +3,7 @@ package overlay
 import (
 	"time"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
@@ -27,9 +28,11 @@ func NewLogin(context string, run kubectl.Cmd, yes, no tea.Msg, now func() time.
 			Question: "Context " + sanitize.Line(context) + " needs a login.\n" +
 				"Its credential plugin cannot prompt while k4s owns the terminal.\n" +
 				"Give kubectl the terminal to log in?",
-			Hint: "Enter runs the kubectl command below · n / Esc skip",
-			Yes:  yes,
-			No:   no,
+			Hint:    "Enter runs the kubectl command below · n / Esc skip",
+			YesHint: "log in",
+			NoHint:  "skip",
+			Yes:     yes,
+			No:      no,
 		}, now),
 		run: run,
 	}
@@ -42,6 +45,12 @@ func (l login) Update(msg tea.Msg) (Overlay, tea.Cmd) {
 	}
 	l.Overlay = next
 	return l, cmd
+}
+
+// Hints implements Hinter: the confirm's.
+func (l login) Hints() []key.Binding {
+	hints, _ := HintsOf(l.Overlay)
+	return hints
 }
 
 // Command implements Commander.

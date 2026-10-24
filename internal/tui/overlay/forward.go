@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
@@ -182,6 +183,11 @@ func parsePort(s string) (uint16, error) {
 		return 0, errors.New("port must be > 0")
 	}
 	return uint16(n), nil
+}
+
+// Hints implements Hinter.
+func (forward) Hints() []key.Binding {
+	return []key.Binding{hint("enter", "start"), hint("esc", "cancel")}
 }
 
 // TakesText reports the port prompt's input: y is text there.

@@ -84,6 +84,16 @@ func (h help) closes(k tea.KeyPressMsg) bool {
 	return false
 }
 
+// Hints implements Hinter: the keys that close help without acting.
+func (h help) Hints() []key.Binding {
+	keys := make([]string, 0, 1+len(h.closeOn))
+	keys = append(keys, "esc")
+	for _, b := range h.closeOn {
+		keys = append(keys, b.Help().Key)
+	}
+	return []key.Binding{hint(strings.Join(keys, "/"), "close")}
+}
+
 // View is the title with the keys that close it, then the sections. The
 // close hint is on the first row, so a popup cut at the bottom to fit a
 // short terminal still says how to close it.
