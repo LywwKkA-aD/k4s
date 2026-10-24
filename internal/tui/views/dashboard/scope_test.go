@@ -47,7 +47,7 @@ func TestAScopedDashboardSaysSo(t *testing.T) {
 		},
 		{
 			name: "attention", base: scoped(busyK3s, "shop"), w: wideW, h: wideH,
-			want: []string{"◆ ns shop  ▲ attention  ▲ 3 CrashLoopBackOff"},
+			want: []string{"◆ ns shop  ▲ attention  ▲ 3 CrashLoopBackOff", "61/65 ready · ns shop", "type=Warning · 1h · ns shop"},
 		},
 		{
 			name: "attention, compact", base: scoped(busyK3s, "shop"), w: 80, h: 24,
@@ -56,7 +56,7 @@ func TestAScopedDashboardSaysSo(t *testing.T) {
 		{
 			name: "every namespace", base: allClear, w: wideW, h: wideH,
 			want: []string{"● all clear · watched since 14:02", "112/250"},
-			not:  []string{"◆ ns", "PODS IN NS"},
+			not:  []string{"◆ ns", "PODS IN NS", "· ns "},
 		},
 		{
 			name: "no workloads in the namespace", base: bareNamespace, w: wideW, h: wideH,

@@ -131,6 +131,15 @@ func workloadsInfo(w dash.WorkloadsPanel) string {
 	return fmt.Sprintf("%d/%d ready", ready, total)
 }
 
+// nsNote names the one namespace the lists cover, for the borders of the
+// panels that count in it: "ns shop", "" across all.
+func nsNote(s dash.Snapshot) string {
+	if ns := s.Scope.Namespace; ns != "" {
+		return "ns " + clean(ns)
+	}
+	return ""
+}
+
 // where is the namespace the lists cover, as a panel words it: "in shop",
 // "in any namespace".
 func where(s dash.Snapshot) string {

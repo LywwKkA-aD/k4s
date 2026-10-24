@@ -26,7 +26,7 @@ var workloadSteps = []workloadCols{{counts: true, ns: true}, {ns: true}, {}}
 // lines, then the workloads that need a look.
 func workloadsBody(f frame, w, h int) panelBody {
 	items := workloadItems(f.snap)
-	body := panelBody{info: workloadsInfo(f.snap.Workloads)}
+	body := panelBody{info: joinNotes(workloadsInfo(f.snap.Workloads), nsNote(f.snap))}
 	bars := kindLines(f, w)
 	short := []string{" " + workloadsShort(f)}
 	head := fitHead(h, workloadsNeed(len(items)), slices.Concat(bars, []string{""}), bars, slices.Concat(short, []string{""}), short)

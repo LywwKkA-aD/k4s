@@ -54,7 +54,7 @@ func eventsBody(f frame, w, h int) panelBody {
 // it, which the cursor's place counts.
 func eventsList(f frame, w, h, ringN int) panelBody {
 	e := f.snap.Events
-	body := panelBody{info: eventsInfo}
+	body := panelBody{info: joinNotes(eventsInfo, nsNote(f.snap))}
 	switch {
 	case e.Avail.State == dash.StateForbidden:
 		body.lines = []string{
