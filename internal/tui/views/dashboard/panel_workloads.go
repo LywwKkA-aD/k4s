@@ -118,14 +118,26 @@ func readyTotals(w dash.WorkloadsPanel) (ready, total, unreadable int) {
 	return ready, total, unreadable
 }
 
-// workloadsInfo is the top border's note: "61/65 ready", or — when no
-// kind could be read.
+// workloadsInfo is the top border's note: "61/65 ready", "none" where
+// there are none, or — when no kind could be read.
 func workloadsInfo(w dash.WorkloadsPanel) string {
 	ready, total, unreadable := readyTotals(w)
-	if unreadable == len(readyKinds(w)) {
+	switch {
+	case unreadable == len(readyKinds(w)):
 		return markGlyphs[markUnknown]
+	case total == 0:
+		return "none"
 	}
 	return fmt.Sprintf("%d/%d ready", ready, total)
+}
+
+// where is the namespace the lists cover, as a panel words it: "in shop",
+// "in any namespace".
+func where(s dash.Snapshot) string {
+	if ns := s.Scope.Namespace; ns != "" {
+		return "in " + clean(ns)
+	}
+	return "in any namespace"
 }
 
 // needAttention counts rows at △ or worse.
@@ -151,7 +163,11 @@ func workloadsSummary(f frame) string {
 		}
 	}
 	var parts []string
-	if unreadable < len(readyKinds(w)) {
+	switch {
+	case unreadable == len(readyKinds(w)):
+	case total == 0:
+		parts = append(parts, f.paint(markOff)+" none "+where(f.snap))
+	default:
 		parts = append(parts, f.paint(markOf(worst))+fmt.Sprintf(" %d/%d ready", ready, total))
 	}
 	for _, k := range readyKinds(w) {

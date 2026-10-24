@@ -3,6 +3,7 @@ package dashboard
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s/dash"
@@ -139,7 +140,15 @@ func nodeTable(f frame, w, room int) (lines []string, hidden int) {
 	return lines, len(rows) - (len(lines) - 1)
 }
 
-func isPodsHead(h string) bool { return h == "PODS" }
+// podsColHead heads the pods column: PODS, or PODS IN NS when the pods per
+// node were counted in one namespace, which a count against the node's
+// capacity would misstate.
+const (
+	podsColHead = "PODS"
+	podsNSHead  = "PODS IN NS"
+)
+
+func isPodsHead(h string) bool { return h == podsColHead || h == podsNSHead }
 
 func isMeterHead(h string) bool { return h == "CPU" || h == "MEMORY" }
 
@@ -161,8 +170,10 @@ func nodeCells(f frame, cols nodeCols) ([]string, [][]string) {
 			head = append(head, stripLabel())
 		}
 	}
-	if cols.pods {
-		head = append(head, "PODS")
+	if cols.pods && f.snap.Nodes.PodsNamespace != "" {
+		head = append(head, podsNSHead)
+	} else if cols.pods {
+		head = append(head, podsColHead)
 	}
 	if cols.age {
 		head = append(head, "AGE")
@@ -193,7 +204,10 @@ func nodeRowCells(f frame, n dash.NodeRow, cols nodeCols, metrics bool) []string
 	}
 	if cols.pods {
 		pods := markGlyphs[markUnknown]
-		if n.PodsKnown {
+		switch {
+		case n.PodsKnown && f.snap.Nodes.PodsNamespace != "":
+			pods = strconv.Itoa(n.Pods)
+		case n.PodsKnown:
 			pods = fmt.Sprintf("%d/%d", n.Pods, n.PodsCap)
 		}
 		cells = append(cells, pods)

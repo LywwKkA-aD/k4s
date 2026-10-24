@@ -146,6 +146,8 @@ func allReadyLine(f frame) string {
 	switch {
 	case unreadable == len(readyKinds(w)):
 		return "   " + f.command(firstCanI(w))
+	case total == 0 && unreadable == 0:
+		return " " + f.paint(markOff) + " no deployments, statefulsets or daemonsets " + where(f.snap)
 	case unreadable > 0:
 		return " " + f.paint(markOK) + fmt.Sprintf(" the %d k4s can read are ready", ready)
 	}

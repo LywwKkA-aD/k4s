@@ -57,7 +57,8 @@ func noScope(s dash.Snapshot) bool {
 }
 
 // bannerNotes lead the verdict when the picture is partial: the cluster
-// stopped answering, or the lists are scoped to one namespace, or to none.
+// stopped answering, or the lists are scoped to one namespace (asked for,
+// or the fallback when -A is forbidden), or to none.
 func bannerNotes(f frame) []string {
 	var out []string
 	if !f.staleSince.IsZero() {
@@ -72,6 +73,8 @@ func bannerNotes(f frame) []string {
 		out = append(out, f.paint(markFact)+" ns "+clean(s.Scope.Namespace)+" (cluster-wide list forbidden)")
 	case noScope(s):
 		out = append(out, f.paint(markUnknown)+" cluster-wide lists forbidden · :ns <name>")
+	case s.Scope.Namespace != "":
+		out = append(out, f.paint(markFact)+" ns "+clean(s.Scope.Namespace))
 	}
 	return out
 }

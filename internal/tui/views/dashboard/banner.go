@@ -134,7 +134,7 @@ func verdict(f frame, w int) string {
 		// what to do about it are the whole verdict, cut to fit.
 		return cutText(f.paint(markErr)+" "+clean(v.Auth), w)
 	case v.AllClear:
-		return fitFacts(f.paint(markOK)+" "+f.verdictWord("all clear")+" since "+clock(f.since), clearFacts(f.snap), w)
+		return fitFacts(f.paint(markOK)+" "+f.verdictWord("all clear")+scopeWords(f.snap)+" since "+clock(f.since), clearFacts(f.snap), w)
 	}
 	lead := bannerNotes(f)
 	if len(v.Chips) == 0 {
@@ -156,6 +156,15 @@ func verdict(f frame, w int) string {
 		chips = append(chips, f.paint(markOf(c.Sev))+" "+clean(c.Text))
 	}
 	return fitChips(strings.Join(lead, "  "), chips, w)
+}
+
+// scopeWords say where an all-clear verdict looked: " in ns shop" when
+// the lists are scoped to one namespace, nothing across all of them.
+func scopeWords(s dash.Snapshot) string {
+	if s.Scope.Namespace == "" {
+		return ""
+	}
+	return " in ns " + clean(s.Scope.Namespace)
 }
 
 // clearFacts are what k4s saw when all is clear: "3/3 nodes Ready · 185

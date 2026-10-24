@@ -96,6 +96,9 @@ type NodesPanel struct {
 	CPU     Meter
 	Memory  Meter
 	Rows    []NodeRow
+	// PodsNamespace is the namespace the pods per node were counted in,
+	// "" when every namespace was listed.
+	PodsNamespace string
 }
 
 // NodeRow is one node.

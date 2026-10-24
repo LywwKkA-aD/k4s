@@ -64,7 +64,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
     numbers never change with the size.
   - A denied source reads `—` with the `kubectl auth can-i` that asks the
     same, never `0`. A user limited to one namespace sees that namespace
-    and a note in the banner. A missing metrics-server says why, with the
+    and a note in the banner. A dashboard listing one namespace says so in
+    its verdict (`all clear in ns shop`, `◆ ns shop  ▲ attention`), and
+    its nodes panel counts that namespace's pods under `PODS IN NS`. A missing metrics-server says why, with the
     install or re-enable hint for the distribution. A source that stops
     answering keeps its last data, dimmed and marked `stale`. Credentials
     that fail (an expired token, a credential plugin that needs a

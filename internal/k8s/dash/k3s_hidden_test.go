@@ -33,3 +33,16 @@ func TestK3sWithoutKubeSystemSaysSo(t *testing.T) {
 		})
 	}
 }
+
+// TestNodePodCountsNameTheirNamespace: listed in one namespace, the pods
+// per node count only its pods, and the nodes panel says which.
+func TestNodePodCountsNameTheirNamespace(t *testing.T) {
+	t.Parallel()
+
+	for _, ns := range []string{"", "shop"} {
+		s := tickAt(t, newAPIServer(t, busyK3s(fixedNow)), NewSnapshot(Scope{Namespace: ns}), 0)
+		if s.Nodes.PodsNamespace != ns {
+			t.Fatalf("scope %q: pods namespace %q", ns, s.Nodes.PodsNamespace)
+		}
+	}
+}
