@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views/contexts"
@@ -57,12 +58,28 @@ func TestEnterSelectsContext(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			_, out := tuitest.Drive(t, mounted(t, alpha), tuitest.Keys(tc.keys...)...)
+			_, out := tuitest.Drive(t, mounted(t, "gamma"), tuitest.Keys(tc.keys...)...)
 			want := views.ContextSelectedMsg{Name: tc.want}
 			if got := tuitest.Requests(out); len(got) != 1 || !tuitest.Contains(got, want) {
 				t.Errorf("want only %+v, got:\n%s", want, tuitest.Describe(out))
 			}
 		})
+	}
+}
+
+// TestEnterOnTheCurrentContextSwitchesNothing: a switch drops the
+// history and stops the port-forwards, which picking the context k4s is
+// on already must not do. It says so instead.
+func TestEnterOnTheCurrentContextSwitchesNothing(t *testing.T) {
+	t.Parallel()
+
+	_, out := tuitest.Drive(t, mounted(t, beta), tuitest.Keys("down", "enter")...)
+	if _, ok := tuitest.Find[views.ContextSelectedMsg](out); ok {
+		t.Fatalf("enter on the current context switched:\n%s", tuitest.Describe(out))
+	}
+	msg, ok := tuitest.Find[views.StatusMsg](out)
+	if !ok || msg.Level != status.Info || msg.Text != "already on beta" {
+		t.Errorf("status = %+v, want info already on beta:\n%s", msg, tuitest.Describe(out))
 	}
 }
 

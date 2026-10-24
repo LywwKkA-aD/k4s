@@ -44,7 +44,8 @@ func mixedContexts(t *testing.T) (string, contexts.Model) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "config")
 	writeContexts(t, path, "alpha", "beta", hostileProd)
-	m, _ := tuitest.Mount(t, contexts.New("alpha", k8s.Source{Paths: []string{path}, Origin: k8s.OriginFlag}), 120, 20)
+	// k4s is on none of them: Enter on the current context switches nothing.
+	m, _ := tuitest.Mount(t, contexts.New("other", k8s.Source{Paths: []string{path}, Origin: k8s.OriginFlag}), 120, 20)
 	return path, m
 }
 

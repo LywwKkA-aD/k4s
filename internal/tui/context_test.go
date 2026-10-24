@@ -39,6 +39,26 @@ func TestContextSwitchFromThePicker(t *testing.T) {
 	}
 }
 
+// TestPickingTheCurrentContextKeepsTheSession: Enter on the context k4s
+// is on stays in the picker with the history, and says so.
+func TestPickingTheCurrentContextKeepsTheSession(t *testing.T) {
+	t.Parallel()
+
+	m, _ := tuitest.Drive(t, started(t, tuitest.NewFakeClient(t)), views.ContextSelectedMsg{Name: "alpha"})
+	m, _ = tuitest.Drive(t, m, colon("pods")...)
+	m, _ = tuitest.Drive(t, m, colon("ctx")...)
+	m, out := tuitest.Drive(t, m, tuitest.Enter())
+	if _, ok := tuitest.Find[views.ContextSelectedMsg](out); ok {
+		t.Fatalf("enter on the current context switched:\n%s", tuitest.Describe(out))
+	}
+	requireView(t, m, "contexts")
+	if got := statusRow(footer(m)); got != "already on alpha" {
+		t.Errorf("status row = %q, want already on alpha", got)
+	}
+	m, _ = tuitest.Drive(t, m, tuitest.Esc())
+	requireView(t, m, "pods")
+}
+
 func TestContextSwitchWithoutAClient(t *testing.T) {
 	t.Parallel()
 

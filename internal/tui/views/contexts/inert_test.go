@@ -44,15 +44,17 @@ func hostileKubeconfig(t *testing.T) (string, k8s.Source) {
 
 // The row shows the cleaned names; Enter switches to the raw context
 // name, read from the kubeconfig and never back from a cell. A kubeconfig
-// name is free text, so a cleaned one could name another context.
+// name is free text, so a cleaned one could name another context. On the
+// current context Enter says so, the name cleaned.
 func TestHostileNamesRenderInert(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
 		name    string
 		current func(raw string) string
+		already bool
 	}{
-		{name: "the current context", current: func(raw string) string { return raw }},
+		{name: "the current context", current: func(raw string) string { return raw }, already: true},
 		{name: "another context", current: func(string) string { return "dev" }},
 	}
 	for _, tc := range cases {
@@ -72,6 +74,12 @@ func TestHostileNamesRenderInert(t *testing.T) {
 				t.Errorf("State().Selected = %q, want the raw row key", got)
 			}
 			_, msgs := tuitest.Drive(t, m, tuitest.Enter())
+			if tc.already {
+				if msg, ok := tuitest.Find[views.StatusMsg](msgs); !ok || msg.Text != "already on prod" {
+					t.Errorf("enter sent %v, want already on prod", msgs)
+				}
+				return
+			}
 			if want := (views.ContextSelectedMsg{Name: raw}); !tuitest.Contains(msgs, want) {
 				t.Errorf("enter sent %v, want the raw %+v", msgs, want)
 			}

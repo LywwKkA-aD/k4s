@@ -289,7 +289,7 @@ In pods, deployments, services, namespaces, events and nodes:
 | `enter` in `:nodes`     | describe the node                                     |
 | `n` in `:top`           | pods or nodes                                         |
 | `s` in `:top`           | sort by CPU or memory                                 |
-| `enter` in `:ctx`       | switch to that context                                |
+| `enter` in `:ctx`       | switch to that context; on the current one, nothing   |
 | `r` in `:ctx`           | read the kubeconfig again                             |
 
 | In the forwards view (`:pf`) | Action                          |

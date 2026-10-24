@@ -16,6 +16,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
+	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -126,14 +127,23 @@ func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 			if !ok {
 				return m, nil
 			}
-			return m, func() tea.Msg {
-				return views.ContextSelectedMsg{Name: name}
-			}
+			return m, selectCmd(name, m.currentContext)
 		}
 	}
 	var cmd tea.Cmd
 	m.table, cmd = m.table.Update(msg)
 	return m, cmd
+}
+
+// selectCmd asks the root to switch to context name. A switch drops the
+// history and stops the port-forwards, so the context k4s is on already
+// is not switched to again: the status says so.
+func selectCmd(name, current string) tea.Cmd {
+	if name == current {
+		msg := views.StatusMsg{Level: status.Info, Text: "already on " + sanitize.Line(name)}
+		return func() tea.Msg { return msg }
+	}
+	return func() tea.Msg { return views.ContextSelectedMsg{Name: name} }
 }
 
 // sortedByName returns a copy of items sorted by name.

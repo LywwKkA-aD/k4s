@@ -281,6 +281,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 
 ### Fixed
 
+- Enter on the current context in `:ctx` no longer switches to it again,
+  which went home, dropped the history and stopped the port-forwards; the
+  status row says `already on <context>`.
 - Enter on an event of a cluster-scoped object (a node, a namespace,
   a PersistentVolume, ...) describes it without `-n`.
 - A panic in a log stream or a port-forward no longer ends k4s with the
