@@ -66,7 +66,8 @@ func TestKindOnlyKubectlDescribes(t *testing.T) {
 }
 
 // TestKubectlSaysANodeIsGone: kubectl's NotFound for a kind only it
-// describes is the answer too, worded without a namespace.
+// describes is the answer too, worded without a namespace, with no word
+// of what kubectl needs.
 func TestKubectlSaysANodeIsGone(t *testing.T) {
 	t.Parallel()
 
@@ -78,8 +79,8 @@ func TestKubectlSaysANodeIsGone(t *testing.T) {
 	if screen := tuitest.Screen(m); !strings.Contains(screen, want) || strings.Contains(screen, "failed") {
 		t.Errorf("body:\n%s", screen)
 	}
-	if st, ok := statusOf(msgs); !ok || st.StatusMsg != (views.StatusMsg{Level: status.Warn, Text: want}) {
-		t.Errorf("status = %+v (found %v), want a warning %q", st, ok, want)
+	if st, ok := statusOf(msgs); ok {
+		t.Errorf("status = %+v, want none: the body says it", st)
 	}
 }
 

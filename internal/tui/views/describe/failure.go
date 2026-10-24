@@ -11,7 +11,6 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
 	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
-	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
 
 // failureText is how a failed describe reads in the body: what kubectl
@@ -42,13 +41,14 @@ func (m Model) goneText() string {
 }
 
 // outcomeStatus is the status for a fetch that ended in err after kubectl
-// failed with kubectlErr: the object gone, the server's refusal about its
-// can-i, or else why the built-in describer wrote the text (or tried to).
+// failed with kubectlErr: the server's refusal about its can-i, so y
+// copies it, or else why the built-in describer wrote the text (or tried
+// to). An object that is gone has none: the body says so in full, and a
+// warning would outlive the view.
 func (m Model) outcomeStatus(kubectlErr, err error) tea.Cmd {
 	switch {
 	case apierrors.IsNotFound(err):
-		msg := views.StatusMsg{Level: status.Warn, Text: m.goneText()}
-		return func() tea.Msg { return msg }
+		return nil
 	case apierrors.IsForbidden(err):
 		return stale.Say(status.Error, "", err)
 	}

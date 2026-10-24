@@ -145,7 +145,8 @@ func TestFallbackToBuiltIn(t *testing.T) {
 // kubectl got from the API server is the answer. The built-in describer,
 // which asks the same server as the same user, is not asked, and nothing
 // says "built-in": the view says plainly what the server said, a refusal
-// with its can-i decorated as the footer would.
+// with its can-i decorated as the footer would. Only the refusal has a
+// status, about its can-i; the body of a deleted object says it all.
 func TestServerAnswersAreNotFallenBackFrom(t *testing.T) {
 	t.Parallel()
 
@@ -157,10 +158,7 @@ func TestServerAnswersAreNotFallenBackFrom(t *testing.T) {
 		text  string
 		about string
 	}{
-		{
-			name: "the object was deleted", mode: "notfound",
-			body: "pod demo/web-1 not found: it was deleted", level: status.Warn, text: "pod demo/web-1 not found: it was deleted",
-		},
+		{name: "the object was deleted", mode: "notfound", body: "pod demo/web-1 not found: it was deleted"},
 		{
 			name: "RBAC refuses it", mode: "forbidden",
 			body:  "forbidden: get pods in demo · kubectl --kubeconfig /etc/k4s/kubeconfig --context prod auth can-i get pods -n demo",
@@ -179,6 +177,12 @@ func TestServerAnswersAreNotFallenBackFrom(t *testing.T) {
 				t.Errorf("Title = %q, want %q", got, want)
 			}
 			said := tuitest.Statuses(msgs)
+			if tc.text == "" {
+				if len(said) != 0 {
+					t.Errorf("statuses = %+v, want none", said)
+				}
+				return
+			}
 			if len(said) != 1 || said[0].Level != tc.level || said[0].Text != tc.text || said[0].Cmd.String() != tc.about {
 				t.Errorf("statuses = %+v, want one %v %q about %q", said, tc.level, tc.text, tc.about)
 			}
