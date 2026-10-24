@@ -6,68 +6,33 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
-	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 )
 
-// Column widths. READY, STATUS, RESTARTS and AGE hold what kubectl prints
-// for them ("CrashLoopBackOff", "3 (5m30s ago)", "7d23h"); NAMESPACE and
-// NAME share what the screen has left, within bounds.
-const (
-	readyWidth    = 5
-	statusWidth   = 16
-	restartsWidth = 13
-	ageWidth      = 6
-
-	minNamespaceWidth = 9
-	maxNamespaceWidth = 20
-	minNameWidth      = 16
-	// maxNameWidth is the longest DNS label, which most pod names fit; a
-	// wider NAME only pushes the other columns away from their names.
-	maxNameWidth = 63
-
-	// defaultWidth lays the table out before the first WindowSizeMsg.
-	defaultWidth = 80
-)
-
-// widths are the flexible columns; namespace is 0 without that column.
-type widths struct {
-	namespace int
-	name      int
-}
-
-// layout fits the table into width: at 80 columns and up nothing wraps.
-// Narrower screens keep the minimums and wrap.
-func layout(width int, showNamespace bool) widths {
-	if width <= 0 {
-		width = defaultWidth
-	}
-	cols := 5
+// specs are the columns of `kubectl get pods`. STATUS and RESTARTS keep
+// what kubectl prints for them ("Init:CrashLoopBackOff", "241 (4m32s
+// ago)") while NAME and NAMESPACE give way; NAME is cut in the middle, so
+// the pods of one ReplicaSet keep the suffix that tells them apart. On the
+// narrowest screens RESTARTS, AGE, READY and NAMESPACE leave, in that
+// order.
+func specs(showNamespace bool) []columns.Spec {
+	out := make([]columns.Spec, 0, 6)
 	if showNamespace {
-		cols = 6
+		out = append(out, columns.Spec{Title: "NAMESPACE", Min: 9, Flex: 1, Drop: 1})
 	}
-	pad := styles.Table().Cell.GetHorizontalFrameSize()
-	rest := width - cols*pad - (readyWidth + statusWidth + restartsWidth + ageWidth)
-	var w widths
-	if showNamespace {
-		w.namespace = min(max(rest*2/5, minNamespaceWidth), maxNamespaceWidth)
-		rest -= w.namespace
-	}
-	w.name = min(max(rest, minNameWidth), maxNameWidth)
-	return w
-}
-
-func (w widths) columns() []table.Column {
-	cols := make([]table.Column, 0, 6)
-	if w.namespace > 0 {
-		cols = append(cols, table.Column{Title: "NAMESPACE", Width: w.namespace})
-	}
-	return append(cols,
-		table.Column{Title: "NAME", Width: w.name},
-		table.Column{Title: "READY", Width: readyWidth},
-		table.Column{Title: "STATUS", Width: statusWidth},
-		table.Column{Title: "RESTARTS", Width: restartsWidth},
-		table.Column{Title: "AGE", Width: ageWidth},
+	return append(out,
+		columns.Spec{Title: "NAME", Min: 16, Flex: 2, Cut: columns.CutMiddle},
+		columns.Spec{Title: "READY", Min: 5, Drop: 2},
+		columns.Spec{Title: "STATUS", Min: 7},
+		columns.Spec{Title: "RESTARTS", Min: 8, Drop: 4},
+		columns.Spec{Title: "AGE", Min: 5, Drop: 3},
 	)
+}
+
+// laidOut is the table with the shown pods laid out for the screen.
+func (m Model) laidOut() table.Model {
+	showNamespace := m.namespace == ""
+	return columns.Apply(m.table, m.width, specs(showNamespace), toRows(m.shown, showNamespace))
 }
 
 // toRows renders pods as `kubectl get pods` prints them. Cluster text is

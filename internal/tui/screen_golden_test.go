@@ -27,9 +27,9 @@ func onTerminal(screen string, width int) string {
 // wallClock is a time of day as the dashboard prints it.
 var wallClock = regexp.MustCompile(`\b\d\d:\d\d:\d\d\b`)
 
-// TestNarrowScreenGoldens pins whole ANSI-stripped screens on terminals
-// narrower than the tables, where rows, the selected row and the footer
-// wrap. Regenerate with
+// TestNarrowScreenGoldens pins whole ANSI-stripped screens on narrow
+// terminals, where the tables give up width and the footer is cut.
+// Regenerate with
 //
 //	go test ./internal/tui -run TestNarrowScreenGoldens -update
 func TestNarrowScreenGoldens(t *testing.T) {

@@ -99,7 +99,8 @@ func New(client *k8s.Client, namespace string, opts ...Option) Model {
 	if client != nil {
 		m.poll, _ = m.poll.Begin()
 	}
-	m.table = newTable(layout(0, namespace == "").columns())
+	m.table = newTable()
+	m.table = m.laidOut()
 	return m
 }
 

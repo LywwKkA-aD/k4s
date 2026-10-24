@@ -9,6 +9,7 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -75,7 +76,7 @@ func (m Model) onList(msg async.Result[[]k8s.Pod]) (Model, tea.Cmd) {
 	m.health, said = m.health.Fold(msg.Err)
 	m.loaded = true
 	if msg.Err != nil {
-		m.table.SetHeight(max(m.tableHeight(), minTableRows))
+		m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 		return m, tea.Batch(next, said)
 	}
 	m.raw = msg.Value
@@ -86,9 +87,8 @@ func (m Model) onList(msg async.Result[[]k8s.Pod]) (Model, tea.Cmd) {
 func (m Model) resized(msg tea.WindowSizeMsg) Model {
 	m.bodyH, m.width = msg.Height, msg.Width
 	m.filter.SetWidth(msg.Width)
-	m.table.SetColumns(layout(msg.Width, m.namespace == "").columns())
-	styles.FitTable(&m.table)
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	m.table = m.laidOut()
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	return m
 }
 
@@ -137,8 +137,8 @@ func (m Model) refiltered() Model {
 		}
 	}
 	m.shown = shown
-	m.table.SetRows(toRows(shown, m.namespace == ""))
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	m.table = m.laidOut()
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	if i := indexOf(shown, rowKey(prev)); i >= 0 {
 		return m.withCursor(i)
 	}
@@ -157,18 +157,21 @@ func (m Model) withCursor(i int) Model {
 	if i == m.table.Cursor() {
 		return m
 	}
-	t := newTable(m.table.Columns())
+	t := newTable()
+	t.SetColumns(m.table.Columns())
 	t.SetRows(m.table.Rows())
+	styles.FitTable(&t)
 	t.SetHeight(max(m.tableHeight(), minTableRows))
 	t.MoveDown(i)
 	m.table = t
 	return m
 }
 
-func newTable(cols []table.Column) table.Model {
-	t := table.New(table.WithColumns(cols), table.WithFocused(true), table.WithHeight(20))
+// newTable is an empty table in the list's styles; laidOut gives it its
+// columns.
+func newTable() table.Model {
+	t := table.New(table.WithFocused(true), table.WithHeight(20))
 	t.SetStyles(styles.Table())
-	styles.FitTable(&t)
 	return t
 }
 
