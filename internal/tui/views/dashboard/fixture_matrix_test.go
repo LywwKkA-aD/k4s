@@ -58,11 +58,11 @@ func vanillaKind() dash.Snapshot {
 		Deploy: dash.KindSummary{Avail: ok(), Ready: 3, Total: 4},
 		STS:    dash.KindSummary{Avail: ok()},
 		DS:     dash.KindSummary{Avail: ok(), Ready: 2, Total: 2},
-		Jobs:   dash.JobsSummary{Avail: ok(), Cmd: kc("get", "jobs", "-A", "--field-selector", "status.successful=0")},
+		Jobs:   dash.JobsSummary{Avail: ok(), Cmd: approxCmd("get", "jobs", "-A", "--field-selector", "status.successful=0")},
 		Cron:   dash.CronSummary{Avail: ok(), Cmd: kc("get", "cronjobs", "-A")},
 		Rows:   []dash.WorkloadRow{workload("deployment", "default", "web", 0, 1, 1, 0, dash.SevWaiting)},
 	}
-	s.Events = dash.EventsPanel{Avail: ok(), Cmd: kc("events", "-A", "--types=Warning")}
+	s.Events = dash.EventsPanel{Avail: ok(), Cmd: approxCmd("events", "-A", "--types=Warning")}
 	s.K3s = dash.K3sPanel{Hidden: "not k3s", Cmd: kc("get", "deploy,ds", "-n", "kube-system")}
 	s.TopPods = dash.TopPodsPanel{Avail: absent(), CmdCPU: kc("top", "pods", "-A", "--sort-by=cpu")}
 	s.Verdict = dash.Verdict{

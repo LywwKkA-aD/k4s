@@ -105,9 +105,11 @@ func deriveWorkloads(st store, led Ledger, scope Scope, now time.Time) Workloads
 		Deploy: kindSummary(st.deploys, availOf(Deployments, led)),
 		STS:    kindSummary(st.sts, availOf(StatefulSets, led)),
 		DS:     kindSummary(st.ds, availOf(DaemonSets, led)),
+		// The line counts failures in the last hour; the list has no window
+		// and holds the active jobs too.
 		Jobs: JobsSummary{
 			Avail: availOf(Jobs, led),
-			Cmd:   withScope(ns, "get", "jobs", "--field-selector", "status.successful=0"),
+			Cmd:   approx(withScope(ns, "get", "jobs", "--field-selector", "status.successful=0")),
 		},
 		Cron: CronSummary{Avail: availOf(CronJobs, led), Cmd: withScope(ns, "get", "cronjobs"), Total: len(st.cronjobs)},
 	}

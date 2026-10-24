@@ -32,7 +32,7 @@ func loggedOut() dash.Snapshot {
 		Cmd: kc("get", "deploy,sts,ds", "-A"), Deploy: dash.KindSummary{Avail: no}, STS: dash.KindSummary{Avail: no},
 		DS: dash.KindSummary{Avail: no}, Jobs: dash.JobsSummary{Avail: no}, Cron: dash.CronSummary{Avail: no},
 	}
-	s.Events = dash.EventsPanel{Avail: no, Cmd: kc("events", "-A", "--types=Warning")}
+	s.Events = dash.EventsPanel{Avail: no, Cmd: approxCmd("events", "-A", "--types=Warning")}
 	s.K3s = dash.K3sPanel{Hidden: "not k3s"}
 	s.Verdict = dash.Verdict{Partial: true, Cmd: approxCmd("get", "nodes,pods,deploy,sts,ds", "-A"), Auth: pluginText}
 	s.Next = []dash.Suggestion{{

@@ -54,10 +54,10 @@ func nsScopedEKS() dash.Snapshot {
 		Deploy: dash.KindSummary{Avail: ok(), Ready: 9, Total: 9},
 		STS:    dash.KindSummary{Avail: ok()},
 		DS:     dash.KindSummary{Avail: ok()},
-		Jobs:   dash.JobsSummary{Avail: ok(), Cmd: kc("get", "jobs", "-n", "shop", "--field-selector", "status.successful=0")},
+		Jobs:   dash.JobsSummary{Avail: ok(), Cmd: approxCmd("get", "jobs", "-n", "shop", "--field-selector", "status.successful=0")},
 		Cron:   dash.CronSummary{Avail: ok(), Cmd: kc("get", "cronjobs", "-n", "shop")},
 	}
-	s.Events = dash.EventsPanel{Avail: ok(), Cmd: kc("events", "-n", "shop", "--types=Warning")}
+	s.Events = dash.EventsPanel{Avail: ok(), Cmd: approxCmd("events", "-n", "shop", "--types=Warning")}
 	s.K3s = dash.K3sPanel{Hidden: "not k3s"}
 	s.TopPods = dash.TopPodsPanel{Avail: absent(), CmdCPU: kc("top", "pods", "-n", "shop", "--sort-by=cpu")}
 	s.Verdict = dash.Verdict{Partial: true, Cmd: approxCmd("get", "nodes,pods,deploy,sts,ds", "-n", "shop")}

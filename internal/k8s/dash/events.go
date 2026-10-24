@@ -95,7 +95,7 @@ func (f flagged) has(key ObjectKey) bool {
 func deriveEvents(st store, led Ledger, scope Scope, f flagged, now time.Time) EventsPanel {
 	p := EventsPanel{
 		Avail:     availOf(Events, led),
-		Cmd:       withScope(scope.Namespace, "events", "--types=Warning"),
+		Cmd:       approx(withScope(scope.Namespace, "events", "--types=Warning")), // the panel shows the last hour
 		Total:     max(st.eventsTotal, len(st.events)),
 		Truncated: st.eventsCapped,
 	}

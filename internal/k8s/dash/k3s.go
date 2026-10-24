@@ -160,8 +160,10 @@ func kubeSystemComponents(st store, scope Scope) []placedComponent {
 	return out
 }
 
+// serviceLB counts the svclb daemonsets; its command lists the
+// LoadBalancers they serve, so it is ≈.
 func serviceLB(found []placedComponent, st store, scope Scope) ServiceLBRow {
-	row := ServiceLBRow{Cmd: withScope(scope.Namespace, "get", "svc", "--field-selector", "spec.type=LoadBalancer")}
+	row := ServiceLBRow{Cmd: approx(withScope(scope.Namespace, "get", "svc", "--field-selector", "spec.type=LoadBalancer"))}
 	for _, c := range found {
 		if c.kind != "daemonset" || !strings.HasPrefix(c.row.name, svclbPrefix) {
 			continue

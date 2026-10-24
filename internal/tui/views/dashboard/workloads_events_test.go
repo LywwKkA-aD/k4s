@@ -237,14 +237,14 @@ func TestPanelRowsCarryTheirCommands(t *testing.T) {
 		want string
 	}{
 		{keys: []string{"4"}, want: "kubectl get deploy,sts,ds -A"},
-		{keys: []string{"4", "down"}, want: "kubectl get jobs -A --field-selector status.successful=0"},
+		{keys: []string{"4", "down"}, want: "≈ kubectl get jobs -A --field-selector status.successful=0"},
 		{keys: []string{"4", "down", "down"}, want: "kubectl get cronjobs -A"},
 		{keys: []string{"4", "down", "down", "down"}, want: firstDeploy},
 		{keys: []string{"4", "down", "down", "down", "down", "down", "down"}, want: "kubectl describe statefulset loki-backend -n monitoring"},
 		{keys: []string{"4", "down", "down", "down", "down", "down", "down", "down", "down", "down"}, want: "kubectl describe cronjob report-weekly -n growlytics"},
 		// Folded into one line, the jobs and cron lines are no stops.
 		{keys: []string{"4", "down"}, w: 120, h: 34, want: firstDeploy},
-		{keys: []string{"5"}, want: "kubectl events -A --types=Warning"},
+		{keys: []string{"5"}, want: "≈ kubectl events -A --types=Warning"},
 		{keys: []string{"5", "down"}, want: "kubectl describe pod loki-backend-0 -n monitoring"},
 		{keys: []string{"5", "down", "down", "down", "down", "down", "down", "down", "down", "down"}, want: "kubectl describe job nightly-e2e-28741000 -n ci"},
 	}

@@ -26,7 +26,7 @@ func busyK3sPanel() dash.K3sPanel {
 			component("metrics-server"),
 			component("local-path-provisioner"),
 		},
-		ServiceLB: dash.ServiceLBRow{State: dash.StateAbsent, Pending: 1, Cmd: kc("get", "svc", "-A", "--field-selector", "spec.type=LoadBalancer")},
+		ServiceLB: dash.ServiceLBRow{State: dash.StateAbsent, Pending: 1, Cmd: approxCmd("get", "svc", "-A", "--field-selector", "spec.type=LoadBalancer")},
 		Helm:      dash.HelmRow{Avail: ok(), Charts: []string{"traefik", "traefik-crd"}, Cmd: approxCmd("get", "helmcharts", "-A")},
 		Etcd:      dash.EtcdRow{Shown: true, Known: true, Ago: 4 * hour, Node: "k3s-cp-1", Cmd: kc("get", "etcdsnapshotfiles")},
 	}
@@ -74,7 +74,7 @@ func busyWorkloads() dash.WorkloadsPanel {
 		DS:     dash.KindSummary{Avail: ok(), Ready: 5, Total: 5},
 		Jobs: dash.JobsSummary{
 			Avail: ok(), FailedRecent: 1, Active: 2,
-			Cmd: kc("get", "jobs", "-A", "--field-selector", "status.successful=0"),
+			Cmd: approxCmd("get", "jobs", "-A", "--field-selector", "status.successful=0"),
 		},
 		Cron: dash.CronSummary{
 			Avail: ok(), Total: 14, Suspended: 1, LastSchedule: 3 * minute, HasLast: true,
@@ -101,7 +101,7 @@ func warning(kind, ns, name, reason, message string, count int32, ago time.Durat
 
 func busyEvents() dash.EventsPanel {
 	return dash.EventsPanel{
-		Avail: ok(), Cmd: kc("events", "-A", "--types=Warning"), Total: 10, Reasons: 7, Objects: 9, Counted: 1,
+		Avail: ok(), Cmd: approxCmd("events", "-A", "--types=Warning"), Total: 10, Reasons: 7, Objects: 9, Counted: 1,
 		LastHour: [30]int{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 0, 0, 1, 2, 4, 5, 4, 3, 4, 5, 6, 5, 6},
 		Rows: []dash.EventRow{
 			warning("pod", "monitoring", "loki-backend-0", "BackOff", "Back-off restarting failed container ingester in pod loki-backend-0_monitoring(5c1d)", 112, 0, false),

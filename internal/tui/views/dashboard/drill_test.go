@@ -91,7 +91,7 @@ func TestEnterOnARowOpensItsView(t *testing.T) {
 			want: views.DescribeRequestMsg{Kind: "statefulset", Namespace: "monitoring", Name: "loki-backend"}, hint: "describe",
 		},
 		{
-			name: "servicelb", panel: "6", cmd: "kubectl get svc -A --field-selector spec.type=LoadBalancer",
+			name: "servicelb", panel: "6", cmd: "≈ kubectl get svc -A --field-selector spec.type=LoadBalancer",
 			want: views.OpenViewMsg{Name: "services"}, hint: "open :svc",
 		},
 		{name: "the helm charts", panel: "6", cmd: "≈ kubectl get helmcharts -A"},
