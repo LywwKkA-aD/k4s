@@ -23,7 +23,7 @@ fmt lint vuln tidy tidy-check ci: export GOTOOLCHAIN ?= $(GO_TOOLCHAIN)
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build run test tidy tidy-check tools-go-check fmt lint vuln ci snapshot clean k3s-up k3s-down k3s-clean kubeconfig seed seed-down demo gif
+.PHONY: help build run test test-cluster tidy tidy-check tools-go-check fmt lint vuln ci snapshot clean k3s-up k3s-down k3s-clean kubeconfig seed seed-down demo gif
 
 help: ## show this help
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  \033[36m%-22s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -37,6 +37,22 @@ run: ## run k4s without producing a build artifact
 
 test: ## run tests with race detector and coverage
 	$(GO) test -race -cover $(PKGS)
+
+# The release gate: tests behind the cluster build tag run every read-only
+# command a footer shows, built as k4s builds it, against the cluster in
+# KUBECONFIG_PATH (make demo) with exit code 0; a stream gets 3 s. Both
+# variables name that file: the packages whose TestMain points KUBECONFIG
+# at a fake read K4S_CLUSTER_KUBECONFIG. Only the packages with tagged
+# tests run, one at a time, so no unit test competes with the gate's
+# kubectl processes for the CPU. make test and make ci need no cluster,
+# but lint and vet the tagged files.
+CLUSTER_TAG  := cluster
+CLUSTER_PKGS  = $(sort $(dir $(shell grep -rl --include='*_test.go' '^//go:build $(CLUSTER_TAG)$$' cmd internal)))
+
+test-cluster: ## run every read-only footer command against make demo (KUBECONFIG_PATH)
+	@test -r '$(KUBECONFIG_PATH)' || { echo "no kubeconfig at $(KUBECONFIG_PATH): run make demo"; exit 1; }
+	K4S_CLUSTER_KUBECONFIG='$(KUBECONFIG_PATH)' KUBECONFIG='$(KUBECONFIG_PATH)' \
+		$(GO) test -tags $(CLUSTER_TAG) -race -count=1 -p 1 $(addprefix ./,$(CLUSTER_PKGS))
 
 tidy: ## sync go.mod / go.sum (app and tools modules)
 	$(GO) mod tidy
@@ -120,7 +136,7 @@ ci: ## full quality gate: tidy-check + line cap + vet + lint + test + idle-cpu l
 	@$(MAKE) --no-print-directory lines
 	$(GO) mod tidy -diff
 	cd tools && $(GO) mod tidy -diff
-	$(GO) vet $(PKGS)
+	$(GO) vet -tags $(CLUSTER_TAG) $(PKGS)
 	$(TOOL) golangci-lint run $(PKGS)
 	$(GO) test -race -cover $(PKGS)
 	@$(MAKE) --no-print-directory idle-cpu-lint idle-cpu-test

@@ -2,6 +2,10 @@ version: "2"
 
 run:
   timeout: 5m
+  # The cluster gate's tests (make test-cluster) are behind this tag; lint
+  # them with everything else so they do not rot.
+  build-tags:
+    - cluster
 
 linters:
   default: none
