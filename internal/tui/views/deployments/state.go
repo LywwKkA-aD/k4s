@@ -59,10 +59,9 @@ func (m Model) settleRestore() (Model, tea.Cmd) {
 	}
 	m.pending = pendingRow{}
 	if i := indexOf(m.shown, p.key); i >= 0 {
-		m.table.SetCursor(i)
-		return m, nil
+		return m.withCursor(i), nil
 	}
-	m.table.SetCursor(p.cursor)
+	m = m.withCursor(p.cursor)
 	return m, statusCmd(status.Info, kind+" "+nameOf(p.key)+" is gone")
 }
 

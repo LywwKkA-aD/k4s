@@ -13,6 +13,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
 
@@ -47,7 +48,7 @@ func (m Model) onList(msg async.Result[[]k8s.Deployment]) (Model, tea.Cmd) {
 	m.poll, arm = m.poll.Done(msg.Token, msg.Err)
 	m.health, said = m.health.Fold(msg.Err)
 	m.loaded = true
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	if msg.Err != nil {
 		return m, tea.Batch(arm, said)
 	}
@@ -78,13 +79,23 @@ func (m Model) withRows() Model {
 	at, had := m.cursorKey()
 	shown := m.visible()
 	m.shown = shown
-	m.table.SetRows(toRows(shown, m.namespace == ""))
+	m.table = m.laidOut()
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	cursor := max(m.table.Cursor(), 0)
 	if i := indexOf(shown, at); had && i >= 0 {
 		cursor = i
 	}
-	m.table.SetCursor(cursor)
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	return m.withCursor(cursor)
+}
+
+// withCursor puts the cursor on row i through the table's own scrolling,
+// from the top: SetCursor alone can select a row below the screen.
+func (m Model) withCursor(i int) Model {
+	if i == m.table.Cursor() {
+		return m
+	}
+	m.table.GotoTop()
+	m.table.MoveDown(max(i, 0))
 	return m
 }
 
@@ -138,18 +149,28 @@ func indexOf(items []k8s.Deployment, rowKey string) int {
 	})
 }
 
-func tableColumns(showNamespace bool) []table.Column {
-	cols := make([]table.Column, 0, 6)
+// specs are the columns of `kubectl get deployments`. NAME and NAMESPACE
+// give way first; on the narrowest screens UP-TO-DATE, AVAILABLE, AGE and
+// NAMESPACE leave, in that order.
+func specs(showNamespace bool) []columns.Spec {
+	out := make([]columns.Spec, 0, 6)
 	if showNamespace {
-		cols = append(cols, table.Column{Title: "NAMESPACE", Width: 18})
+		out = append(out, columns.Spec{Title: "NAMESPACE", Min: 9, Flex: 1, Drop: 1})
 	}
-	return append(cols,
-		table.Column{Title: "NAME", Width: 30},
-		table.Column{Title: "READY", Width: 8},
-		table.Column{Title: "UP-TO-DATE", Width: 11},
-		table.Column{Title: "AVAILABLE", Width: 10},
-		table.Column{Title: "AGE", Width: 8},
+	return append(out,
+		columns.Spec{Title: "NAME", Min: 16, Flex: 2},
+		columns.Spec{Title: "READY", Min: 5},
+		columns.Spec{Title: "UP-TO-DATE", Min: 10, Drop: 4},
+		columns.Spec{Title: "AVAILABLE", Min: 9, Drop: 3},
+		columns.Spec{Title: "AGE", Min: 5, Drop: 2},
 	)
+}
+
+// laidOut is the table with the shown deployments laid out for the
+// screen.
+func (m Model) laidOut() table.Model {
+	showNamespace := m.namespace == ""
+	return columns.Apply(m.table, m.width, specs(showNamespace), toRows(m.shown, showNamespace))
 }
 
 // toRows renders deployments as `kubectl get deploy` prints them, names

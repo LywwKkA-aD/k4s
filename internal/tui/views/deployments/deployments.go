@@ -22,6 +22,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/filter"
 	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
@@ -76,6 +77,7 @@ type Model struct {
 	table  table.Model
 	filter filter.Model
 	bodyH  int
+	width  int
 
 	raw []k8s.Deployment
 	// shown are the rows of the table, raw narrowed by the filter.
@@ -125,13 +127,9 @@ func New(client *k8s.Client, namespace string, opts ...Option) Model {
 	for _, opt := range opts {
 		o = opt(o)
 	}
-	t := table.New(
-		table.WithColumns(tableColumns(namespace == "")),
-		table.WithFocused(true),
-		table.WithHeight(20),
-	)
+	t := table.New(table.WithFocused(true), table.WithHeight(20))
 	t.SetStyles(styles.Table())
-	styles.FitTable(&t)
+	t = columns.Apply(t, 0, specs(namespace == ""), nil)
 
 	tok := async.New()
 	poll := async.NewPoller(tok, async.Config{
@@ -177,9 +175,10 @@ func (m Model) Init() tea.Cmd {
 func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.bodyH = msg.Height
+		m.bodyH, m.width = msg.Height, msg.Width
 		m.filter.SetWidth(msg.Width)
-		m.table.SetHeight(max(m.tableHeight(), minTableRows))
+		m.table = m.laidOut()
+		m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 		return m, nil
 	case async.TickMsg:
 		return m.onTick(msg)
