@@ -27,6 +27,19 @@ const (
 	maxRunning = 4
 )
 
+// Documented failures: exact commands that kubectl itself refuses in a
+// cluster state k4s shows without an error, with the stderr that says so.
+const (
+	// FailNoPodMetrics: `kubectl top pods` exits 1 when no pod in the
+	// scope reports metrics and one is older than two minutes, such as a
+	// namespace of crash-looping pods; k4s shows an empty table.
+	FailNoPodMetrics = "Metrics not available for pod"
+	// FailWaitingToStart: `kubectl logs` exits 1 for a container that has
+	// never started, such as an app container behind a failing init
+	// container; k4s's logs view waits for it.
+	FailWaitingToStart = "is waiting to start"
+)
+
 // ClusterKubeconfig returns the absolute path EnvKubeconfig names, and
 // fails t when it is not set: under the cluster build tag a missing
 // cluster is an error, never a pass.
@@ -114,31 +127,73 @@ func (g *Gate) Run(t testing.TB, c kubectl.Cmd) kubectl.Result {
 	t.Helper()
 	d := g.prepare(t, c)
 	res, err := g.run(d, Streams(c))
+	g.judge(t, d, err)
+	return res
+}
+
+// RunObject is Run for a command about one object. When kubectl answers
+// NotFound and exists then reports the object gone, the cluster deleted
+// it (a CronJob's pod, an event that outlived its object): t is skipped,
+// not failed.
+func (g *Gate) RunObject(t testing.TB, c kubectl.Cmd, exists func() bool) {
+	t.Helper()
+	d := g.prepare(t, c)
+	_, err := g.run(d, Streams(c))
+	if gone(err, exists) {
+		t.Skipf("not run to the end: %s: %v, and the object is gone", d.String(), err)
+	}
+	g.judge(t, d, err)
+}
+
+// notFound is how kubectl's stderr names a missing object.
+const notFound = "(NotFound)"
+
+// gone reports a NotFound from kubectl for an object that exists, when
+// given, then reports gone.
+func gone(err error, exists func() bool) bool {
+	var exit *kubectl.ExitError
+	return exists != nil && errors.As(err, &exit) && strings.Contains(exit.Stderr, notFound) && !exists()
+}
+
+// judge fails t unless err is nil or the timeout that stops a stream.
+func (g *Gate) judge(t testing.TB, d kubectl.Cmd, err error) {
+	t.Helper()
 	switch {
 	case err == nil:
-	case Streams(c) && errors.Is(err, context.DeadlineExceeded):
+	case Streams(d) && errors.Is(err, context.DeadlineExceeded):
 		t.Logf("%s: still streaming after %s, which counts as success", d.String(), g.stream)
 	default:
 		t.Errorf("%s: %v", d.String(), err)
 	}
-	return res
 }
 
-// RunFails checks and runs c like Run, but for a documented failure: it
-// fails t unless kubectl exits non-zero with want in its first stderr
-// line.
+// RunFails checks and runs c like Run, for a command with a documented
+// failure: it fails t unless kubectl exits non-zero with want in its
+// stderr, or runs as Run would have it. Running passes too, since the
+// state behind the failure (no pod reporting metrics yet, a container not
+// started yet) can change while the gate runs. kubectl may write a
+// notice first ("Defaulted container ..."), so all of stderr counts.
 func (g *Gate) RunFails(t testing.TB, c kubectl.Cmd, want string) {
 	t.Helper()
+	g.runFails(t, c, want, nil)
+}
+
+// runFails is RunFails that, given exists, skips t as RunObject does when
+// the object is gone.
+func (g *Gate) runFails(t testing.TB, c kubectl.Cmd, want string, exists func() bool) {
+	t.Helper()
 	d := g.prepare(t, c)
-	_, err := g.run(d, false)
+	res, err := g.run(d, Streams(c))
 	var exit *kubectl.ExitError
 	switch {
-	case err == nil:
-		t.Errorf("%s: exited 0, but a failure with %q is documented for it", d.String(), want)
-	case !errors.As(err, &exit) || !strings.Contains(exit.Stderr, want):
-		t.Errorf("%s: %v, want a failure with %q", d.String(), err, want)
-	default:
+	case err == nil, Streams(c) && errors.Is(err, context.DeadlineExceeded):
+		t.Logf("%s: ran; the documented failure (%q) did not happen this time", d.String(), want)
+	case errors.As(err, &exit) && strings.Contains(string(res.Stderr), want):
 		t.Logf("%s: fails as documented: %s", d.String(), exit.Stderr)
+	case gone(err, exists):
+		t.Skipf("not run to the end: %s: %v, and the object is gone", d.String(), err)
+	default:
+		t.Errorf("%s: %v, want a failure with %q", d.String(), err, want)
 	}
 }
 

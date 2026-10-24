@@ -64,6 +64,7 @@ func TestSplitRefuses(t *testing.T) {
 		{"expansion", "kubectl get $HOME"},
 		{"expansion in double quotes", `kubectl get "$HOME"`},
 		{"command substitution in double quotes", "kubectl get \"`id`\""},
+		{"history expansion in double quotes", `kubectl get "!app"`},
 		{"command substitution", "kubectl get `id`"},
 		{"glob star", "kubectl get pod-*"},
 		{"glob question", "kubectl get pod-?"},

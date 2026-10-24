@@ -22,9 +22,10 @@ const bare = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@%+=
 // words: blanks separate words, single quotes keep everything literal,
 // double quotes keep everything but \" \\ \$ \` and a backslash escapes
 // the next byte. It is stricter than a shell: an unquoted byte outside
-// kubectl.Quote's bare set, a word that starts with =, a newline, an open
-// quote and an expansion inside double quotes are errors, since sh, bash
-// and zsh would each read those their own way. It never runs anything.
+// kubectl.Quote's bare set (an unquoted newline among them), a word that
+// starts with =, an open quote, and an expansion or a history ! inside
+// double quotes are errors, since sh, bash and zsh would each read those
+// their own way. It never runs anything.
 func Split(line string) ([]string, error) {
 	s := &splitter{line: line}
 	for i := 0; i < len(line); {
@@ -105,7 +106,7 @@ func (s *splitter) doubleQuoted(open int) (int, error) {
 		switch b := line[i]; b {
 		case '"':
 			return i + 1, nil
-		case '$', '`':
+		case '$', '`', '!':
 			return 0, shellErr(fmt.Sprintf("%q inside double quotes", b), i)
 		case '\\':
 			if i+1 < len(line) && strings.IndexByte("\"\\$`", line[i+1]) >= 0 {

@@ -155,24 +155,72 @@ func TestGateRunFails(t *testing.T) {
 	tests := []struct {
 		name    string
 		prog    string
+		follow  bool
 		want    string
 		wantErr string
+		wantLog string
 	}{
 		// ls takes --kubeconfig, the first word the gate passes, for an
 		// option it does not know.
 		{name: "documented failure", prog: "ls", want: "unrecognized option"},
 		{name: "other failure", prog: "ls", want: "waiting to start", wantErr: `want a failure with "waiting to start"`},
-		{name: "exit 0", prog: "true", want: "waiting to start", wantErr: "exited 0"},
+		{name: "the state changed and it ran", prog: "true", want: "waiting to start", wantLog: "did not happen this time"},
+		{name: "the container started and streams", prog: "yes", follow: true, want: "waiting to start", wantLog: "did not happen this time"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			r := call(t, func(tb testing.TB) {
-				newGate(t, tb, tt.prog).RunFails(tb, kubectl.New("logs", "web"), tt.want)
-			})
+			cmd := kubectl.New("logs", "web")
+			if tt.follow {
+				cmd = kubectl.New("logs", "-f", "web")
+			}
+			r := call(t, func(tb testing.TB) { newGate(t, tb, tt.prog).RunFails(tb, cmd, tt.want) })
 			got := strings.Join(r.errs, "\n")
 			if tt.wantErr == "" && got != "" || !strings.Contains(got, tt.wantErr) {
 				t.Errorf("errors %q, want %q", got, tt.wantErr)
+			}
+			if logs := strings.Join(r.logs, "\n"); !strings.Contains(logs, tt.wantLog) {
+				t.Errorf("logs %q, want %q", logs, tt.wantLog)
+			}
+		})
+	}
+}
+
+func TestGateRunObject(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		object      string
+		exists      bool
+		wantSkip    bool
+		wantErr     string
+		wantChecked bool
+	}{
+		{name: "found", object: "web", exists: true},
+		{name: "gone since it was listed", object: "gone", exists: false, wantSkip: true, wantChecked: true},
+		{name: "not found but still there", object: "gone", exists: true, wantErr: "NotFound", wantChecked: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			checked := false
+			exists := func() bool { checked = true; return tt.exists }
+			r := call(t, func(tb testing.TB) {
+				g := kubectltest.NewGate(tb, kubectltest.Config{
+					Session:  kubectltest.PinnedSession("/clusters/demo", "default"),
+					LookPath: self(t),
+				})
+				g.RunObject(tb, kubectl.New("describe", "pod", tt.object, "-n", "demo"), exists)
+			})
+			if got := r.skipped != ""; got != tt.wantSkip {
+				t.Errorf("skipped %q, want skip %v", r.skipped, tt.wantSkip)
+			}
+			if got := strings.Join(r.errs, "\n"); !strings.Contains(got, tt.wantErr) || (tt.wantErr == "" && got != "") {
+				t.Errorf("errors %q, want %q", got, tt.wantErr)
+			}
+			if checked != tt.wantChecked {
+				t.Errorf("exists checked %v, want %v", checked, tt.wantChecked)
 			}
 		})
 	}
@@ -259,12 +307,51 @@ func TestShown(t *testing.T) {
 	}
 }
 
+// TestShownMerges: a command shown by several sources keeps what any of
+// them knows about it, and one source running what another skips is an
+// error.
+func TestShownMerges(t *testing.T) {
+	t.Parallel()
+
+	var s kubectltest.Shown
+	logs := kubectl.New("logs", "-f", "web", "-c", "app")
+	exec := kubectl.New("exec", "-it", "web", "--", "sh")
+	r := call(t, func(tb testing.TB) {
+		s.Add(tb, "tail prompt", logs)
+		s.AddObject(tb, "logs view", logs, func() bool { return false })
+		s.AddFailing(tb, "picker", logs, kubectltest.FailWaitingToStart)
+		s.AddSkip(tb, "picker", exec, "interactive")
+		s.Add(tb, "somewhere", exec)
+	})
+	if len(r.errs) != 1 || !strings.Contains(r.errs[0], "skips it") {
+		t.Errorf("errors %q, want one for the skip conflict", r.errs)
+	}
+	it := s.Items()[0]
+	if it.Exists == nil || it.Exists() || it.Fails != kubectltest.FailWaitingToStart || len(it.Sources) != 3 {
+		t.Errorf("merged item %+v", it)
+	}
+}
+
+// TestRunAllGoneWithADocumentedFailure: a command with a documented
+// failure about an object the cluster deleted is skipped, not failed.
+func TestRunAllGoneWithADocumentedFailure(t *testing.T) {
+	t.Parallel()
+
+	var s kubectltest.Shown
+	cmd := kubectl.New("logs", "gone", "-c", "app")
+	s.AddObject(t, "logs view", cmd, func() bool { return false })
+	s.AddFailing(t, "picker", cmd, kubectltest.FailWaitingToStart)
+	g := kubectltest.NewGate(t, kubectltest.Config{Session: kubectltest.PinnedSession("/clusters/demo", "default"), LookPath: self(t)})
+	g.RunAll(t, &s)
+}
+
 func TestRunAll(t *testing.T) {
 	t.Parallel()
 
 	var s kubectltest.Shown
 	s.Add(t, "pods", kubectl.New("get", "pods", "-A"))
 	s.Add(t, "events", kubectl.New("events", "-A"))
+	s.AddObject(t, "pods", kubectl.New("describe", "pod", "web"), func() bool { return true })
 	s.AddSkip(t, "forwards", kubectl.New("port-forward", "pod/web", "8080:80"), "binds a port")
 	newGate(t, t, "true").RunAll(t, &s)
 }
