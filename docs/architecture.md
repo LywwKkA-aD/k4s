@@ -17,7 +17,8 @@ internal/tui ─────────────► views/* ─────�
   router, chrome, history,    (siblings   │
   prompts, exec, recap         never      ├──► async, status, overlay,
                                import     │    pager, filter, stale,
-                               each other)│    viz, styles, keys
+                               each other)│    viz, styles, keys,
+                                          │    columns
                                           ▼
           k8s, k8s/dash, kubectl, forwards, cluster, sanitize   (core)
 ```
@@ -177,6 +178,19 @@ release, the distribution, the middle of the context name, then the host.
 After every view switch the root sends itself a `relayoutMsg` that
 re-delivers a body-sized `WindowSizeMsg`; a synthetic `tea.WindowSizeMsg`
 would shrink the stored height by the chrome on every switch.
+
+The root wraps a body line wider than the screen, so the list views keep
+theirs within it: `internal/tui/columns` lays each table out on every
+resize and every new set of rows. A column is as wide as the longest cell
+it shows (title included); when the cells do not fit, flexible columns
+(names, messages) give way first, then the others down to their minimum,
+then whole columns leave in a fixed order (`kubectl get nodes -o wide`
+drops from the right). A cut cell ends in `…`, or keeps its end
+(`nginx-59f9…-b6bs7`) where names differ there. Only the drawn cells are
+cut; the rows' objects stay raw. A height change places the cursor again
+from the top, since the table keeps its scroll offset and could leave the
+cursor row off screen. `tuitest.CheckListLayout` holds every list to one
+screen line per row and the cursor row on screen at widths 40 to 250.
 
 The status row (`internal/tui/status`) holds one message:
 
