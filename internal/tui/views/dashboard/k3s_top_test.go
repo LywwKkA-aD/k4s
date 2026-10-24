@@ -220,7 +220,8 @@ func TestTopPodsDenied(t *testing.T) {
 }
 
 // TestK3sAndTopPodsSummaries: the medium strip lists the components, the
-// accordion's lines count them and name the busiest pods by workload.
+// accordion's lines count every line panel 6 lists and name the busiest
+// pods by workload.
 func TestK3sAndTopPodsSummaries(t *testing.T) {
 	t.Parallel()
 
@@ -228,7 +229,32 @@ func TestK3sAndTopPodsSummaries(t *testing.T) {
 	requireAll(t, medium, []string{"6 k3s        ● coredns 1/1  ● traefik 1/1  ● metrics-server 1/1  ● local-path 1/1  ○ servicelb off"}, nil)
 	compact := tuitest.Screen(mount(t, newFeed(busyK3s), 80, 18))
 	requireAll(t, compact, []string{
-		"6 k3s        ● 4/4 components · ○ servicelb off · ◆ etcd 4h ago",
+		"6 k3s        ● 4/4 components · ○ servicelb off · ● helm 2/2 · ◆ etcd 4h ago",
 		"7 top pods   ◆ prometheus-k8s-0 1420m · payments-api 910m · ingest 770m",
 	}, nil)
+	serviceLB := func() dash.Snapshot {
+		s := busyK3s()
+		s.K3s.ServiceLB = dash.ServiceLBRow{State: dash.StateOK, Ready: 2, Total: 2, Cmd: s.K3s.ServiceLB.Cmd}
+		s.K3s.Etcd = dash.EtcdRow{}
+		return s
+	}
+	requireAll(t, tuitest.Screen(mount(t, newFeed(serviceLB), 80, 18)),
+		[]string{"6 k3s        ● 4/4 components · ● servicelb 2/2 · ● helm 2/2"}, []string{"etcd"})
+}
+
+// TestK3sOutOfReach: on k3s, a panel 6 hidden because kube-system is out
+// of reach says so with the probe, not that the cluster may not be k3s.
+func TestK3sOutOfReach(t *testing.T) {
+	t.Parallel()
+
+	base := func() dash.Snapshot {
+		s := busyK3s()
+		s.K3s = dash.K3sPanel{Hidden: "no kube-system access", CanI: kc("auth", "can-i", "list", "deployments", "-n", "kube-system"), Cmd: s.K3s.Cmd}
+		return s
+	}
+	_, out := press(t, mount(t, newFeed(base), wideW, wideH), "6")
+	msg, ok := tuitest.Find[views.StatusMsg](out)
+	if !ok || msg.Text != "6 k3s: kube-system is not readable · kubectl auth can-i list deployments -n kube-system" {
+		t.Fatalf("6 without kube-system:\n%s", tuitest.Describe(out))
+	}
 }

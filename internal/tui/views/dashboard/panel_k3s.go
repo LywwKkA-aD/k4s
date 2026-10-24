@@ -154,8 +154,9 @@ func k3sBody(f frame, h int) panelBody {
 	return body
 }
 
-// k3sSummary is panel 6 on one line, for the accordion: components ready,
-// ServiceLB when off, and the etcd snapshot.
+// k3sSummary is panel 6 on one line, for the accordion: one part per
+// kind of line the panel lists, each saying what it counts: components
+// ready, ServiceLB, the helm charts and the etcd snapshot.
 func k3sSummary(f frame) string {
 	k := f.snap.K3s
 	if !k.Shown {
@@ -169,8 +170,22 @@ func k3sSummary(f frame) string {
 		worst = max(worst, c.Sev)
 	}
 	parts := []string{f.paint(markOf(worst)) + fmt.Sprintf(" %d/%d components", ok, len(k.Components))}
-	if k.ServiceLB.State == dash.StateAbsent {
+	switch lb := k.ServiceLB; lb.State {
+	case dash.StateAbsent:
 		parts = append(parts, f.paint(markOff)+" servicelb off")
+	case dash.StateOK:
+		m := markOK
+		if lb.Ready < lb.Total {
+			m = markWarn
+		}
+		parts = append(parts, f.paint(m)+fmt.Sprintf(" servicelb %d/%d", lb.Ready, lb.Total))
+	}
+	if h := k.Helm; readable(h.Avail) {
+		m := markOK
+		if h.Failed > 0 {
+			m = markErr
+		}
+		parts = append(parts, f.paint(m)+fmt.Sprintf(" helm %d/%d", len(h.Charts)-h.Failed, len(h.Charts)))
 	}
 	if e := k.Etcd; e.Shown && e.Known {
 		parts = append(parts, f.paint(markFact)+" etcd "+ago(e.Ago)+" ago")

@@ -14,5 +14,5 @@
 ╰──────────────────────────────────────────────────────────────────────────────╯
    4 workloads  ● 65/65 ready                                                   
    5 events     ◆ 2 warnings in 1h · Unhealthy · DNSConfigForming               
-   6 k3s        ● 4/4 components · ○ servicelb off · ◆ etcd 4h ago              
+   6 k3s        ● 4/4 components · ○ servicelb off · ● helm 2/2 · ◆ etcd 4h ago 
    7 top pods   ◆ prometheus-k8s-0 1420m · payments-api 910m · ingest 770m      

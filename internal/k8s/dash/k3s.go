@@ -116,6 +116,7 @@ func deriveK3s(st store, led Ledger, scope Scope, distro string, now time.Time) 
 	inScope := scope.Namespace == "" || scope.Namespace == kubeSystem
 	if !inScope || led[Deployments].State != StateOK {
 		p.Hidden = "no kube-system access"
+		p.CanI = canIList("deployments", kubeSystem, true)
 		return p
 	}
 	p.Shown = true

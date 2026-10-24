@@ -8,6 +8,7 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/k8s/dash"
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -275,27 +276,35 @@ func (m Model) jump(p dash.Panel) (views.View, tea.Cmd) {
 	case placed || p == dash.PanelOverview:
 		return m.focusOn(m.mem.focus.at(p))
 	case !m.present(p) || m.lay.w == 0:
-		return m, statusCmd(status.Info, hiddenText(p, m.shown()))
+		return m, statusCmd(status.Info, m.hiddenText(p))
 	}
 	f := m.mem.focus.at(p)
 	f.zoom = p
 	next, cmd := m.focusOn(f)
 	if d, ok := next.(Model); ok && d.lay.zoom != p {
-		return d, statusCmd(status.Info, hiddenText(p, m.shown()))
+		return d, statusCmd(status.Info, m.hiddenText(p))
 	}
 	return next, cmd
 }
 
 // hiddenText says why panel p is not on screen.
-func hiddenText(p dash.Panel, sh shown) string {
-	name := panelLabel(p)
+func (m Model) hiddenText(p dash.Panel) string {
+	name, sh, k := panelLabel(p), m.shown(), m.mem.snap.K3s
 	switch {
+	case p == dash.PanelK3s && !sh.k3s && k.Hidden == "no kube-system access":
+		return joinNotes(name+": kube-system is not readable", m.command(k.CanI))
 	case p == dash.PanelK3s && !sh.k3s:
-		return name + ": not a k3s cluster, or kube-system is not readable"
+		return name + ": not a k3s cluster"
 	case p == dash.PanelTopPods && !sh.top:
 		return name + ": no metrics-server"
 	}
 	return name + " is hidden at this size: widen the terminal"
+}
+
+// command is c as the status row prints it for pasting, with the flags
+// this session needs.
+func (m Model) command(c dash.Cmd) string {
+	return kubectl.Decorate(toKubectl(c), m.session).String()
 }
 
 func statusCmd(level status.Level, text string) tea.Cmd {

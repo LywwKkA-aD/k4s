@@ -131,7 +131,7 @@ func TestJumpToAMissingPanel(t *testing.T) {
 
 	m, out := press(t, mount(t, newFeed(nsScopedEKS), 120, 34), "6")
 	msg, ok := tuitest.Find[views.StatusMsg](out)
-	if !ok || !strings.Contains(msg.Text, "6 k3s: not a k3s cluster") {
+	if !ok || msg.Text != "6 k3s: not a k3s cluster" {
 		t.Fatalf("6 on EKS:\n%s", tuitest.Describe(out))
 	}
 	if got := command(m); got != "≈ kubectl get nodes,pods,deploy,sts,ds -n shop" {

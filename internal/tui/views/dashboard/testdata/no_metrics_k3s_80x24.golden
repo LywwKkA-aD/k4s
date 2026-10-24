@@ -15,4 +15,4 @@
 ╰─────────────────────────────────────── +2 · 6 need attention · 2 restarting ─╯
    4 workloads  ▲ 61/65 ready · ▲ 1 job failed · ○ 1 cronjob suspended          
    5 events     △ 10 warnings in 1h · BackOff ×4 · FailedMount · FailedScheduli…
-   6 k3s        ● 4/4 components · ○ servicelb off · ◆ etcd 4h ago              
+   6 k3s        ● 4/4 components · ○ servicelb off · ● helm 2/2 · ◆ etcd 4h ago 

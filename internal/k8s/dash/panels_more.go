@@ -122,6 +122,7 @@ type NodeRow struct {
 type K3sPanel struct {
 	Shown      bool
 	Hidden     string // why it is hidden: "not k3s" or "no kube-system access"
+	CanI       Cmd    // the probe for kube-system, while hidden for want of access
 	Cmd        Cmd    // kubectl get deploy,ds -n kube-system
 	Components []Component
 	ServiceLB  ServiceLBRow
