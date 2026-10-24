@@ -55,7 +55,7 @@ func TestRefreshWhileFetchingIsIgnored(t *testing.T) {
 func TestRefreshKeepsTheScroll(t *testing.T) {
 	t.Parallel()
 
-	m := loadedPod(t, 100, 12)
+	m := loadedPod(t)
 	m, _ = tuitest.Drive(t, m, tuitest.Press("pgdown"))
 	before := tuitest.Screen(m)
 	if strings.HasPrefix(before, "Name:") {

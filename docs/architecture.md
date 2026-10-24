@@ -82,7 +82,7 @@ The root looks for optional interfaces on top:
 
 | Interface              | What the root does with it                                   |
 | ---------------------- | ------------------------------------------------------------ |
-| `Stateful`, `Restorer` | keeps a `views.State` (committed filter, row key, cursor, paused watch, mode, sort) in the history entry, and hands it to a freshly built view before `Init` on Esc |
+| `Stateful`, `Restorer` | keeps a `views.State` (committed filter, row key, cursor, paused watch, mode, sort; for describe and YAML the line, search and match) in the history entry, and hands it to a freshly built view before `Init` on Esc |
 | `BackHandler`          | asks the view first on Esc: a list clears a kept filter, describe and YAML a search, the dashboard steps zoom → row → panel |
 | `Selection`            | `o` asks it for the object under the cursor and opens its YAML |
 | `mapper` (unexported, `internal/tui/help.go`) | its `HelpMap()` adds a map of the view's parts to the help popup; the dashboard has one |

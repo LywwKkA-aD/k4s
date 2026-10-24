@@ -2,8 +2,8 @@ package views
 
 import tea "charm.land/bubbletea/v2"
 
-// State is how a list view looked when the user left it, so that Esc
-// brings it back the same way. It is a plain comparable value: the zero
+// State is how a list or text view looked when the user left it, so that
+// Esc brings it back the same way. It is a plain comparable value: the zero
 // State is a fresh view, and the root never restores it.
 type State struct {
 	// Filter is the committed "/" query, "" for none. A query still being
@@ -22,6 +22,10 @@ type State struct {
 	// and its sort column; "" is that view's default.
 	Mode string
 	Sort string
+	// Line is the first line a text view (describe, YAML) showed. Such a
+	// view keeps its committed search in Filter and the match it was on in
+	// Cursor.
+	Line int
 }
 
 // WithoutSelection returns s without its row: the state :ns <name> carries

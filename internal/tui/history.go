@@ -100,10 +100,10 @@ func (m Model) entryOf(v views.View) (historyEntry, bool) {
 		return historyEntry{}, false
 	case describe.Model:
 		ref, _ := v.Selected()
-		return historyEntry{view: viewDescribe, namespace: m.namespace, ref: ref}, true
+		return historyEntry{view: viewDescribe, namespace: m.namespace, ref: ref, state: v.State()}, true
 	case yamlview.Model:
 		ref, _ := v.Selected()
-		return historyEntry{view: viewYAML, namespace: m.namespace, ref: ref}, true
+		return historyEntry{view: viewYAML, namespace: m.namespace, ref: ref, state: v.State()}, true
 	}
 	if !isRebuildableView(v.Title()) {
 		return historyEntry{}, false

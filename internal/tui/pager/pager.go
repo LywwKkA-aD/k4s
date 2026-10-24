@@ -72,6 +72,11 @@ type Model struct {
 	// current indexes matches.
 	matches []int
 	current int
+
+	// resume is where Resume asked the reader to land once text arrives;
+	// resuming is set until it has.
+	resume   Mark
+	resuming bool
 }
 
 // New returns an empty pager.
@@ -95,20 +100,21 @@ func (m Model) SetSize(width, height int) Model {
 	return m.rewrap()
 }
 
-// SetContent shows text from the top. A committed search carries over to
-// the new text.
+// SetContent shows text from the top, or where Resume asked. A committed
+// search carries over to the new text.
 func (m Model) SetContent(text string) Model {
 	m.raw = text
 	m = m.rewrap()
 	m.vp.GotoTop()
-	return m
+	return m.resumed()
 }
 
-// Refresh shows fresh text for the same object where the reader was,
-// clamped to the new end. A committed search carries over.
+// Refresh shows fresh text for the same object where the reader was, or
+// where Resume asked, clamped to the new end. A committed search carries
+// over.
 func (m Model) Refresh(text string) Model {
 	m.raw = text
-	return m.rewrap()
+	return m.rewrap().resumed()
 }
 
 // CapturesKeys reports whether the search prompt is open; the host then
@@ -209,7 +215,7 @@ func (m Model) commit(query string) Model {
 		return m.relayout().step(1)
 	}
 	m.query = query
-	m.pattern = regexp.MustCompile("(?i)" + regexp.QuoteMeta(query))
+	m.pattern = patternOf(query)
 	m = m.rewrap()
 	m.current = 0
 	return m.show()

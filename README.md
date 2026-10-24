@@ -327,7 +327,8 @@ the pods of a rollout join; `kubectl logs -l` does not follow new pods.
 | `esc`                       | clear the search, then back                |
 
 `o` in describe opens the object's YAML; in the YAML view it fetches it
-again. Describe runs `kubectl describe` with the footer's exact flags and
+again. Esc brings describe back where you left it, search included.
+Describe runs `kubectl describe` with the footer's exact flags and
 says in its title who wrote the text (`via kubectl v1.36.0` or
 `built-in`).
 

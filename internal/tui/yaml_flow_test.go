@@ -103,6 +103,38 @@ func TestOFromDescribeAndBack(t *testing.T) {
 	requireView(t, m, "deployments")
 }
 
+// TestEscFromYAMLBringsDescribeBackAsLeft: describe left scrolled, with a
+// search on, comes back from its YAML where the reader was: the same line,
+// the same search and match, so n goes on from there.
+func TestEscFromYAMLBringsDescribeBackAsLeft(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name string
+		keys []tea.Msg
+	}{
+		{name: "at the end with a search", keys: then(tuitest.Keys("/"), []tea.Msg{tuitest.Type("sidecar"), tuitest.Enter()}, tuitest.Keys("G"))},
+		{name: "scrolled", keys: tuitest.Keys("pgdown", "down")},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m, _ := tuitest.Drive(t, started(t, tuitest.NewFakeClient(t)), then(colon("pods"), tuitest.Keys("down", "enter"), tc.keys)...)
+			left, title := tuitest.Screen(m), viewName(m)
+			if !strings.HasPrefix(title, "pod · multi-0 · built-in · ") || strings.HasSuffix(title, "top · ↓ more") {
+				t.Fatalf("describe did not scroll: view = %q", title)
+			}
+			m, _ = tuitest.Drive(t, m, tuitest.Press("o"), tuitest.Esc())
+			if got := viewName(m); got != title {
+				t.Errorf("Esc from YAML: view = %q, want %q", got, title)
+			}
+			if back := tuitest.Screen(m); back != left {
+				t.Errorf("describe came back as:\n%s\nwant as left:\n%s", back, left)
+			}
+		})
+	}
+}
+
 // TestOAgainInYAMLReloadsInPlace: o in the YAML view fetches it again and
 // does not stack a second copy under Esc.
 func TestOAgainInYAMLReloadsInPlace(t *testing.T) {

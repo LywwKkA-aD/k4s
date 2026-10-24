@@ -112,7 +112,8 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   level depends on colour.
 - Esc brings a list back as it was left: its filter, the row under the
   cursor, watch, and top's mode and sort. Esc on a kept filter clears it
-  first.
+  first. Describe and YAML come back at the line they were left on, with
+  their search and the match it was on.
 - Logs:
   - Deployment and service logs look for their pods again every 10 s while
     the view is open, so the pods of a rollout join the stream

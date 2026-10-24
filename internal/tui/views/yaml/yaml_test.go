@@ -213,6 +213,25 @@ func TestYAMLSearchAndBack(t *testing.T) {
 	}
 }
 
+// TestYAMLRestoresWhereItWasLeft: the State taken on leaving brings a
+// fresh YAML view back to the same line, search and match once the object
+// is fetched again.
+func TestYAMLRestoresWhereItWasLeft(t *testing.T) {
+	t.Parallel()
+
+	r := ref("pod", tuitest.NamespaceDemo, tuitest.PodMulti)
+	left, _ := tuitest.Mount(t, yaml.New(tuitest.NewFakeClient(t), r), 100, 10)
+	if st := left.State(); st != (views.State{}) {
+		t.Errorf("a YAML view at the top keeps %+v", st)
+	}
+	left, _ = tuitest.Drive(t, left, tuitest.Press("/"), tuitest.Type("name"), tuitest.Enter(), tuitest.Press("n"), tuitest.Press("down"))
+	restored, _ := yaml.New(tuitest.NewFakeClient(t), r).Restore(left.State())
+	back, _ := tuitest.Mount(t, restored.(yaml.Model), 100, 10)
+	if got, want := tuitest.Screen(back), tuitest.Screen(left); got != want {
+		t.Errorf("restored:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 func TestYAMLStaticContract(t *testing.T) {
 	t.Parallel()
 
