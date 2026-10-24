@@ -35,22 +35,26 @@ depguard keeps two rules in `make lint`:
 
 `main` runs, in order:
 
-1. `cli.Parse`: flags; `--help` and `--version` exit before anything
+1. The garbage collector's target: `GOGC=50` unless the environment sets
+   `GOGC` (`cmd/k4s/gc.go`). An idle dashboard's heap is small, and the
+   default of 100 lets it double between collections; 50 keeps it 1.5 to
+   2 MB smaller for a few more short collections.
+2. `cli.Parse`: flags; `--help` and `--version` exit before anything
    touches the terminal or a kubeconfig.
-2. `styles.Init`: the theme from `--theme`, `K4S_THEME` and `NO_COLOR`.
+3. `styles.Init`: the theme from `--theme`, `K4S_THEME` and `NO_COLOR`.
    It decides whether the program will ask the terminal for its
    background.
-3. `logsink.Open()`, then `sink.Install()`: klog, `HandleError` and API
+4. `logsink.Open()`, then `sink.Install()`: klog, `HandleError` and API
    warnings go to `k4s.log` before the first clientset is built (client-go
    captures stderr for credential plugins at build time).
-4. `startup.Open`: the kubeconfig lookup (flag, `$KUBECONFIG`,
+5. `startup.Open`: the kubeconfig lookup (flag, `$KUBECONFIG`,
    `~/.kube/config`, then `/etc/rancher/k3s/k3s.yaml` on Linux) and the
    starting namespace (`-A`, else `-n`, else the context's, else all). It
    makes no API call.
-5. `startup.Preflight` (unless `--no-preflight`): only for contexts with an
+6. `startup.Preflight` (unless `--no-preflight`): only for contexts with an
    exec or auth-provider plugin, run once on the plain terminal so a login
    prompt can show, bounded at 30 s.
-6. `tea.NewProgram` with `tea.WithFPS(20)`. After it returns, `main`
+7. `tea.NewProgram` with `tea.WithFPS(20)`. After it returns, `main`
    prints the exit recap, the held plugin output and the log summary.
 
 ## The views contract

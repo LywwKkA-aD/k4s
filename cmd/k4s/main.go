@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"os/signal"
+	"runtime/debug"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -25,6 +26,9 @@ const exitInterrupted = 130
 const renderFPS = 20
 
 func main() {
+	if percent, ok := gcTarget(os.LookupEnv); ok {
+		debug.SetGCPercent(percent)
+	}
 	// Flags come first: --version and --help must not touch the terminal
 	// or load a kubeconfig.
 	opts, proceed, code := cli.Parse(os.Args[1:], os.Getenv, os.Stdout, os.Stderr)

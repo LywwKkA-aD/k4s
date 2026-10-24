@@ -229,6 +229,8 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 - A screen that did not change is no longer composed again after every
   message: the root hands back the frame it drew last, about ten times
   cheaper, which lowers idle CPU.
+- k4s runs the garbage collector at `GOGC=50` unless `GOGC` is set, which
+  keeps an idle dashboard 1.5 to 2 MB smaller in memory.
 
 ### Fixed
 
