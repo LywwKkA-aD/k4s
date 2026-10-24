@@ -112,15 +112,18 @@ func TestEnterOnASuggestion(t *testing.T) {
 	}
 }
 
-// TestLogsOnRows: l on a pod row opens the tail prompt for that pod; on a
-// row that is not a pod it says there are no logs.
+// TestLogsOnRows: l on a pod row opens the tail prompt for that pod, its
+// one container named once the pod is looked up (the row names none); on
+// a row that is not a pod it says there are no logs.
 func TestLogsOnRows(t *testing.T) {
 	t.Parallel()
 
-	_, out := press(t, mount(t, newFeed(busyK3s), wideW, wideH), "3", "down", "l")
+	const xk2lp = "payments-worker-6c9f7d8b5-xk2lp"
+	c := tuitest.NewFakeClient(t, tuitest.WithObjects(tuitest.Pod("shop", xk2lp, nil, "worker")))
+	_, out := press(t, mountOn(t, c, newFeed(busyK3s), wideW, wideH), "3", "down", "l")
 	want := views.TailPromptRequestMsg{
-		Namespace: "shop", Pods: []string{"payments-worker-6c9f7d8b5-xk2lp"},
-		Target: views.ResourceRef{Kind: "pod", Namespace: "shop", Name: "payments-worker-6c9f7d8b5-xk2lp"},
+		Namespace: "shop", Pods: []string{xk2lp}, Container: "worker",
+		Target: views.ResourceRef{Kind: "pod", Namespace: "shop", Name: xk2lp},
 	}
 	if !tuitest.Contains(out, want) {
 		t.Fatalf("l on a pod row:\n%s", tuitest.Describe(out))

@@ -151,7 +151,9 @@ func TestAnOffComponentPointsAtThePanel(t *testing.T) {
 func TestTopPodsPanel(t *testing.T) {
 	t.Parallel()
 
-	m := mount(t, newFeed(busyK3s), wideW, wideH)
+	// l looks the pod up, since panel 7 names no container.
+	c := tuitest.NewFakeClient(t, tuitest.WithObjects(tuitest.Pod("monitoring", "prometheus-k8s-0", nil, "prometheus")))
+	m := mountOn(t, c, newFeed(busyK3s), wideW, wideH)
 	requireAll(t, tuitest.Screen(m), []string{
 		"7 top pods ├", "by cpu",
 		"NAMESPACE/POD", "CPU(cores)", "MEMORY",
@@ -184,7 +186,7 @@ func TestTopPodsPanel(t *testing.T) {
 		t.Fatalf("enter on a top pod:\n%s", tuitest.Describe(out))
 	}
 	_, out = press(t, m, "l")
-	if _, ok := tuitest.Find[views.TailPromptRequestMsg](out); !ok {
+	if req, ok := tuitest.Find[views.TailPromptRequestMsg](out); !ok || req.Container != "prometheus" {
 		t.Fatalf("l on a top pod:\n%s", tuitest.Describe(out))
 	}
 	m, _ = press(t, m, "s")

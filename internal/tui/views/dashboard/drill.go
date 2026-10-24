@@ -143,15 +143,21 @@ func (m Model) enterHint() string {
 
 // onLogs is l: the tail prompt for the pod under the cursor or for the
 // pod a next suggestion reads logs of, or the logs of the pods of the
-// deployment under the cursor (deploy_logs.go).
+// deployment under the cursor (deploy_logs.go). A pod row that names no
+// container is looked up first (pod_logs.go).
 func (m Model) onLogs() (views.View, tea.Cmd) {
 	if m.client == nil {
 		return m, nil
 	}
 	f := m.mem.focus
 	r, onRow := f.selected(m.rows(f.panel))
-	if _, ok := m.suggestionAt(); !ok && onRow && r.deployment() {
-		return m.startDeployLogs(r.target)
+	if _, ok := m.suggestionAt(); !ok && onRow && !r.gone {
+		switch {
+		case r.deployment():
+			return m.startDeployLogs(r.target)
+		case r.pod() && r.container == "":
+			return m.startPodLogs(r.target)
+		}
 	}
 	m = m.dropLogs()
 	if sg, ok := m.suggestionAt(); ok {

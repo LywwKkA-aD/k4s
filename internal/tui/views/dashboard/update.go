@@ -29,10 +29,8 @@ func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 		return m.onTick(msg)
 	case async.Result[refresh]:
 		return m.onRefresh(msg)
-	case async.Result[k8s.LogTarget]:
-		return m.onDeployLogs(msg)
-	case logsResolvingMsg:
-		return m, m.onLogsResolving(msg)
+	case async.Result[k8s.LogTarget], async.Result[k8s.Containers], logsResolvingMsg:
+		return m.onLogsReply(msg)
 	case tea.FocusMsg:
 		return m.onTerminalFocus(false)
 	case tea.BlurMsg:
@@ -53,6 +51,20 @@ func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 		return m, nil
 	case tea.KeyPressMsg:
 		return m.onKey(msg)
+	}
+	return m, nil
+}
+
+// onLogsReply hands l's resolve and lookup replies, and the note that one
+// is slow, to their handlers (deploy_logs.go, pod_logs.go).
+func (m Model) onLogsReply(msg tea.Msg) (views.View, tea.Cmd) {
+	switch msg := msg.(type) {
+	case async.Result[k8s.LogTarget]:
+		return m.onDeployLogs(msg)
+	case async.Result[k8s.Containers]:
+		return m.onPodLogs(msg)
+	case logsResolvingMsg:
+		return m, m.onLogsResolving(msg)
 	}
 	return m, nil
 }

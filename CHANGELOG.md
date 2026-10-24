@@ -288,6 +288,10 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 
 ### Fixed
 
+- On the dashboard, `l` on a pod row that names no container (panel 7's
+  top pods) looks the pod up as `:pods` does, so a pod with several
+  containers opens the container picker instead of a stream kubectl ends
+  with `a container name must be specified`.
 - `o` with nothing under the cursor warns as the view's other row keys do
   (`△ no pod selected`); on a dashboard row that stands for many objects
   (the jobs and cron lines, a summary line) it says there is no single
