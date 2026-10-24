@@ -57,7 +57,7 @@ func TestResumeWaitsForTheText(t *testing.T) {
 	if got := back.Position(); got != "end" {
 		t.Errorf("Position = %q, want end", got)
 	}
-	if got := feed(t, back, tuitest.Press("g")).Refresh(text(50)).Position(); got != "top · ↓ more" {
+	if got := feed(t, back, tuitest.Press("g")).Refresh(text(50)).Position(); got != "top" {
 		t.Errorf("a second Refresh moved the reader again: Position = %q", got)
 	}
 	short := pager.New().SetSize(40, 10).Resume(left.Mark()).Refresh(text(12))

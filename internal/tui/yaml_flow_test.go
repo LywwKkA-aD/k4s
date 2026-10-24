@@ -121,7 +121,7 @@ func TestEscFromYAMLBringsDescribeBackAsLeft(t *testing.T) {
 			t.Parallel()
 			m, _ := tuitest.Drive(t, started(t, tuitest.NewFakeClient(t)), then(colon("pods"), tuitest.Keys("down", "enter"), tc.keys)...)
 			left, title := tuitest.Screen(m), viewName(m)
-			if !strings.HasPrefix(title, "pod · multi-0 · built-in · ") || strings.HasSuffix(title, "top · ↓ more") {
+			if !strings.HasPrefix(title, "pod · multi-0 · built-in · ") || strings.HasSuffix(title, "· top") {
 				t.Fatalf("describe did not scroll: view = %q", title)
 			}
 			m, _ = tuitest.Drive(t, m, tuitest.Press("o"), tuitest.Esc())

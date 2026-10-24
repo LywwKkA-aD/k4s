@@ -300,7 +300,9 @@ func (m Model) barView() string {
 }
 
 // Position is where the view is in the text, for the host's title: ""
-// when it all fits, "top · ↓ more", "45%" or "end".
+// when it all fits, else "top", "45%", " 5%" or "end". Every one is three
+// cells wide, so the header that ends in it does not gain or drop a part
+// as the reader scrolls.
 func (m Model) Position() string {
 	switch {
 	case m.vp.AtTop() && m.vp.AtBottom():
@@ -308,7 +310,7 @@ func (m Model) Position() string {
 	case m.vp.AtBottom():
 		return "end"
 	case m.vp.AtTop():
-		return "top · ↓ more"
+		return "top"
 	}
-	return fmt.Sprintf("%d%%", int(m.vp.ScrollPercent()*100))
+	return fmt.Sprintf("%2d%%", min(int(m.vp.ScrollPercent()*100), 99))
 }

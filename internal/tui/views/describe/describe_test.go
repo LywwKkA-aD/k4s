@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views/describe"
 )
@@ -137,19 +139,26 @@ func TestDescribeFailures(t *testing.T) {
 	}
 }
 
+// TestDescribeScrollIndicator: the title says where the view is, and is
+// as wide at every line, so the header around it never gains or drops a
+// part while scrolling.
 func TestDescribeScrollIndicator(t *testing.T) {
 	t.Parallel()
 
 	m, _ := tuitest.Mount(t, describe.New(tuitest.NewFakeClient(t), describe.KindPod, tuitest.NamespaceDemo, tuitest.PodMulti), 80, 5)
-	if got := m.Title(); !strings.HasSuffix(got, "· top · ↓ more") {
-		t.Errorf("long content at the top: Title = %q", got)
+	top := m.Title()
+	if !strings.HasSuffix(top, "· top") {
+		t.Errorf("long content at the top: Title = %q", top)
 	}
-	m, _ = tuitest.Drive(t, m, tuitest.Press("down"))
-	if got := m.Title(); !strings.HasSuffix(got, "%") {
-		t.Errorf("scrolled into the middle: Title = %q", got)
-	}
-	for range 20 {
-		m, _ = tuitest.Drive(t, m, tuitest.Press("pgdown"))
+	for i := 0; i < 200 && !strings.HasSuffix(m.Title(), "· end"); i++ {
+		m, _ = tuitest.Drive(t, m, tuitest.Press("down"))
+		got := m.Title()
+		if ansi.StringWidth(got) != ansi.StringWidth(top) {
+			t.Fatalf("Title %q is %d cells, at the top %q is %d", got, ansi.StringWidth(got), top, ansi.StringWidth(top))
+		}
+		if !strings.HasSuffix(got, "%") && !strings.HasSuffix(got, "· end") {
+			t.Fatalf("scrolled into the middle: Title = %q", got)
+		}
 	}
 	if got := m.Title(); !strings.HasSuffix(got, "· end") {
 		t.Errorf("scrolled to the bottom: Title = %q", got)

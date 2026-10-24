@@ -76,7 +76,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   namespaces, nodes and events. It is built in-process and leaves out
   `managedFields`, as kubectl does.
 - Describe and YAML scroll with `↑`/`↓`, `pgup`/`pgdn`, `g` and `G`, and
-  search with `/`, `n` and `N`; Esc clears a search before it leaves.
+  search with `/`, `n` and `N`; Esc clears a search before it leaves. The
+  title says where you are (`top`, `45%`, `end`) in three cells, so the
+  header does not change while you scroll.
 - `:events` (`:ev`): `kubectl events`, newest first. `W` keeps only the
   warnings (`--types=Warning`), Enter describes the object an event is
   about, `/` filters.

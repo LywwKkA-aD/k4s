@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/LywwKkA-aD/k4s/internal/tui/pager"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
@@ -42,6 +43,30 @@ func sized(content string, w, h int) pager.Model {
 	return pager.New().SetSize(w, h).SetContent(content)
 }
 
+// TestPositionHasOneWidth: top, every percentage and end are as wide, so
+// a title that ends in the position keeps its width while scrolling.
+func TestPositionHasOneWidth(t *testing.T) {
+	t.Parallel()
+
+	m := sized(text(1000), 40, 10)
+	seen := map[string]bool{}
+	for i := 0; i < 1000 && m.Position() != "end"; i++ {
+		seen[m.Position()] = true
+		m = feed(t, m, tuitest.Press("down"))
+	}
+	seen[m.Position()] = true
+	for pos := range seen {
+		if w := ansi.StringWidth(pos); w != 3 {
+			t.Errorf("Position %q is %d cells, want 3", pos, w)
+		}
+	}
+	for _, want := range []string{"top", " 5%", "50%", "end"} {
+		if !seen[want] {
+			t.Errorf("scrolling never showed %q", want)
+		}
+	}
+}
+
 func TestPositionFollowsTheScroll(t *testing.T) {
 	t.Parallel()
 
@@ -49,7 +74,7 @@ func TestPositionFollowsTheScroll(t *testing.T) {
 		t.Errorf("content that fits: Position = %q, want none", got)
 	}
 	m := sized(text(50), 40, 10)
-	if got := m.Position(); got != "top · ↓ more" {
+	if got := m.Position(); got != "top" {
 		t.Errorf("at the top: Position = %q", got)
 	}
 	m = feed(t, m, tuitest.Press("down"))
