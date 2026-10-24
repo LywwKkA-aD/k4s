@@ -59,6 +59,7 @@ func (m Model) frame() frame {
 		hist:     m.mem.hist,
 		focus:    m.mem.focus,
 		since:    m.mem.since,
+		watched:  !m.mem.since.IsZero() && m.mem.since.Equal(m.mem.looked),
 		ctx:      clean(m.client.Context),
 		distro:   m.hintDistro(),
 		session:  m.session,

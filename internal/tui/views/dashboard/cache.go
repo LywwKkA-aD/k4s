@@ -27,6 +27,7 @@ type renderKey struct {
 	focus       focus
 	lay         layoutKey
 	since       time.Time
+	watched     bool
 	changed     time.Time
 	paused      bool
 	pausedAt    time.Time
@@ -61,7 +62,7 @@ func keyOf(f frame, l layout) renderKey {
 		hash: f.snap.Hash, scope: f.snap.Scope, caps: f.snap.Caps, daily: f.snap.Daily.Cmd.String(),
 		loaded: f.loaded, focus: f.focus,
 		lay:   layoutKey{w: l.w, h: l.h, sh: l.sh, open: l.open, zoom: l.zoom},
-		since: f.since, changed: f.changed, paused: f.paused, pausedAt: f.pausedAt,
+		since: f.since, watched: f.watched, changed: f.changed, paused: f.paused, pausedAt: f.pausedAt,
 		staleSince: f.staleSince, retry: f.retry, hint: f.hint, beat: f.beat, prog: f.prog, glow: f.glow,
 		toast: f.toast.tok, ringLen: len(f.ring), fresh: len(f.fresh),
 		histAt: f.hist.sampledAt, notOKAt: f.hist.notOKAt, topByMemory: f.topByMemory, distro: f.distro,

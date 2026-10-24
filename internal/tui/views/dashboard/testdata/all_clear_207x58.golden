@@ -1,4 +1,4 @@
-›█ ▄ █ █ ▄▀▀   ● all clear since 14:02  3/3 nodes Ready · 185 pods · 65/65 workloads · 2 warnings in 1h                                                                          ◆ changed 14:02:00 · watch 5s 
+›█ ▄ █ █ ▄▀▀   ● all clear · watched since 14:02  3/3 nodes Ready · 185 pods · 65/65 workloads · 2 warnings in 1h                                                                ◆ changed 14:02:00 · watch 5s 
  █▀▄ ▀▀█ ▄▄▀   ▸ command of the day  kubectl get pods -A '--field-selector=status.phase!=Running,status.phase!=Succeeded'   which pods are neither running nor done?                                           
 ╭─┤ 1 cluster ├───────────────────────────────────────────── ◆ k3s ─╮╭─┤ 2 nodes ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────── 3/3 Ready ─╮
 │ ● api        ready · 8/8 checks · etcd ok                         ││   NODE         ROLES               STATUS  CPU                ≈5m                 MEMORY             ≈5m                    PODS  AGE  │

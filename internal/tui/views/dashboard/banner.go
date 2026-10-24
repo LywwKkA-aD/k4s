@@ -135,7 +135,7 @@ func verdict(f frame, w int) string {
 		// what to do about it are the whole verdict, cut to fit.
 		return cutText(f.paint(markErr)+" "+clean(v.Auth), w)
 	case v.AllClear:
-		return fitFacts(f.paint(markOK)+" "+f.verdictWord("all clear")+scopeWords(f.snap)+" since "+clock(f.since), clearFacts(f.snap), w)
+		return fitFacts(f.paint(markOK)+" "+f.verdictWord("all clear")+scopeWords(f.snap)+sinceWords(f), clearFacts(f.snap), w)
 	}
 	lead := bannerNotes(f)
 	if len(v.Chips) == 0 {
@@ -166,6 +166,16 @@ func scopeWords(s dash.Snapshot) string {
 		return ""
 	}
 	return " in ns " + clean(s.Scope.Namespace)
+}
+
+// sinceWords say since when all is clear: " since 14:02" when k4s saw it
+// turn clear, " · watched since 14:02" when it was clear from k4s's first
+// look, which says nothing about before.
+func sinceWords(f frame) string {
+	if f.watched {
+		return " · watched since " + clock(f.since)
+	}
+	return " since " + clock(f.since)
 }
 
 // clearFacts are what k4s saw when all is clear: "3/3 nodes Ready · 185

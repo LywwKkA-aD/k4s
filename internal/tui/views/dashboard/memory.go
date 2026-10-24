@@ -29,6 +29,9 @@ type Memory struct {
 	loaded bool
 	hist   history
 	since  time.Time // the first all-clear snapshot of the current run
+	// looked is the wall time of the first snapshot of this scope: a run
+	// of all clear that starts there tells only since when k4s watched.
+	looked time.Time
 	focus  focus
 	paused bool
 	// pausedAt is when watch went off; changed is the wall time of the
@@ -89,7 +92,7 @@ func (mem Memory) rescoped(ns string) Memory {
 	mem.ns = ns
 	mem.snap = mem.snap.Rescope(dash.Scope{Namespace: ns, Context: mem.client.ContextNamespace})
 	mem.hist = mem.hist.rescoped()
-	mem.since = time.Time{}
+	mem.since, mem.looked = time.Time{}, time.Time{}
 	mem.ring, mem.fresh = nil, nil
 	mem.focus.row, mem.focus.index = "", 0
 	return mem
@@ -104,6 +107,9 @@ func (mem Memory) with(s dash.Snapshot) Memory {
 	mem.fresh = freshRows(mem.fresh, mem.snap, s, mem.loaded)
 	mem.snap = s
 	mem.hist = mem.hist.fold(s)
+	if mem.looked.IsZero() {
+		mem.looked = s.At
+	}
 	mem.since = allClearSince(mem.since, s)
 	if !mem.loaded && mem.focus.expanded == dash.PanelOverview {
 		mem.focus.expanded = firstOpen(s)

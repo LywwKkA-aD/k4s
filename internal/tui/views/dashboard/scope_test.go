@@ -42,7 +42,7 @@ func TestAScopedDashboardSaysSo(t *testing.T) {
 	}{
 		{
 			name: "all clear", base: scoped(allClear, "k4s-demo"), w: wideW, h: wideH,
-			want: []string{"● all clear in ns k4s-demo since 14:02", "PODS IN NS"},
+			want: []string{"● all clear in ns k4s-demo · watched since 14:02", "PODS IN NS"},
 			not:  []string{"112/250", "41/110"},
 		},
 		{
@@ -55,7 +55,7 @@ func TestAScopedDashboardSaysSo(t *testing.T) {
 		},
 		{
 			name: "every namespace", base: allClear, w: wideW, h: wideH,
-			want: []string{"● all clear since 14:02", "112/250"},
+			want: []string{"● all clear · watched since 14:02", "112/250"},
 			not:  []string{"◆ ns", "PODS IN NS"},
 		},
 		{

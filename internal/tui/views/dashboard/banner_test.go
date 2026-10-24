@@ -185,14 +185,21 @@ func TestHintsOnSuggestions(t *testing.T) {
 
 // TestAllClearBanner: with nothing to fix the verdict says since when and
 // what k4s saw, and the second row is the command of the day: a cursor
-// stop whose command y copies.
+// stop whose command y copies. Clear from k4s's first look, the time is
+// only when k4s began watching, and the verdict says so.
 func TestAllClearBanner(t *testing.T) {
 	t.Parallel()
+
+	f := newFeed(busyK3s)
+	recovered := mount(t, f, wideW, wideH)
+	f.set(allClear)
+	recovered = advance(t, recovered, f, 5*time.Second)
+	requireAll(t, tuitest.Screen(recovered), []string{"● all clear since 14:02  3/3 nodes Ready"}, []string{"watched"})
 
 	m := mount(t, newFeed(allClear), wideW, wideH)
 	screen := tuitest.Screen(m)
 	requireAll(t, screen, []string{
-		"● all clear since 14:02  3/3 nodes Ready · 185 pods · 65/65 workloads · 2 warnings in 1h",
+		"● all clear · watched since 14:02  3/3 nodes Ready · 185 pods · 65/65 workloads · 2 warnings in 1h",
 		"▸ command of the day  " + dailyCmd + "   which pods are neither running nor done?",
 		"● nothing needs attention",
 	}, []string{"▲ attention", "△ attention"})

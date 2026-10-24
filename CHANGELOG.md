@@ -36,7 +36,8 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   - The banner answers whether the cluster is healthy: a verdict
     (`▲ attention` when something fails, `△ attention` when the worst is
     waiting, followed by what is wrong; or `● all clear since hh:mm` with
-    what k4s saw), up to five `▸ next` suggestions, each an exact read-only
+    what k4s saw, `● all clear · watched since hh:mm` when it was clear
+    from k4s's first look), up to five `▸ next` suggestions, each an exact read-only
     kubectl command with the question it answers, and a command of the day
     when nothing needs a fix.
   - Seven numbered panels: 1 cluster (API readiness, version and

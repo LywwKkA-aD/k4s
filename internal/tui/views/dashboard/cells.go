@@ -21,7 +21,10 @@ type frame struct {
 	hist   history
 	focus  focus
 	since  time.Time
-	ctx    string // kubeconfig context name, cleaned
+	// watched is set when since is k4s's first look at this scope, so the
+	// all-clear verdict claims no more than k4s saw.
+	watched bool
+	ctx     string // kubeconfig context name, cleaned
 	// distro words the hints that depend on the distribution.
 	distro cluster.Distro
 	// session decorates the commands the body prints for pasting.
