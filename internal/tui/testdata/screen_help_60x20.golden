@@ -4,16 +4,16 @@
 │                                                          │
 │   help   ? / Esc close                                   │
 │   global  q quit  ^c quit  esc back  : command  o yam…   │
-│   view: dashboard                                        │
-│     tab/0-7  panel                                       │
-│     ←→       neighbour                                   │
-│     ↑↓       row                                         │
-│     r        refresh                                     │
-│     w        5s                                          │
-│   : home pods ns deploy svc events nodes ctx top pf      │
+│   view: dashboard · a larger terminal shows its map      │
+│     tab/shift+tab  next / previous panel                 │
+│     0-7            jump to a panel, 0 the banner         │
+│     ←→             neighbouring panel                    │
+│     ↑↓ k/j         rows; on the banner, the suggestio…   │
+│     enter          open the panel's view, describe th…   │
+│     l              logs of a pod or deployment row       │
+│   …                                                      │
 │                                                          │
 ╰──────────────────────────────────────────────────────────╯
-
 ────────────────────────────────────────────────────────────
  esc/?/q close
  ≈ kubectl get nodes,pods,deploy,sts,ds -A

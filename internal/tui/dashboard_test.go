@@ -114,9 +114,14 @@ func TestHelpShowsTheDashboardMap(t *testing.T) {
 
 	// The popup does not scroll: where it would not fit whole, the
 	// commands go down to one row first, so the map stays.
-	short, _ := tuitest.Drive(t, started(t, tuitest.NewFakeClient(t)), tuitest.Press("?"))
+	short, _ := tuitest.Drive(t, started(t, tuitest.NewFakeClient(t)), tuitest.Resize(screenW, 46), tuitest.Press("?"))
 	requireScreen(t, short, "view: dashboard", "dashboard map", "cluster · "+readyzCommand, ": home pods ns")
 	refuteScreen(t, short, ":forwards")
+
+	// Shorter still, the map goes, and the view's title says where it is.
+	shorter, _ := tuitest.Drive(t, started(t, tuitest.NewFakeClient(t)), tuitest.Press("?"))
+	requireScreen(t, shorter, "view: dashboard · a larger terminal shows its map", ": home pods ns")
+	refuteScreen(t, shorter, "dashboard map", "cluster · "+readyzCommand)
 }
 
 // TestColorProfileReachesTheNextDashboard: the program reports the colour

@@ -182,6 +182,43 @@ func TestEnterHintOnTheBannerNeedsItsPanel(t *testing.T) {
 	}
 }
 
+// TestHelpKeysListEveryKey: help lists every dashboard key, as the
+// README's Dashboard table does, wherever the cursor is and whatever the
+// layout; w says its state in words, never the compact hint's bare 5s.
+func TestHelpKeysListEveryKey(t *testing.T) {
+	t.Parallel()
+
+	want := []string{"tab/shift+tab", "0-7", "←→", "↑↓ k/j", "enter", "l", "z", "s", "r", "w", "esc"}
+	cases := []struct {
+		name  string
+		w, h  int
+		keys  []string
+		watch string
+	}{
+		{name: "the banner, wide", w: wideW, h: wideH, watch: "watch on or off · every 5s"},
+		{name: "a pod row, compact", w: 80, h: 18, keys: []string{"3", "down"}, watch: "watch on or off · every 5s"},
+		{name: "paused", w: wideW, h: wideH, keys: []string{"w"}, watch: "watch on or off · paused"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m, _ := press(t, mount(t, newFeed(busyK3s), tc.w, tc.h), tc.keys...)
+			var got []string
+			descs := map[string]string{}
+			for _, b := range m.HelpKeys() {
+				got = append(got, b.Help().Key)
+				descs[b.Help().Key] = b.Help().Desc
+			}
+			if strings.Join(got, " ") != strings.Join(want, " ") {
+				t.Errorf("help keys = %v, want %v", got, want)
+			}
+			if descs["w"] != tc.watch {
+				t.Errorf("w = %q, want %q", descs["w"], tc.watch)
+			}
+		})
+	}
+}
+
 func TestHelpMapListsThePanels(t *testing.T) {
 	t.Parallel()
 

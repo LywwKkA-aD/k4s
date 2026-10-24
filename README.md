@@ -252,7 +252,9 @@ footer lists its keys instead.
 
 The panels, by key: `1` cluster, `2` nodes, `3` pods, `4` workloads,
 `5` events, `6` k3s (on k3s only), `7` top pods (with metrics-server).
-`?` lists each with its kubectl command.
+`?` lists every key above and, on a terminal tall enough, each panel with
+its kubectl command; on a smaller one it says the map needs a larger
+terminal.
 
 ### Lists
 

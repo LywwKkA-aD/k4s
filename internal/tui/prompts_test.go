@@ -183,10 +183,10 @@ func TestHelpPopup(t *testing.T) {
 		not   []string
 	}{
 		{
-			// The popup fits the body: with the dashboard's own keys and its
-			// map it lists every command from 49 rows.
+			// The popup fits the body: with every dashboard key and its map
+			// it lists every command from 70 rows.
 			name:  "dashboard",
-			setup: []tea.Msg{tuitest.Resize(screenW, 49)},
+			setup: []tea.Msg{tuitest.Resize(screenW, 70)},
 			want:  []string{"help", "global", "force quit", "command bar", "commands", ":pods", "po, pod", ":forwards", ":ns <name>", ":<list> <ns>", "? / Esc close", "view: dashboard"},
 		},
 		{

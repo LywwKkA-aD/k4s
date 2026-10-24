@@ -21,18 +21,25 @@ const (
 	commandsRow  = ": home pods ns deploy svc events nodes ctx top pf"
 	commandsFull = ":ns <name>"
 	dashMap      = "dashboard map"
+	mapNote      = "view: dashboard · a larger terminal shows its map"
 )
 
 // TestHelpFitsTheBody: the popup does not scroll, so it is always whole
 // on the body, its border and its title row with the close hint. Where
 // the body is short it loses, in this order: the commands down to one
-// row, the view's map, the tmux note, the global keys down to one row and
-// the blank rows. The view's own keys stay; a body too short even then
-// cuts them inside the border.
+// row, the view's map (the view's title then says a larger terminal
+// shows it), the tmux note, the global keys down to one row, the blank
+// rows and the commands row. The view's own keys stay, every dashboard
+// key among them; a body too short even then cuts them inside the
+// border.
 func TestHelpFitsTheBody(t *testing.T) {
 	t.Parallel()
 
-	dashboardKeys := []string{"view: dashboard", "tab/0-7  panel", "↑↓       row", "r        refresh", "w        5s"}
+	dashboardKeys := []string{
+		"view: dashboard", "tab/shift+tab  next / previous panel", "0-7            jump to a panel",
+		"z              zoom the panel", "l              logs of a pod", "s              sort top pods",
+		"w              watch on or off · every 5s", "esc            leave the zoom, then the row, the panel",
+	}
 	podsKeys := []string{"view: pods", "describe", "port-forward", "/      filter", "r      refresh"}
 	cases := []struct {
 		view          string
@@ -43,21 +50,27 @@ func TestHelpFitsTheBody(t *testing.T) {
 		{
 			view: "dashboard", width: 80, height: 70,
 			wants: append([]string{yamlRow, tmuxNote, dashMap, ":pods", commandsFull}, dashboardKeys...),
+			nots:  []string{mapNote},
 		},
 		{
 			view: "dashboard", width: 80, height: 46,
 			wants: append([]string{yamlRow, tmuxNote, dashMap, commandsRow}, dashboardKeys...),
-			nots:  []string{commandsFull},
+			nots:  []string{commandsFull, mapNote},
 		},
 		{
-			view: "dashboard", width: 80, height: 30,
-			wants: append([]string{yamlRow, tmuxNote, commandsRow}, dashboardKeys...),
+			view: "dashboard", width: 120, height: 40,
+			wants: append([]string{yamlRow, tmuxNote, commandsRow, mapNote}, dashboardKeys...),
 			nots:  []string{dashMap, commandsFull},
 		},
 		{
-			view: "dashboard", width: 80, height: 24,
-			wants: append([]string{globalRow, commandsRow}, dashboardKeys...),
+			view: "dashboard", width: 80, height: 30,
+			wants: append([]string{globalRow, commandsRow, mapNote}, dashboardKeys...),
 			nots:  []string{yamlRow, tmuxNote, dashMap, commandsFull},
+		},
+		{
+			view: "dashboard", width: 80, height: 24,
+			wants: append([]string{globalRow, mapNote}, dashboardKeys...),
+			nots:  []string{yamlRow, tmuxNote, dashMap, commandsFull, commandsRow, "…"},
 		},
 		{
 			view: "pods", input: colon("pods"), width: 80, height: 46,
@@ -127,7 +140,7 @@ func TestHelpRefitsOnResize(t *testing.T) {
 		from, to    int
 		wants, nots []string
 	}{
-		{name: "shrinks", from: 70, to: 24, wants: []string{commandsRow}, nots: []string{commandsFull, dashMap}},
+		{name: "shrinks", from: 70, to: 24, wants: []string{mapNote}, nots: []string{commandsFull, dashMap}},
 		{name: "grows", from: 24, to: 70, wants: []string{commandsFull, dashMap}},
 	}
 	for _, tc := range cases {

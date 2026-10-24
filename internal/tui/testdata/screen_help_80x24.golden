@@ -1,23 +1,23 @@
  k4s · ctx fake · ns ALL · dashboard
 ────────────────────────────────────────────────────────────────────────────────
-
       ╭──────────────────────────────────────────────────────────────────╮
       │                                                                  │
       │   help   ? / Esc close                                           │
-      │                                                                  │
       │   global  q quit  ^c quit  esc back  : command  o yaml  y copy   │
-      │                                                                  │
-      │   view: dashboard                                                │
-      │     tab/0-7  panel                                               │
-      │     ←→       neighbour                                           │
-      │     ↑↓       row                                                 │
-      │     r        refresh                                             │
-      │     w        5s                                                  │
-      │                                                                  │
-      │   : home pods ns deploy svc events nodes ctx top pf              │
+      │   view: dashboard · a larger terminal shows its map              │
+      │     tab/shift+tab  next / previous panel                         │
+      │     0-7            jump to a panel, 0 the banner                 │
+      │     ←→             neighbouring panel                            │
+      │     ↑↓ k/j         rows; on the banner, the suggestions          │
+      │     enter          open the panel's view, describe the row       │
+      │     l              logs of a pod or deployment row               │
+      │     z              zoom the panel, and back                      │
+      │     s              sort top pods by cpu or memory (panel 7)      │
+      │     r              refresh every source now                      │
+      │     w              watch on or off · every 5s                    │
+      │     esc            leave the zoom, then the row, the panel       │
       │                                                                  │
       ╰──────────────────────────────────────────────────────────────────╯
-
 ────────────────────────────────────────────────────────────────────────────────
  esc/?/q close
  ≈ kubectl get nodes,pods,deploy,sts,ds -A

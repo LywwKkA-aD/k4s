@@ -38,25 +38,19 @@ func (m Model) helpPage() overlay.HelpPage {
 // this order:
 //
 //  1. the commands' aliases: one row names the views ":" opens;
-//  2. the view's map;
+//  2. the view's map, which the view's title then says a larger terminal
+//     shows;
 //  3. the tmux note under y;
 //  4. the global keys' rows: one row names them, as the footer does;
-//  5. the blank rows between sections.
+//  5. the blank rows between sections;
+//  6. the commands' row (":" still opens the bar, which names some).
 //
 // The view's own keys stay whole to the last, since the footer's hints
 // lose them first on a small terminal.
 func (m Model) helpPages() []overlay.HelpPage {
-	var view, viewMap []overlay.HelpSection
 	// A title can name an object (describe, yaml), as in the header.
 	title := sanitize.Line(m.current.Title())
-	if vh := viewHelp(m.current.Help()); len(vh) > 0 {
-		view = []overlay.HelpSection{{Title: "view: " + title, Entries: vh}}
-	}
-	if mp, ok := m.current.(mapper); ok {
-		if entries := viewHelp(mp.HelpMap()); len(entries) > 0 {
-			viewMap = []overlay.HelpSection{{Title: title + " map", Entries: entries}}
-		}
-	}
+	view, mapless, viewMap := m.viewHelpSections(title)
 	global := overlay.HelpSection{Title: "global", Entries: globalHelp(m)}
 	noted := overlay.HelpSection{Title: "global", Entries: append(globalHelp(m), tmuxNote)}
 	commands, oneRow := overlay.HelpSection{Title: "commands", Entries: commandHelp()}, commandRow()
@@ -67,11 +61,45 @@ func (m Model) helpPages() []overlay.HelpPage {
 	return []overlay.HelpPage{
 		page(false, one(noted), view, viewMap, one(commands)),
 		page(false, one(noted), view, viewMap, one(oneRow)),
-		page(false, one(noted), view, one(oneRow)),
-		page(false, one(global), view, one(oneRow)),
-		page(false, one(globalRow(m)), view, one(oneRow)),
-		page(true, one(globalRow(m)), view, one(oneRow)),
+		page(false, one(noted), mapless, one(oneRow)),
+		page(false, one(global), mapless, one(oneRow)),
+		page(false, one(globalRow(m)), mapless, one(oneRow)),
+		page(true, one(globalRow(m)), mapless, one(oneRow)),
+		page(true, one(globalRow(m)), mapless),
 	}
+}
+
+// viewHelpSections are the view's keys, all of them where it lists more
+// than its footer hints (fullHelper), as a section; the same section for
+// the pages without the view's map, whose title says a larger terminal
+// shows it; and the map, if the view has one.
+func (m Model) viewHelpSections(title string) (view, mapless, viewMap []overlay.HelpSection) {
+	keys := m.current.Help()
+	if f, ok := m.current.(fullHelper); ok {
+		keys = f.HelpKeys()
+	}
+	vh := viewHelp(keys)
+	if mp, ok := m.current.(mapper); ok {
+		if entries := viewHelp(mp.HelpMap()); len(entries) > 0 {
+			viewMap = []overlay.HelpSection{{Title: title + " map", Entries: entries}}
+		}
+	}
+	if len(vh) == 0 {
+		return nil, nil, viewMap
+	}
+	view = []overlay.HelpSection{{Title: "view: " + title, Entries: vh}}
+	mapless = view
+	if len(viewMap) > 0 {
+		mapless = []overlay.HelpSection{{Title: "view: " + title + " · a larger terminal shows its map", Entries: vh}}
+	}
+	return view, mapless, viewMap
+}
+
+// fullHelper is a view whose help lists more keys than its footer hints:
+// the dashboard hints only the keys that act where the cursor is, and
+// its help lists them all.
+type fullHelper interface {
+	HelpKeys() []key.Binding
 }
 
 // mapper is a view with a map of its parts for the help popup: the

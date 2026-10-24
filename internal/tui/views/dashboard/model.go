@@ -216,6 +216,27 @@ func (m Model) Help() []key.Binding {
 	return append(out, m.keys.refresh, key.NewBinding(key.WithKeys("w"), key.WithHelp("w", m.watchHint())))
 }
 
+// HelpKeys lists every dashboard key for the help popup, as the README's
+// Dashboard table does: Help is the footer's hints, which leave out a key
+// where it does nothing. w says its state in words, never the compact
+// layouts' bare "5s".
+func (m Model) HelpKeys() []key.Binding {
+	b := func(k, desc string) key.Binding { return key.NewBinding(key.WithKeys(k), key.WithHelp(k, desc)) }
+	return []key.Binding{
+		b("tab/shift+tab", "next / previous panel"),
+		b("0-7", "jump to a panel, 0 the banner"),
+		b("←→", "neighbouring panel"),
+		b("↑↓ k/j", "rows; on the banner, the suggestions"),
+		b("enter", "open the panel's view, describe the row"),
+		b("l", "logs of a pod or deployment row"),
+		b("z", "zoom the panel, and back"),
+		b("s", "sort top pods by cpu or memory (panel 7)"),
+		b("r", "refresh every source now"),
+		b("w", "watch on or off · "+m.watchState()),
+		b("esc", "leave the zoom, then the row, the panel"),
+	}
+}
+
 // HelpMap lists the panels for the help popup: the key that focuses each
 // one, its name and its kubectl command, decorated for this session like
 // the footer's. Every panel the cluster has is listed: one the size
@@ -257,17 +278,25 @@ func (m Model) watchHint() string {
 }
 
 // watchNote is the status w answers with, since a narrow footer cuts its
-// hint: "watch paused", or "watch on · every 5s" at the cadence the hint
-// shows, "(slow API)" while stretched.
+// hint: "watch paused", or "watch on · every 5s".
 func (m Model) watchNote() string {
 	if !m.poll.Enabled() {
 		return "watch paused"
 	}
-	note := "watch on · every " + seconds(m.cadence)
-	if m.slowed {
-		note += " (slow API)"
+	return "watch on · " + m.watchState()
+}
+
+// watchState is the watch in words: "paused", or "every 5s" at the
+// cadence the hint shows, "(slow API)" while stretched.
+func (m Model) watchState() string {
+	if !m.poll.Enabled() {
+		return "paused"
 	}
-	return note
+	state := "every " + seconds(m.cadence)
+	if m.slowed {
+		state += " (slow API)"
+	}
+	return state
 }
 
 // CapturesKeys implements views.View: nothing on the dashboard takes typed

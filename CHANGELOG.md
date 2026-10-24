@@ -264,7 +264,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   instead of the view's.
 - Help closes on `?`, Esc or `q`; any other key closes it and does what it
   does without help open. It always fits the screen, dropping detail on a
-  small terminal.
+  small terminal; the view's keys go last. On the dashboard it lists
+  every key (not only those of the focused panel), and says when the panel
+  map was left out for lack of room.
 - Exec runs exactly the footer's command, without a shell, and uses
   `k3s kubectl` when `kubectl` is not on `PATH`.
 - `:ctx` lists and loads contexts from the kubeconfig k4s started with.
