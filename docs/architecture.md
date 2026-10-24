@@ -503,7 +503,22 @@ cluster unless asked to.
   403, 404, 503, a server that never answers). The dashboard's
   request-budget tests count requests and decoded bytes per minute against
   a counting test API server.
-- **Against a cluster.** A few read-only tests run only when
-  `K4S_CLUSTER_KUBECONFIG` points at one (the logs ones also need
-  `-tags cluster`). `make idle-cpu` runs `bin/k4s` on a pty against
-  `make demo` and reports CPU and RSS over 40 s.
+- **Against a cluster.** `make test-cluster` is the release gate on
+  `make demo`. Tests behind the `cluster` build tag (the cluster comes in
+  `K4S_CLUSTER_KUBECONFIG`) build every command a footer shows as k4s
+  does: each list's `Command()` in every scope and toggle, the root's
+  prompts and views fed the requests each row emits (describe, YAML, the
+  container picker, the tail prompt, the logs view with `--previous`), the
+  dashboard walked panel by panel and row by row, and every command of a
+  live snapshot, also with every source denied or absent, plus each
+  command of the day. `internal/kubectl/kubectltest` then checks that the
+  drawn line splits back into the argv under POSIX rules (without a
+  shell), that the verb is on an allow-list kept apart from the product's,
+  and runs the argv through `kubectl.Runner` with the kubeconfig pinned:
+  exit 0, or still streaming after 3 s. A multi-pod logs footer also has
+  `kubectl get pods -l '<selector>'` match the pods k4s resolved. Exec,
+  debug and port-forward are listed as not run; kubectl's own refusals in
+  a state k4s shows without an error (top pods where no pod reports
+  metrics, logs of a container that never started) are documented. `make
+  ci` lints and vets the tagged files. `make idle-cpu` runs `bin/k4s` on a
+  pty against `make demo` and reports CPU and RSS over 40 s.
