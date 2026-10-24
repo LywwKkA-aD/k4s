@@ -24,10 +24,19 @@ func idOf(r podRow) podID { return podID{r.name, r.namespace, r.node} }
 
 // crashMemory is what to remember after a pods list: every pod crashing
 // now, and every pod remembered that runs again but is still settling,
-// with the crash k4s last saw. It is a new map; pods that left are gone.
+// with the crash k4s last saw. It is a new map; pods that left are gone,
+// and pods the list does not tell apart (two db-0 on one node, across all
+// namespaces) are not remembered, so one's crash never sticks to another.
 func crashMemory(prev map[podID]string, rows []podRow, now time.Time) map[podID]string {
+	seen := make(map[podID]int, len(rows))
+	for _, r := range rows {
+		seen[idOf(r)]++
+	}
 	out := map[podID]string{}
 	for _, r := range rows {
+		if seen[idOf(r)] > 1 {
+			continue
+		}
 		c := classOf(r.status, r.ready, r.readyOf, r.readyOK)
 		if c == ClassCrash {
 			out[idOf(r)] = r.status

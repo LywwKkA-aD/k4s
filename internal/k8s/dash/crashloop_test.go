@@ -110,3 +110,24 @@ func TestCrashMemoryForgetsWhatLeft(t *testing.T) {
 		t.Fatalf("memory = %v: a running pod never seen crashing was remembered", again)
 	}
 }
+
+// TestCrashMemorySkipsPodsItCannotTellApart: across all namespaces a
+// Table row has no namespace, so two db-0 pods on one node look alike;
+// one's crash must not stick to the other, so neither is remembered.
+func TestCrashMemorySkipsPodsItCannotTellApart(t *testing.T) {
+	t.Parallel()
+
+	crashing := loopPod("CrashLoopBackOff", 0, 9, sec)
+	crashing.name, crashing.namespace = "db-0", ""
+	fine := loopPod("Running", 1, 2, time.Minute)
+	fine.name, fine.namespace = "db-0", ""
+	st := store{pods: []podRow{crashing, fine}}
+	st.crashing = crashMemory(nil, st.pods, fixedNow)
+	if len(st.crashing) != 0 {
+		t.Fatalf("memory = %v, want nothing for pods it cannot tell apart", st.crashing)
+	}
+	p := derivePods(st, Ledger{}, Scope{}, fixedNow)
+	if len(p.Problems) != 1 || p.Problems[0].Status != "CrashLoopBackOff" {
+		t.Fatalf("problems = %+v, want only the crashing db-0", p.Problems)
+	}
+}
