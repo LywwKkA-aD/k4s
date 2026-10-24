@@ -6,6 +6,7 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/cluster"
 	"github.com/LywwKkA-aD/k4s/internal/k8s/dash"
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 )
 
 // The degraded states (§4, §10.5): a source that is denied shows — and the
@@ -130,7 +131,7 @@ func metricsLines(f frame) []string {
 		if notDiscovered(f.snap) {
 			why = "metrics.k8s.io is not in discovery"
 		}
-		out := []string{f.paint(markOff) + " no metrics-server: " + why, "  " + cluster.MetricsHint(f.distro)}
+		out := []string{f.paint(markOff) + " no metrics-server: " + why, "  " + f.metricsHint()}
 		if notDiscovered(f.snap) {
 			out = append(out, "  "+f.muted("re-checked every 60s and on r"))
 		}
@@ -143,6 +144,17 @@ func metricsLines(f frame) []string {
 		return []string{f.paint(markFact) + " waiting for metrics"}
 	}
 	return []string{f.paint(markOff) + " metrics " + m.State.String()}
+}
+
+// metricsHint is what to do about a missing metrics-server on this
+// distribution; an install command carries the session's flags, so pasted
+// it installs on the cluster k4s shows.
+func (f frame) metricsHint() string {
+	install := cluster.MetricsInstall(f.distro)
+	if install.IsZero() {
+		return cluster.MetricsHint(f.distro)
+	}
+	return "install metrics-server: " + kubectl.Decorate(install, f.session).String()
 }
 
 // nodesDenied is panel 2 for a user who may not list nodes: who was

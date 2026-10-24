@@ -52,6 +52,11 @@ func TestCommandsInTheBodyCarryTheSession(t *testing.T) {
 			},
 			want: "kubectl --context prod auth can-i list pods -A",
 		},
+		{
+			name: "the metrics-server install",
+			base: nsScopedEKS,
+			want: "install metrics-server: kubectl --context prod apply -f https://github.com/kubernetes-sigs/",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
