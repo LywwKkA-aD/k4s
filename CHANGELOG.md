@@ -90,9 +90,10 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   `--kubeconfig` or `--context` that cannot be loaded stops k4s before the
   TUI starts.
 - On exit k4s prints the kubectl commands the session led to (the views
-  opened, describe, logs, exec and port-forward), each once, the 15 most
-  recent, so they stay in the shell's scrollback. `--no-recap` turns it
-  off.
+  opened, describe, logs, exec and port-forward, and the commands a key
+  changed in place, such as `p` in logs or `W` in events), each once, the
+  15 most recent, so they stay in the shell's scrollback. `--no-recap`
+  turns it off.
 - `--theme high-contrast` (or `K4S_THEME=high-contrast`): text at 7:1 and
   borders at 3:1 or better, following the terminal background like `auto`.
 - On a k3s server without `$KUBECONFIG` or `~/.kube/config`, k4s reads

@@ -3,6 +3,7 @@ package tui_test
 import (
 	"bytes"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/LywwKkA-aD/k4s/internal/tui"
@@ -58,5 +59,27 @@ func TestRecapStartsEmpty(t *testing.T) {
 
 	if got := started(t, tuitest.NewFakeClient(t)).Recap(); len(got) != 0 {
 		t.Fatalf("recap = %q, want none", got)
+	}
+}
+
+// A key that changes the view's command in place (W in events, n in top)
+// leads to a command of its own; moving around the dashboard does not.
+func TestRecapNotesCommandsChangedInPlace(t *testing.T) {
+	t.Parallel()
+
+	m := started(t, tuitest.NewFakeClient(t))
+	m, _ = tuitest.Drive(t, m, tuitest.Press("tab"), tuitest.Press("tab"), tuitest.Press("down"))
+	if got := m.Recap(); len(got) != 0 {
+		t.Fatalf("moving around the dashboard recorded %q", got)
+	}
+	m, _ = tuitest.Drive(t, m, then(colon("events"), tuitest.Keys("W"), colon("top"), tuitest.Keys("n"))...)
+	want := []string{
+		"kubectl events -A",
+		"kubectl events -A --types=Warning",
+		"kubectl top pods -A --sort-by=cpu",
+		"kubectl top nodes --sort-by=cpu",
+	}
+	if got := m.Recap(); !slices.Equal(got, want) {
+		t.Fatalf("recap = %q, want %q", got, want)
 	}
 }

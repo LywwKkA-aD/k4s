@@ -250,7 +250,7 @@ func (m Model) onKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 func (m Model) forwardToView(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.current, cmd = m.current.Update(msg)
-	return m, cmd
+	return m.noteViewCommand(), cmd
 }
 
 // relayoutCmd batches the new view's Init() with a relayoutMsg so the
