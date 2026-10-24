@@ -182,7 +182,10 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   --max-log-requests=<m>`, narrowed for a deployment to its ReplicaSets
   with `pod-template-hash in (…)`.
 - API errors are worded by what went wrong: forbidden (with the verb,
-  resource and scope, and the `kubectl auth can-i` that asks the same),
+  resource and scope, and the `kubectl auth can-i` that asks the same; a
+  request made at cluster scope, such as a list of nodes or namespaces,
+  is asked with `-A`, since without it kubectl asks in the context's
+  namespace and can answer `yes` to what the cluster refused),
   unauthorized, login needed, not found, timeout, unreachable, throttled or
   unavailable. A refused `127.0.0.1:6443` off a k3s server points at a
   copied `k3s.yaml`.

@@ -43,7 +43,7 @@ func TestForbiddenIsDataAndParksForFiveMinutes(t *testing.T) {
 	a := newAPIServer(t, busyK3s(fixedNow))
 	a.failTyped("list nodes", apierrors.NewForbidden(schema.GroupResource{Resource: "nodes"}, "", errors.New("RBAC")))
 	s := tickAt(t, a, NewSnapshot(Scope{}), 0)
-	if s.Nodes.Avail.State != StateForbidden || s.Nodes.Avail.CanI.String() != "kubectl auth can-i list nodes" {
+	if s.Nodes.Avail.State != StateForbidden || s.Nodes.Avail.CanI.String() != "kubectl auth can-i list nodes -A" {
 		t.Fatalf("nodes avail = %+v", s.Nodes.Avail)
 	}
 	if s.Nodes.Total != 0 || len(s.Nodes.Rows) != 0 || !s.Verdict.Partial || s.Verdict.AllClear {

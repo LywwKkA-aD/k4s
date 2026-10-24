@@ -67,7 +67,7 @@ func TestClassify(t *testing.T) {
 				Err: forbidden("namespaces", "", `list resource "namespaces" in API group "" at the cluster scope`)},
 			kind:  k8s.KindForbidden,
 			short: "forbidden: list namespaces",
-			hint:  "kubectl auth can-i list namespaces",
+			hint:  "kubectl auth can-i list namespaces -A",
 		},
 		{
 			name:  "forbidden named by the server alone",
@@ -88,7 +88,7 @@ func TestClassify(t *testing.T) {
 			err:   fmt.Errorf("list nodes: %w", forbidden("nodes", "", `list resource "nodes" in API group "" at the cluster scope`)),
 			kind:  k8s.KindForbidden,
 			short: "forbidden: list nodes",
-			hint:  "kubectl auth can-i list nodes",
+			hint:  "kubectl auth can-i list nodes -A",
 		},
 		{
 			name:  "forbidden subresource",

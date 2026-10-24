@@ -81,11 +81,14 @@ func withScope(ns string, args ...string) Cmd {
 	return Cmd{Args: append(out, args[at:]...)}
 }
 
-// canIList is the probe a denied list points at. namespaced resources get
-// -A or -n so the probe asks exactly what the dashboard asked.
+// canIList is the probe a denied list points at, with -A or -n so it asks
+// exactly what the dashboard asked. A cluster-scoped list was asked at
+// cluster scope whatever the dashboard's namespace, and gets -A too:
+// without it kubectl puts the context's namespace in the review, where a
+// RoleBinding that grants the resource answers yes.
 func canIList(resource, ns string, namespaced bool) Cmd {
 	if !namespaced {
-		return kubectl("auth", "can-i", "list", resource)
+		ns = ""
 	}
 	return withScope(ns, "auth", "can-i", "list", resource)
 }

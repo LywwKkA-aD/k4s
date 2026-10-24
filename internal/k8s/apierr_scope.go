@@ -23,9 +23,10 @@ type builtin struct {
 	scope                 Scope
 }
 
-// builtins are the built-in kinds, and k3s's own, that events name or
-// that RBAC refuses most often. Only a ClusterRole grants a cluster-scoped
-// one, and `kubectl auth can-i` asks about it without -A.
+// builtins are the built-in kinds, k3s's own and metrics.k8s.io's, that
+// events name or that RBAC refuses most often. Only a ClusterRole grants
+// a cluster-scoped one; `kubectl auth can-i` still asks about it with -A,
+// which keeps the context's namespace out of the review (see canI).
 var builtins = []builtin{
 	{"Node", "nodes", "", ScopeCluster},
 	{"Namespace", "namespaces", "", ScopeCluster},
@@ -45,6 +46,7 @@ var builtins = []builtin{
 	{"ValidatingWebhookConfiguration", "validatingwebhookconfigurations", "admissionregistration.k8s.io", ScopeCluster},
 	{"CertificateSigningRequest", "certificatesigningrequests", "certificates.k8s.io", ScopeCluster},
 	{"ETCDSnapshotFile", "etcdsnapshotfiles", "k3s.cattle.io", ScopeCluster},
+	{"NodeMetrics", "nodes", "metrics.k8s.io", ScopeCluster},
 
 	{"Pod", "pods", "", ScopeNamespaced},
 	{"Service", "services", "", ScopeNamespaced},
@@ -78,6 +80,7 @@ var builtins = []builtin{
 	{"HelmChartConfig", "helmchartconfigs", "helm.cattle.io", ScopeNamespaced},
 	{"Addon", "addons", "k3s.cattle.io", ScopeNamespaced},
 	{"Plan", "plans", "upgrade.cattle.io", ScopeNamespaced},
+	{"PodMetrics", "pods", "metrics.k8s.io", ScopeNamespaced},
 }
 
 var (

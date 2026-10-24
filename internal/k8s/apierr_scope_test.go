@@ -25,11 +25,14 @@ var clusterScoped = []struct{ resource, group string }{
 	{"mutatingwebhookconfigurations", "admissionregistration.k8s.io"},
 	{"validatingwebhookconfigurations", "admissionregistration.k8s.io"},
 	{"certificatesigningrequests", "certificates.k8s.io"},
+	{"nodes", "metrics.k8s.io"},
 }
 
 // TestClassifyClusterScoped: a resource that lives outside namespaces is
-// asked about without -A, and its refusal is not worded as a list across
-// every namespace, whether the call or only the server names it.
+// asked about with -A, which keeps kubectl from putting the context's
+// namespace in the review (where a RoleBinding answers yes), and its
+// refusal is not worded as a list across every namespace, whether the call
+// or only the server names it.
 func TestClassifyClusterScoped(t *testing.T) {
 	t.Parallel()
 
@@ -51,7 +54,7 @@ func TestClassifyClusterScoped(t *testing.T) {
 				{err: listCall(r.resource, "", forbidden(r.resource, r.group, "no")), want: r.resource},
 			} {
 				got := k8s.ClassifyOnHost(tc.err, false)
-				if got.Short != "forbidden: list "+tc.want || got.Hint != "kubectl auth can-i list "+tc.want || got.AllNamespaces {
+				if got.Short != "forbidden: list "+tc.want || got.Hint != "kubectl auth can-i list "+tc.want+" -A" || got.AllNamespaces {
 					t.Errorf("Classify(%v) = %q %q (all namespaces %v)", tc.err, got.Short, got.Hint, got.AllNamespaces)
 				}
 			}
@@ -76,6 +79,8 @@ func TestKindScope(t *testing.T) {
 		{group: "example.com", kind: "Pod", want: k8s.ScopeUnknown},
 		{group: "example.com", kind: "Widget", want: k8s.ScopeUnknown},
 		{kind: "StorageClass", want: k8s.ScopeUnknown},
+		{group: "metrics.k8s.io", kind: "NodeMetrics", want: k8s.ScopeCluster},
+		{group: "metrics.k8s.io", kind: "PodMetrics", want: k8s.ScopeNamespaced},
 	}
 	for _, tc := range cases {
 		if got := k8s.KindScope(tc.group, tc.kind); got != tc.want {
@@ -105,7 +110,7 @@ func TestEventAndNodeListsNameTheirScope(t *testing.T) {
 	}{
 		{name: "events, all namespaces", err: evErr, text: "forbidden: list events in all namespaces · kubectl auth can-i list events -A", all: true},
 		{name: "events, another namespace", err: otherErr, text: "forbidden: list events in other · kubectl auth can-i list events -n other"},
-		{name: "nodes", err: nodeErr, text: "forbidden: list nodes · kubectl auth can-i list nodes"},
+		{name: "nodes", err: nodeErr, text: "forbidden: list nodes · kubectl auth can-i list nodes -A"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -123,8 +128,9 @@ func TestEventAndNodeListsNameTheirScope(t *testing.T) {
 }
 
 // TestClassifyClusterScopedFromTheServer: what the server alone says about
-// a cluster-scoped request, a subresource included; a custom resource that
-// only shares a built-in name keeps -A, which is harmless for either scope.
+// a cluster-scoped request, a subresource included, is asked about at
+// cluster scope (-A), as is a custom resource that only shares a built-in
+// name.
 func TestClassifyClusterScopedFromTheServer(t *testing.T) {
 	t.Parallel()
 
@@ -135,13 +141,13 @@ func TestClassifyClusterScopedFromTheServer(t *testing.T) {
 			name:  "one node",
 			msg:   `get resource "nodes" in API group "" at the cluster scope`,
 			short: "forbidden: get nodes",
-			hint:  "kubectl auth can-i get nodes",
+			hint:  "kubectl auth can-i get nodes -A",
 		},
 		{
 			name:  "a node's subresource",
 			msg:   `get resource "nodes/proxy" in API group "" at the cluster scope`,
 			short: "forbidden: get nodes/proxy",
-			hint:  "kubectl auth can-i get nodes --subresource=proxy",
+			hint:  "kubectl auth can-i get nodes --subresource=proxy -A",
 		},
 		{
 			name:  "a custom resource that shares a built-in name",

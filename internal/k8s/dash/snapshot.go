@@ -174,7 +174,7 @@ func canIOf(e Endpoint, ns string) Cmd {
 	case Version:
 		return kubectl("auth", "can-i", "get", "/version")
 	case Whoami:
-		return kubectl("auth", "can-i", "create", "selfsubjectreviews")
+		return kubectl("auth", "can-i", "create", "selfsubjectreviews", "-A")
 	}
 	return canIList(e.resource(), ns, e.Namespaced())
 }

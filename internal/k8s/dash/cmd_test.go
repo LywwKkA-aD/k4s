@@ -90,13 +90,51 @@ func TestScopeArgs(t *testing.T) {
 	if got := scopeArgs("shop"); !slices.Equal(got, []string{"-n", "shop"}) {
 		t.Fatalf("scopeArgs(shop) = %q", got)
 	}
-	if got := canIList("nodes", "", false).String(); got != "kubectl auth can-i list nodes" {
+	// A cluster-scoped list is asked at cluster scope: without -A kubectl
+	// asks in the context's namespace, where a RoleBinding answers yes.
+	if got := canIList("nodes", "", false).String(); got != "kubectl auth can-i list nodes -A" {
 		t.Fatalf("cluster-scoped can-i = %q", got)
+	}
+	if got := canIList("nodes", "shop", false).String(); got != "kubectl auth can-i list nodes -A" {
+		t.Fatalf("cluster-scoped can-i in a namespaced dashboard = %q", got)
 	}
 	if got := canIList("pods", "", true).String(); got != "kubectl auth can-i list pods -A" {
 		t.Fatalf("all-namespaces can-i = %q", got)
 	}
 	if got := canIList("pods", "shop", true).String(); got != "kubectl auth can-i list pods -n shop" {
 		t.Fatalf("namespaced can-i = %q", got)
+	}
+}
+
+// TestCanIOfAsksWhatWasDenied: the probe for a denied endpoint asks in the
+// scope the request had. A cluster-scoped resource carries -A, whatever
+// the dashboard's namespace, and a non-resource URL needs no scope.
+func TestCanIOfAsksWhatWasDenied(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		e    Endpoint
+		ns   string
+		want string
+	}{
+		{Pods, "", "kubectl auth can-i list pods -A"},
+		{Pods, "shop", "kubectl auth can-i list pods -n shop"},
+		{PodMetrics, "shop", "kubectl auth can-i list pods.metrics.k8s.io -n shop"},
+		{Nodes, "", "kubectl auth can-i list nodes -A"},
+		{Nodes, "shop", "kubectl auth can-i list nodes -A"},
+		{NodeMetrics, "shop", "kubectl auth can-i list nodes.metrics.k8s.io -A"},
+		{Namespaces, "shop", "kubectl auth can-i list namespaces -A"},
+		{EtcdSnapshots, "", "kubectl auth can-i list etcdsnapshotfiles -A"},
+		{Whoami, "shop", "kubectl auth can-i create selfsubjectreviews -A"},
+		{Readyz, "shop", "kubectl auth can-i get /readyz"},
+		{Version, "", "kubectl auth can-i get /version"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.e.String()+"/"+tc.ns, func(t *testing.T) {
+			t.Parallel()
+			if got := canIOf(tc.e, tc.ns).String(); got != tc.want {
+				t.Fatalf("canIOf(%v, %q) = %q, want %q", tc.e, tc.ns, got, tc.want)
+			}
+		})
 	}
 }

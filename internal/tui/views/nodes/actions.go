@@ -64,7 +64,7 @@ func (e listError) Error() string { return e.text }
 func (e listError) Unwrap() error { return e.err }
 
 // explain words err as the status row does: k8s.Classify's text, which
-// asks `kubectl auth can-i list nodes` of a refused list.
+// asks `kubectl auth can-i list nodes -A` of a refused list.
 func explain(err error) error {
 	if err == nil {
 		return nil

@@ -159,7 +159,7 @@ func TestForbiddenSaysHowToCheck(t *testing.T) {
 	c, cs := k8stest.NewFakeClient(fixture()...)
 	k8stest.RestrictToNamespace(cs, "demo")
 	m, out := mounted(t, c)
-	want := "forbidden: list nodes · kubectl auth can-i list nodes"
+	want := "forbidden: list nodes · kubectl auth can-i list nodes -A"
 	requireStatus(t, out, status.Error, want)
 	screen := tuitest.Screen(m)
 	if !strings.Contains(screen, "nodes unavailable: "+want) || !strings.Contains(screen, "is forbidden") {

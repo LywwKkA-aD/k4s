@@ -189,7 +189,7 @@ func TestMetricsForbiddenNamesTheCanI(t *testing.T) {
 	want := map[string]string{
 		"pods":              "kubectl auth can-i list pods.metrics.k8s.io -A",
 		"pods in namespace": "kubectl auth can-i list pods.metrics.k8s.io -n demo",
-		"nodes":             "kubectl auth can-i list nodes.metrics.k8s.io",
+		"nodes":             "kubectl auth can-i list nodes.metrics.k8s.io -A",
 	}
 	for _, mc := range metricsCalls() {
 		t.Run(mc.name, func(t *testing.T) {

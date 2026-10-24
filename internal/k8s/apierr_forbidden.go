@@ -153,15 +153,14 @@ func (d denial) canI() kubectl.Cmd {
 	if d.subresource != "" {
 		args = append(args, "--subresource="+d.subresource)
 	}
-	switch {
-	case d.namespace != "":
-		args = append(args, "-n", d.namespace)
-	case d.all, d.cluster:
-		// -A is right for a namespaced resource and harmless for a
-		// cluster-scoped one, so it serves when the call is not known.
-		args = append(args, "-A")
+	if d.namespace != "" {
+		return kubectl.New(append(args, "-n", d.namespace)...)
 	}
-	return kubectl.New(args...)
+	// A request without a namespace was made at cluster scope, and so is
+	// asked with -A even for a cluster-scoped resource: without it kubectl
+	// puts the context's namespace in the review, where a RoleBinding that
+	// grants the resource answers yes to a request the cluster refused.
+	return kubectl.New(append(args, "-A")...)
 }
 
 // askable reports whether can-i takes every word of d as written. The
