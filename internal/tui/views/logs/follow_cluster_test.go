@@ -41,14 +41,10 @@ func TestFollowAgainstTheCluster(t *testing.T) {
 	t.Cleanup(func() { _ = m.Close() })
 	m, _ = tuitest.DriveWith(t, driver, m, tuitest.Resize(160, 30))
 	for range 6 {
-		var out []any
 		next, msgs := tuitest.DriveWith(t, driver, m, clock.Advance(followInterval)...)
 		m = next
-		for _, st := range tuitest.All[views.StatusMsg](msgs) {
-			out = append(out, st)
-		}
-		if len(out) > 0 {
-			t.Errorf("a re-resolve said %+v", out)
+		if said := tuitest.All[views.StatusMsg](msgs); len(said) > 0 {
+			t.Errorf("a re-resolve said %+v", said)
 		}
 	}
 	t.Logf("%s\n%s", m.Title(), m.Command().String())
@@ -59,6 +55,9 @@ func TestFollowAgainstTheCluster(t *testing.T) {
 		t.Errorf("a steady minute changed the pods: title %q, want %q", m.Title(), want)
 	}
 	for _, pod := range target.PodNames() {
+		// Streams open on goroutines of their own; on a busy machine the
+		// first may not have opened by now.
+		src.opened(t, pod, 1)
 		if n := src.count(pod); n != 1 {
 			t.Errorf("pod %s was streamed %d times", pod, n)
 		}

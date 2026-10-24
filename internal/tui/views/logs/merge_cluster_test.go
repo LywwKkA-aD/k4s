@@ -4,8 +4,8 @@ package logs
 
 import (
 	"context"
-	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -32,21 +32,8 @@ func TestMergeClusterSmoke(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load kubeconfig: %v", err)
 	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-
 	ns := clusterNamespace()
-	pods, err := client.ListPods(ctx, ns)
-	if err != nil {
-		t.Fatalf("list pods: %v", err)
-	}
-	var names []string
-	for _, p := range pods {
-		if p.Status == "Running" && len(names) < 2 {
-			names = append(names, p.Name)
-		}
-	}
+	names := runningPods(t, client, ns, 2)
 	if len(names) < 2 {
 		t.Skipf("need >=2 running pods in %s, got %d", ns, len(names))
 	}
@@ -56,34 +43,53 @@ func TestMergeClusterSmoke(t *testing.T) {
 	for i, name := range names {
 		s.attach(attachReq{pod: name, attempt: uint64(i + 1), opts: k8s.LogOptions{Tail: 100}})
 	}
+	counts, first := readMerged(s, 8*time.Second, 30)
 
+	for _, n := range names {
+		t.Logf("pod %s: %d lines", n, counts[n])
+	}
+	t.Logf("first %d merged lines:\n%s", len(first), strings.Join(first, "\n"))
+	if counts[names[0]] == 0 || counts[names[1]] == 0 {
+		t.Logf("one pod produced no lines; counts=%v", counts)
+	}
+}
+
+// runningPods names up to n running pods in ns.
+func runningPods(t *testing.T, client *k8s.Client, ns string, n int) []string {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	pods, err := client.ListPods(ctx, ns)
+	if err != nil {
+		t.Fatalf("list pods: %v", err)
+	}
+	var names []string
+	for _, p := range pods {
+		if p.Status == "Running" && len(names) < n {
+			names = append(names, p.Name)
+		}
+	}
+	return names
+}
+
+// readMerged reads the merged lines of s for d: how many each pod sent,
+// and the first keep of them.
+func readMerged(s session, d time.Duration, keep int) (map[string]int, []string) {
 	counts := make(map[string]int)
 	var first []string
-	deadline := time.After(8 * time.Second)
-read:
+	deadline := time.After(d)
 	for {
 		select {
 		case ev := <-s.events:
-			if ev.Line != "" {
-				counts[ev.Pod]++
-				if len(first) < 30 {
-					first = append(first, ev.Pod+": "+ev.Line)
-				}
+			if ev.Line == "" {
+				continue
+			}
+			counts[ev.Pod]++
+			if len(first) < keep {
+				first = append(first, ev.Pod+": "+ev.Line)
 			}
 		case <-deadline:
-			break read
+			return counts, first
 		}
-	}
-
-	for _, n := range names {
-		fmt.Printf("pod %s: %d lines\n", n, counts[n])
-	}
-	fmt.Println("--- first 30 merged lines ---")
-	for _, l := range first {
-		fmt.Println(l)
-	}
-
-	if counts[names[0]] == 0 || counts[names[1]] == 0 {
-		t.Logf("one pod produced no lines; counts=%v", counts)
 	}
 }
