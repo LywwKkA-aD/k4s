@@ -176,10 +176,11 @@ Contexts that log in through a credential plugin (EKS, GKE, OIDC/kubelogin)
 are contacted once before the TUI starts, so an SSO or device-code prompt
 shows up on the plain terminal; it gives up after 30 s. Plugin output while
 the TUI runs is kept in memory and printed after exit, each line once with
-a count for its repeats (`… (×96)`); it is never written to the log file. When a plugin needs a login while k4s owns the terminal
-(after `:ctx`, or after a preflight that failed for want of one), k4s asks
-whether to log in; Enter runs `kubectl version` for that context on the
-plain terminal and comes back.
+a count for its repeats (`… (×96)`); it is never written to the log file.
+When a plugin needs a login while k4s owns the terminal (after `:ctx`, or
+after a preflight that failed for want of one), k4s asks whether to log
+in; Enter runs `kubectl version` for that context on the plain terminal
+and comes back.
 
 ## Commands
 
