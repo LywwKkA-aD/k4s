@@ -17,6 +17,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/filter"
 	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
@@ -51,6 +52,7 @@ type Model struct {
 	health stale.Health
 	loaded bool
 	bodyH  int
+	width  int
 	filter filter.Model
 
 	// tok is the view's mint: the poller runs under its first Token, each
@@ -102,7 +104,7 @@ func New(client *k8s.Client, namespace string, opts ...Option) Model {
 		client:     client,
 		namespace:  namespace,
 		clock:      async.RealClock{},
-		table:      newTable(namespace == ""),
+		table:      columns.Apply(newTable(), 0, specs(namespace == ""), nil),
 		filter:     filter.New(),
 		tok:        async.New(),
 		selectKey:  key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "describe")),
@@ -134,30 +136,36 @@ func listTimeout(namespace string) time.Duration {
 	return namespaceTimeout
 }
 
-func newTable(showNamespace bool) table.Model {
-	t := table.New(
-		table.WithColumns(tableColumns(showNamespace)),
-		table.WithFocused(true),
-		table.WithHeight(20),
-	)
+// newTable is an empty table in the list's styles; columns.Apply gives
+// it its columns.
+func newTable() table.Model {
+	t := table.New(table.WithFocused(true), table.WithHeight(20))
 	t.SetStyles(styles.Table())
-	styles.FitTable(&t)
 	return t
 }
 
-func tableColumns(showNamespace bool) []table.Column {
-	cols := make([]table.Column, 0, 7)
+// specs are the columns of `kubectl get services`. The IPs are never cut
+// short of a whole IPv4 address: CLUSTER-IP leaves the screen first,
+// then EXTERNAL-IP, AGE, TYPE and NAMESPACE; NAME and PORT(S) stay.
+func specs(showNamespace bool) []columns.Spec {
+	out := make([]columns.Spec, 0, 7)
 	if showNamespace {
-		cols = append(cols, table.Column{Title: "NAMESPACE", Width: 18})
+		out = append(out, columns.Spec{Title: "NAMESPACE", Min: 9, Flex: 1, Drop: 1})
 	}
-	return append(cols,
-		table.Column{Title: "NAME", Width: 28},
-		table.Column{Title: "TYPE", Width: 14},
-		table.Column{Title: "CLUSTER-IP", Width: 16},
-		table.Column{Title: "EXTERNAL-IP", Width: 18},
-		table.Column{Title: "PORT(S)", Width: 22},
-		table.Column{Title: "AGE", Width: 8},
+	return append(out,
+		columns.Spec{Title: "NAME", Min: 12, Flex: 2},
+		columns.Spec{Title: "TYPE", Min: 9, Flex: 1, Drop: 2},
+		columns.Spec{Title: "CLUSTER-IP", Min: 15, Drop: 5},
+		columns.Spec{Title: "EXTERNAL-IP", Min: 15, Flex: 1, Drop: 4},
+		columns.Spec{Title: "PORT(S)", Min: 10},
+		columns.Spec{Title: "AGE", Min: 5, Drop: 3},
 	)
+}
+
+// laidOut is the table with the shown services laid out for the screen.
+func (m Model) laidOut() table.Model {
+	showNamespace := m.namespace == ""
+	return columns.Apply(m.table, m.width, specs(showNamespace), toRows(m.shown, showNamespace))
 }
 
 // Init sends the first load; a view without a client has none.

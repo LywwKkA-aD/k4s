@@ -8,6 +8,7 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -16,9 +17,10 @@ import (
 func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.bodyH = msg.Height
+		m.bodyH, m.width = msg.Height, msg.Width
 		m.filter.SetWidth(msg.Width)
-		m.table.SetHeight(max(m.tableHeight(), minTableRows))
+		m.table = m.laidOut()
+		m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 		return m, nil
 	case async.TickMsg:
 		return m.onTick(msg)
@@ -74,7 +76,7 @@ func (m Model) onList(msg async.Result[[]k8s.Service]) (Model, tea.Cmd) {
 	m.poll, cmd = m.poll.Done(msg.Token, msg.Err)
 	m.health, said = m.health.Fold(msg.Err)
 	m.loaded = true
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	if msg.Err != nil {
 		return m, tea.Batch(cmd, said)
 	}

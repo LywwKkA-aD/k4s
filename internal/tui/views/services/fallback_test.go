@@ -3,6 +3,7 @@ package services_test
 import (
 	"errors"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -20,13 +21,48 @@ import (
 // denyAllNamespaces makes RBAC refuse a service list across every
 // namespace; lists in one namespace go through.
 func denyAllNamespaces() tuitest.FakeOption {
+	return denyAllNamespacesWhile(func() bool { return true })
+}
+
+// denyAllNamespacesWhile is denyAllNamespaces while on reports true.
+func denyAllNamespacesWhile(on func() bool) tuitest.FakeOption {
 	return tuitest.WithReactor("list", "services", func(a k8stesting.Action) (bool, runtime.Object, error) {
-		if a.GetNamespace() != "" {
+		if a.GetNamespace() != "" || !on() {
 			return false, nil, nil
 		}
 		denial := errors.New(`User "u" cannot list resource "services" in API group "" at the cluster scope`)
 		return true, nil, apierrors.NewForbidden(schema.GroupResource{Resource: "services"}, "", denial)
 	})
+}
+
+// TestFallbackAfterRowsDropsThem: RBAC refusing -A after a list went
+// through moves the view to the context's namespace, and until that
+// namespace's first list nothing draws or keeps a row of every namespace.
+func TestFallbackAfterRowsDropsThem(t *testing.T) {
+	t.Parallel()
+
+	var denied atomic.Bool
+	objs := append(tuitest.DemoObjects(), tuitest.Service(tuitest.NamespaceSystem, "kube-dns", 53, nil))
+	c := tuitest.NewFakeClient(t, tuitest.WithObjects(objs...), denyAllNamespacesWhile(denied.Load))
+	c.ContextNamespace = tuitest.NamespaceDemo
+	m, _ := clocked(c, "")
+	m, _ = tuitest.Mount(t, m, width, height)
+	if !strings.Contains(tuitest.Screen(m), "kube-dns") {
+		t.Fatalf("the first list lacks kube-dns:\n%s", tuitest.Screen(m))
+	}
+	denied.Store(true)
+	m, out := tuitest.Step(t, m, tuitest.Press("r"))
+	if len(out) != 1 {
+		t.Fatalf("r sent %d messages, want the list reply:\n%s", len(out), tuitest.Describe(out))
+	}
+	m, _ = tuitest.Step(t, m, out[0])
+	m, _ = tuitest.Step(t, m, tuitest.Resize(width, height))
+	if screen := tuitest.Screen(m); strings.Contains(screen, "kube-dns") {
+		t.Errorf("the namespace view draws a row of every namespace:\n%s", screen)
+	}
+	if got := m.State().Selected; got != "" {
+		t.Errorf("State().Selected = %q before the namespace's first list, want none", got)
+	}
 }
 
 // TestForbiddenClusterWide is M4.3's fallback: with a context namespace the

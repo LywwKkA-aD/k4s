@@ -9,6 +9,7 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -27,8 +28,8 @@ func (m *Model) applyFilter(keep string) {
 		}
 	}
 	m.shown = items
-	m.table.SetRows(toRows(items, m.namespace == ""))
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	m.table = m.laidOut()
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	if i := m.rowIndex(keep); i >= 0 {
 		m.moveCursor(i)
 		return
