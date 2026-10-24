@@ -133,6 +133,28 @@ func TestLogsOnRows(t *testing.T) {
 	}
 }
 
+// TestLogsOnAnEventRowReadItsContainer: l on a warning about a pod opens
+// the tail prompt for the container the warning names (its fieldPath), not
+// kubectl's default one: on a pod stuck in an init container the default
+// app container has not started, and its logs command fails.
+func TestLogsOnAnEventRowReadItsContainer(t *testing.T) {
+	t.Parallel()
+
+	feed := newFeed(func() dash.Snapshot {
+		s := busyK3s()
+		s.Events.Rows[0].Container = "ingester"
+		return s
+	})
+	_, out := press(t, mount(t, feed, wideW, wideH), "5", "down", "l")
+	want := views.TailPromptRequestMsg{
+		Namespace: "monitoring", Pods: []string{"loki-backend-0"}, Container: "ingester",
+		Target: views.ResourceRef{Kind: "pod", Namespace: "monitoring", Name: "loki-backend-0"},
+	}
+	if !tuitest.Contains(out, want) {
+		t.Fatalf("l on an event row:\n%s", tuitest.Describe(out))
+	}
+}
+
 // TestHintsOnSuggestions: the footer offers enter and l only where they
 // do something on the suggestion under the cursor.
 func TestHintsOnSuggestions(t *testing.T) {

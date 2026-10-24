@@ -15,14 +15,16 @@ type eventItem struct {
 
 // eventItems are panel 5's rows, newest first as the data layer sorts
 // them. A row stands for its object and reason: one object can have
-// several warnings.
+// several warnings. l reads the container the warning names, which on a
+// pod stuck in an init container is not kubectl's default one.
 func eventItems(s dash.Snapshot) []eventItem {
 	seen := map[string]int{}
 	out := make([]eventItem, 0, len(s.Events.Rows))
 	for _, e := range s.Events.Rows {
 		key := distinct(seen, e.Object.String()+" "+e.Reason)
 		placed := e.Object.Namespace != ""
-		out = append(out, eventItem{row: row{key: key, cmd: e.Cmd, target: e.Object, placed: placed}, e: e})
+		r := row{key: key, cmd: e.Cmd, target: e.Object, placed: placed, container: e.Container}
+		out = append(out, eventItem{row: r, e: e})
 	}
 	return out
 }
