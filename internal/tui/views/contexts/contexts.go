@@ -16,6 +16,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -29,13 +30,27 @@ const (
 	loadDelay = 50 * time.Millisecond
 )
 
+// specs are the columns of `kubectl config get-contexts`. Names are cut
+// in the middle: the contexts of one account or cloud differ at the end.
+// A narrow screen drops NAMESPACE, USER and CLUSTER, in that order.
+var specs = []columns.Spec{
+	{Title: "", Min: 1},
+	{Title: "NAME", Min: 12, Flex: 2, Cut: columns.CutMiddle},
+	{Title: "CLUSTER", Min: 10, Flex: 1, Drop: 1, Cut: columns.CutMiddle},
+	{Title: "USER", Min: 8, Flex: 1, Drop: 2, Cut: columns.CutMiddle},
+	{Title: "NAMESPACE", Min: 9, Drop: 3},
+}
+
 // Model is the contexts list view.
 type Model struct {
 	table table.Model
+	width int
 	// names are the raw context names behind the rows, in row order. A
 	// kubeconfig name is free text and the rows hold it cleaned, so Enter
-	// and State read the name here, never back from a cell.
+	// and State read the name here, never back from a cell; rows are the
+	// cleaned cells, uncut.
 	names  []string
+	rows   []table.Row
 	loaded bool
 	err    error
 	// pending is the row a Restore asked for, held until the first read.
@@ -59,19 +74,9 @@ type contextsMsg struct {
 // loaded, so the picker lists the contexts :ctx can switch to; the zero
 // Source is kubectl's own lookup.
 func New(currentContext string, src k8s.Source) Model {
-	t := table.New(
-		table.WithColumns([]table.Column{
-			{Title: "", Width: 2},
-			{Title: "NAME", Width: 30},
-			{Title: "CLUSTER", Width: 24},
-			{Title: "USER", Width: 22},
-			{Title: "NAMESPACE", Width: 18},
-		}),
-		table.WithFocused(true),
-		table.WithHeight(20),
-	)
+	t := table.New(table.WithFocused(true), table.WithHeight(20))
 	t.SetStyles(styles.Table())
-	styles.FitTable(&t)
+	t = columns.Apply(t, 0, specs, nil)
 	return Model{
 		table:          t,
 		currentContext: currentContext,
@@ -101,7 +106,9 @@ func fetchCmd(src k8s.Source) tea.Cmd {
 func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.table.SetHeight(max(msg.Height, minTableRows))
+		m.width = msg.Width
+		m.table = columns.Apply(m.table, m.width, specs, m.rows)
+		m.table = columns.WithHeight(m.table, max(msg.Height, minTableRows))
 	case contextsMsg:
 		m.err = msg.err
 		m.loaded = true
@@ -112,8 +119,8 @@ func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 		// added above would otherwise take the row Enter switches to.
 		at, had := m.cursorName()
 		sorted := sortedByName(msg.items)
-		m.names = contextNames(sorted)
-		m.table.SetRows(m.toRows(sorted))
+		m.names, m.rows = contextNames(sorted), m.toRows(sorted)
+		m.table = columns.Apply(m.table, m.width, specs, m.rows)
 		if i := slices.Index(m.names, at); had && i >= 0 && !m.pending.set {
 			m = m.withCursor(i)
 		}
