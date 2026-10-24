@@ -1,5 +1,5 @@
  k4s · ctx fake · ns ALL · dashboard
-──────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────
 ›◆ nothing failing in what k4s can see                             ◆ hh:mm:ss ⣽
  ▸ next  kubectl api-resources --api-group=metrics.k8s.io
    1 cluster    ○ readyz not served
@@ -18,6 +18,6 @@
 ╰──────────────────────────────────────────────────────────────────────────────╯
    4 workloads  ○ deploy not served · ○ sts not served · ○ ds not served
    5 events     ● no warnings in the last hour
-──────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────
  : pods, ns, dashboard
  ≈ kubectl get nodes,pods,deploy,sts,ds -A

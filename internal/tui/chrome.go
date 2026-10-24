@@ -105,7 +105,7 @@ func cutRows(s string, n int) string {
 // renderHeader is one line over a rule. The line is fitted to the width
 // (see layoutHeader), so the body height never depends on what it says.
 func (m Model) renderHeader() string {
-	w := max(m.width-2, 0)
+	w := max(m.width, 0)
 	inner := max(w-styles.Header.GetHorizontalPadding(), 0)
 	return fit(styles.Header, w, layoutHeader(m.headerParts(), inner))
 }
@@ -115,7 +115,7 @@ func (m Model) renderHeader() string {
 // row is cut to the width with an ellipsis, so the body height never
 // depends on what the footer says.
 func (m Model) renderFooter() string {
-	w := max(m.width-2, 0)
+	w := max(m.width, 0)
 	cw := max(w-styles.Footer.GetHorizontalFrameSize(), 1)
 	rows := []string{m.footerTopRow(cw), m.footerCommandRow(cw)}
 	return styles.Footer.Width(w).Render(strings.Join(rows, "\n"))

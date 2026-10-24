@@ -1,5 +1,5 @@
  k4s · ctx fake · ns ALL · pods
-──────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────
  NAMESPACE  NAME              READY  STATUS
 RESTARTS       AGE
 ────────────────────────────────────────────────────────────
@@ -14,6 +14,6 @@ RESTARTS       AGE
 90m
  kube-sys…  coredns-0         1/1    Running           0
 90m
-──────────────────────────────────────────────────────────
- q home  ·  ^c quit  ·  esc back  ·  : command  ·  ? hel…
+────────────────────────────────────────────────────────────
+ q home  ·  ^c quit  ·  esc back  ·  : command  ·  ? help …
  kubectl get pods -A

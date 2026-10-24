@@ -67,6 +67,35 @@ func TestFooterIsTwoRowsAtEveryWidth(t *testing.T) {
 	}
 }
 
+// TestRulesSpanTheWholeWidth: the header and footer rules are as wide as
+// the body, so a dashboard panel or a table never pokes out past them.
+func TestRulesSpanTheWholeWidth(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name  string
+		input []tea.Msg
+	}{
+		{name: "dashboard"},
+		{name: "pods", input: colon("pods")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m, _ := tuitest.Drive(t, started(t, tuitest.NewFakeClient(t)), tc.input...)
+			for width := 20; width <= 300; width += 7 {
+				m, _ = tuitest.Drive(t, m, tuitest.Resize(width, screenH))
+				rules := map[string]string{"header": lines(m)[1], "footer": footerBlock(t, m)[0]}
+				for name, rule := range rules {
+					// The screen pads every line to the width, so count the rule itself.
+					if n := strings.Count(rule, "─"); !isRule(rule) || n != width {
+						t.Fatalf("width %d: %s rule is %d wide, want %d: %q", width, name, n, width, rule)
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestLongFooterRowsEndInAnEllipsis(t *testing.T) {
 	t.Parallel()
 
