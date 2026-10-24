@@ -31,7 +31,7 @@ func TestHostileNamesRenderInert(t *testing.T) {
 
 			tuitest.AssertInert(t, tuitest.Frame(m))
 			got := strings.Join(rows(m), "\n")
-			for _, w := range []string{"node-1", "worker", "10.0.0.5", "v1.36.5", "linux/arm64"} {
+			for _, w := range []string{"node-1", "worker", "10.0.0.5", "v1.36.5", "(arm64)"} {
 				if !strings.Contains(got, w) {
 					t.Errorf("rows lack the cleaned %q:\n%s", w, got)
 				}

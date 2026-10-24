@@ -1,7 +1,6 @@
 package nodes
 
 import (
-	"strconv"
 	"strings"
 
 	"charm.land/bubbles/v2/table"
@@ -10,50 +9,33 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
 )
 
-// Column widths. STATUS holds "NotReady,SchedulingDisabled", VERSION a
-// managed cluster's "v1.30.4-eks-a737599", OS/ARCH "windows/amd64"; NAME
-// and ROLES share what the screen has left.
-const (
-	statusWidth  = 27
-	ageWidth     = 6
-	versionWidth = 20
-	ipWidth      = 15
-	osArchWidth  = 13
-	taintsWidth  = 6
-	fixedWidth   = statusWidth + ageWidth + versionWidth + ipWidth + osArchWidth + taintsWidth
-	columns      = 8
-
-	minNameWidth  = 16
-	maxNameWidth  = 63
-	minRolesWidth = 13
-	maxRolesWidth = 26
-
-	// defaultWidth lays the table out before the first WindowSizeMsg.
-	defaultWidth = 120
-)
-
-// layout fits the columns into width; narrower screens keep the minimums
-// and wrap.
-func layout(width int) []table.Column {
-	if width <= 0 {
-		width = defaultWidth
+// specs are the columns of `kubectl get nodes -o wide`. STATUS, ROLES
+// and VERSION keep what they say; the kubelet's long reports (OS-IMAGE,
+// KERNEL-VERSION, CONTAINER-RUNTIME) give way first, and a screen too
+// narrow for every column drops them from the right, down to NAME and
+// STATUS.
+func specs() []columns.Spec {
+	return []columns.Spec{
+		{Title: "NAME", Min: 12, Flex: 2},
+		{Title: "STATUS", Min: 24},
+		{Title: "ROLES", Min: 25, Drop: 1},
+		{Title: "AGE", Min: 5, Drop: 2},
+		{Title: "VERSION", Min: 19, Drop: 3},
+		{Title: "INTERNAL-IP", Min: 15, Drop: 4},
+		{Title: "EXTERNAL-IP", Min: 15, Drop: 5},
+		{Title: "OS-IMAGE", Min: 16, Flex: 1, Drop: 6},
+		{Title: "KERNEL-VERSION", Min: 16, Flex: 1, Drop: 7},
+		{Title: "CONTAINER-RUNTIME", Min: 16, Flex: 1, Drop: 8},
 	}
-	rest := width - columns*styles.Table().Cell.GetHorizontalFrameSize() - fixedWidth
-	roles := min(max(rest/2, minRolesWidth), maxRolesWidth)
-	name := min(max(rest-roles, minNameWidth), maxNameWidth)
-	return []table.Column{
-		{Title: "NAME", Width: name},
-		{Title: "STATUS", Width: statusWidth},
-		{Title: "ROLES", Width: roles},
-		{Title: "AGE", Width: ageWidth},
-		{Title: "VERSION", Width: versionWidth},
-		{Title: "INTERNAL-IP", Width: ipWidth},
-		{Title: "OS/ARCH", Width: osArchWidth},
-		{Title: "TAINTS", Width: taintsWidth},
-	}
+}
+
+// laidOut is the table with the shown rows laid out for the screen.
+func (m Model) laidOut() table.Model {
+	return columns.Apply(m.table, m.width, specs(), m.rows)
 }
 
 // toItems makes every cell of ns inert once: a kubelet reports its own
@@ -68,8 +50,10 @@ func toItems(ns []k8s.Node) []item {
 			duration.HumanDuration(n.Age),
 			cell(n.Version),
 			cell(n.InternalIP),
-			cell(n.OSArch),
-			strconv.Itoa(n.Taints),
+			cell(n.ExternalIP),
+			cell(n.OSImage),
+			cell(n.KernelVersion),
+			cell(n.ContainerRuntime),
 		}})
 	}
 	return out
@@ -97,9 +81,9 @@ func (m *Model) applyFilter(keep string) {
 		shown = append(shown, it.name)
 		rows = append(rows, it.cells)
 	}
-	m.shown = shown
-	m.table.SetRows(rows)
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	m.shown, m.rows = shown, rows
+	m.table = m.laidOut()
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	if i := m.rowIndex(keep); i >= 0 {
 		m.moveCursor(i)
 		return

@@ -16,8 +16,7 @@ const (
 	nodeRoleLabel = "kubernetes.io/role"
 )
 
-// Node is a node as `kubectl get nodes -o wide` lists it, plus its OS and
-// architecture together and its taints counted.
+// Node is a node as `kubectl get nodes -o wide` lists it.
 type Node struct {
 	Name string
 	// Status is kubectl's STATUS: Ready, NotReady or Unknown, with
@@ -30,8 +29,13 @@ type Node struct {
 	Age        time.Duration
 	Version    string
 	InternalIP string // "<none>" when the node reports none
-	OSArch     string // "linux/arm64"
-	Taints     int
+	ExternalIP string // "<none>" when the node reports none
+	// OSImage, KernelVersion and ContainerRuntime are what the kubelet
+	// reports, "<unknown>" when it reports nothing. A current API server
+	// prints the architecture after the kernel, "6.8.0-45-generic (arm64)".
+	OSImage          string
+	KernelVersion    string
+	ContainerRuntime string
 }
 
 // ListNodes lists the cluster's nodes with their age at now, a consistent
@@ -45,14 +49,16 @@ func (c *Client) ListNodes(ctx context.Context, now time.Time, opts ...ListOptio
 	for i := range list.Items {
 		n := &list.Items[i]
 		out = append(out, Node{
-			Name:       n.Name,
-			Status:     nodeStatus(n),
-			Roles:      nodeRoles(n),
-			Age:        now.Sub(n.CreationTimestamp.Time),
-			Version:    n.Status.NodeInfo.KubeletVersion,
-			InternalIP: nodeInternalIP(n),
-			OSArch:     nodeOSArch(n),
-			Taints:     len(n.Spec.Taints),
+			Name:             n.Name,
+			Status:           nodeStatus(n),
+			Roles:            nodeRoles(n),
+			Age:              now.Sub(n.CreationTimestamp.Time),
+			Version:          n.Status.NodeInfo.KubeletVersion,
+			InternalIP:       nodeAddress(n, corev1.NodeInternalIP),
+			ExternalIP:       nodeAddress(n, corev1.NodeExternalIP),
+			OSImage:          orUnknown(n.Status.NodeInfo.OSImage),
+			KernelVersion:    nodeKernel(n),
+			ContainerRuntime: orUnknown(n.Status.NodeInfo.ContainerRuntimeVersion),
 		})
 	}
 	return out, nil
@@ -98,19 +104,32 @@ func nodeRoles(n *corev1.Node) string {
 	return strings.Join(slices.Compact(roles), ",")
 }
 
-func nodeInternalIP(n *corev1.Node) string {
+// nodeAddress is the node's first address of type t, "<none>" without one.
+func nodeAddress(n *corev1.Node, t corev1.NodeAddressType) string {
 	for _, a := range n.Status.Addresses {
-		if a.Type == corev1.NodeInternalIP {
+		if a.Type == t {
 			return a.Address
 		}
 	}
 	return "<none>"
 }
 
-func nodeOSArch(n *corev1.Node) string {
+// nodeKernel is KERNEL-VERSION as a current API server prints it: the
+// kernel, then the architecture in parentheses when the kubelet names one.
+func nodeKernel(n *corev1.Node) string {
 	info := n.Status.NodeInfo
-	if info.OperatingSystem == "" && info.Architecture == "" {
+	if info.KernelVersion == "" {
 		return "<unknown>"
 	}
-	return info.OperatingSystem + "/" + info.Architecture
+	if info.Architecture == "" {
+		return info.KernelVersion
+	}
+	return info.KernelVersion + " (" + info.Architecture + ")"
+}
+
+func orUnknown(s string) string {
+	if s == "" {
+		return "<unknown>"
+	}
+	return s
 }

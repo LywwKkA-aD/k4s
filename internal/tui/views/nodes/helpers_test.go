@@ -37,15 +37,18 @@ const (
 	nodeOld    = "pi-agent-2"
 )
 
-// node is a ready linux node created 49 hours before the epoch, the time
-// the views of these tests measure from.
+// node is a ready k3s node on containerd created 49 hours before the
+// epoch, the time the views of these tests measure from.
 func node(name, ip, version, arch string, labels map[string]string, taints int) *corev1.Node {
 	n := &corev1.Node{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Labels: labels, CreationTimestamp: metav1.NewTime(epoch.Add(-49 * time.Hour))},
 		Status: corev1.NodeStatus{
 			Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}},
-			NodeInfo:   corev1.NodeSystemInfo{KubeletVersion: version, OperatingSystem: "linux", Architecture: arch},
-			Addresses:  []corev1.NodeAddress{{Type: corev1.NodeHostName, Address: name}, {Type: corev1.NodeInternalIP, Address: ip}},
+			NodeInfo: corev1.NodeSystemInfo{
+				KubeletVersion: version, OperatingSystem: "linux", Architecture: arch,
+				OSImage: "K3s " + version, KernelVersion: "6.8.0-45-generic", ContainerRuntimeVersion: "containerd://2.3.4-k3s1",
+			},
+			Addresses: []corev1.NodeAddress{{Type: corev1.NodeHostName, Address: name}, {Type: corev1.NodeInternalIP, Address: ip}},
 		},
 	}
 	for i := range taints {
@@ -93,6 +96,17 @@ func screenLines(m nodes.Model) []string {
 	for _, l := range strings.Split(tuitest.TrimLines(tuitest.Screen(m)), "\n") {
 		if l != "" {
 			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// nonEmpty are the cells of a row split on its gaps, blanks dropped.
+func nonEmpty(cells []string) []string {
+	out := make([]string, 0, len(cells))
+	for _, c := range cells {
+		if c = strings.TrimSpace(c); c != "" {
+			out = append(out, c)
 		}
 	}
 	return out

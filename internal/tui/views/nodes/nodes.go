@@ -1,7 +1,8 @@
-// Package nodes is the nodes view: `kubectl get nodes -o wide` with NAME,
-// STATUS (SchedulingDisabled on a cordoned node), ROLES (control-plane,
-// etcd and master on k3s servers), AGE, VERSION, INTERNAL-IP, OS/ARCH and
-// the taint count. Enter describes the node, o opens its YAML, / filters.
+// Package nodes is the nodes view: `kubectl get nodes -o wide` with its
+// columns, STATUS (SchedulingDisabled on a cordoned node), ROLES
+// (control-plane, etcd and master on k3s servers) and the kubelet's
+// versions among them; a narrow screen drops columns from the right.
+// Enter describes the node, o opens its YAML, / filters.
 //
 // The list refreshes through an async.Poller. Listing nodes takes a
 // ClusterRole; a user without one is told which `kubectl auth can-i`
@@ -19,6 +20,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/filter"
 	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
@@ -56,9 +58,12 @@ type Model struct {
 	session kubectl.Session
 
 	table table.Model
+	width int
 	items []item
-	// shown are the names of the table's rows, in order.
+	// shown are the names of the table's rows, in order, and rows their
+	// cells, uncut.
 	shown  []string
+	rows   []table.Row
 	health stale.Health
 	loaded bool
 	bodyH  int
@@ -127,14 +132,9 @@ func New(client *k8s.Client, opts ...Option) Model {
 }
 
 func newTable() table.Model {
-	t := table.New(
-		table.WithColumns(layout(0)),
-		table.WithFocused(true),
-		table.WithHeight(20),
-	)
+	t := table.New(table.WithFocused(true), table.WithHeight(20))
 	t.SetStyles(styles.Table())
-	styles.FitTable(&t)
-	return t
+	return columns.Apply(t, 0, specs(), nil)
 }
 
 // Init sends the first load; a view without a client has none.
@@ -148,9 +148,8 @@ func (m Model) Init() tea.Cmd {
 // Title implements views.View. Stable routing name.
 func (m Model) Title() string { return "nodes" }
 
-// Command implements views.View. The view shows OS/ARCH and the taint
-// count where -o wide shows the OS image, kernel and runtime; the nodes
-// are the same, so the command is exact.
+// Command implements views.View. The columns are -o wide's, or the
+// first of them on a narrow screen.
 func (m Model) Command() kubectl.Cmd { return kubectl.New("get", "nodes", "-o", "wide") }
 
 // Help implements views.View. The w binding is labelled with the refresh

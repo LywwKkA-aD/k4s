@@ -23,9 +23,9 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/tui/views/nodes"
 )
 
-// TestListsAsKubectlGetNodesWide pins the table: roles of a k3s server
-// with embedded etcd, a cordoned agent, kubelets of two versions, OS/ARCH
-// and the taint count. Regenerate with
+// TestListsAsKubectlGetNodesWide pins the table: the columns of -o wide,
+// roles of a k3s server with embedded etcd, a cordoned agent and kubelets
+// of two versions. Regenerate with
 //
 //	go test ./internal/tui/views/nodes -run Lists -update
 func TestListsAsKubectlGetNodesWide(t *testing.T) {
@@ -41,12 +41,12 @@ func TestListsAsKubectlGetNodesWide(t *testing.T) {
 	}
 	got := rows(m)
 	for i, want := range [][]string{
-		{nodeServer, "Ready", "control-plane,etcd,master", "v1.36.5+k3s1", "10.0.0.2", "linux/amd64", "1"},
-		{nodeAgent, "Ready", "<none>", "v1.36.5+k3s1", "10.0.0.11", "linux/arm64", "0"},
-		{nodeOld, "Ready,SchedulingDisabled", "<none>", "v1.35.2+k3s1", "10.0.0.12", "linux/arm", "1"},
+		{nodeServer, "Ready", "control-plane,etcd,master", "2d1h", "v1.36.5+k3s1", "10.0.0.2", "<none>", "K3s v1.36.5+k3s1", "6.8.0-45-generic (amd64)"},
+		{nodeAgent, "Ready", "<none>", "2d1h", "v1.36.5+k3s1", "10.0.0.11", "<none>", "K3s v1.36.5+k3s1", "6.8.0-45-generic (arm64)"},
+		{nodeOld, "Ready,SchedulingDisabled", "<none>", "2d1h", "v1.35.2+k3s1", "10.0.0.12", "<none>", "K3s v1.35.2+k3s1", "6.8.0-45-generic (arm)"},
 	} {
-		if fields := strings.Fields(got[i]); !slices.Equal(slices.Delete(fields, 3, 4), want) {
-			t.Errorf("row %d = %q, want %q around the age", i, got[i], want)
+		if cells := strings.Split(strings.TrimSpace(got[i]), "  "); !slices.Equal(nonEmpty(cells), want) {
+			t.Errorf("row %d = %q, want %q", i, got[i], want)
 		}
 	}
 }
@@ -115,7 +115,7 @@ func TestClusterTextIsInert(t *testing.T) {
 			t.Errorf("the frame carries %q", b)
 		}
 	}
-	if got := rows(m); len(got) != 1 || !strings.Contains(got[0], "linux/arm64") || !strings.Contains(got[0], "v1.36.5 k3s") {
+	if got := rows(m); len(got) != 1 || !strings.Contains(got[0], "(arm64)") || !strings.Contains(got[0], "v1.36.5 k3s") {
 		t.Errorf("row:\n%s", strings.Join(got, "\n"))
 	}
 }
