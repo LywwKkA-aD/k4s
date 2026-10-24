@@ -260,6 +260,8 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 - Logs search is smart-case, counts every match, and highlights only the
   log text; `n` and `N` reach matches in wrapped lines, and a paused view
   keeps its place while old lines scroll out.
+- After `c` clears the logs, the empty view says `cleared · new lines
+  appear here` instead of waiting for a tail that is not fetched again.
 - `/` in logs, describe and YAML opens an empty prompt, so what you type is
   a new query instead of more text on the end of the last one. Until a new
   one is entered, `n`, `N` and Enter on the empty prompt keep stepping

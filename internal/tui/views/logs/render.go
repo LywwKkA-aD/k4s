@@ -56,6 +56,19 @@ func wrapLine(s string, width int) string {
 	return ansi.Wrap(s, width, "")
 }
 
+// emptyNote is why the view has no line: the tail is on its way, or c
+// cleared the lines and only new ones will come, none from the previous
+// instance's log, which has ended.
+func (m Model) emptyNote() string {
+	switch {
+	case !m.cleared:
+		return fmt.Sprintf("waiting for logs… (tail %d)", m.tail)
+	case m.previous:
+		return "cleared · p goes back to the current log"
+	}
+	return "cleared · new lines appear here"
+}
+
 // View implements views.View.
 func (m Model) View() string {
 	if m.src == nil {
@@ -64,7 +77,7 @@ func (m Model) View() string {
 
 	body := m.viewport.View()
 	if len(m.rawLines) == 0 {
-		body = styles.Hint.Render(fmt.Sprintf("waiting for logs… (tail %d)", m.tail))
+		body = styles.Hint.Render(m.emptyNote())
 	}
 
 	top := make([]string, 0, statusRowsOpen)

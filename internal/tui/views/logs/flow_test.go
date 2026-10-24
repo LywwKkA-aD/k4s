@@ -108,9 +108,10 @@ func TestSearchFlow(t *testing.T) {
 		requireTitle(t, m, s.want)
 	}
 
-	// With no search left, c clears the buffer.
+	// With no search left, c clears the buffer, and the empty view says
+	// so: nothing is fetched again, so it waits for no tail.
 	m, _ = tuitest.Drive(t, m, tuitest.Press("c"))
-	if screen := tuitest.Screen(m); !strings.Contains(screen, "waiting for logs… (tail 100)") {
+	if screen := tuitest.Screen(m); !strings.Contains(screen, "cleared · new lines appear here") || strings.Contains(screen, "alpha") {
 		t.Errorf("c without a search clears the lines:\n%s", screen)
 	}
 }

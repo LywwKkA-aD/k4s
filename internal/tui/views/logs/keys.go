@@ -126,4 +126,5 @@ func (m *Model) clearOrCancel() {
 		return
 	}
 	m.clearLogs()
+	m.cleared = true
 }

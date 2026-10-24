@@ -68,7 +68,10 @@ func (m *Model) settle(first int) {
 	m.viewport.SetYOffset(max(y-laidOut[drop], 0))
 }
 
+// clearLogs empties the backlog, as for a new stream: the empty view waits
+// for its tail until the caller says the user cleared it (cleared).
 func (m *Model) clearLogs() {
+	m.cleared = false
 	m.rawLines = nil
 	m.rendered = nil
 	m.cells = nil

@@ -118,6 +118,9 @@ type Model struct {
 	askPrevious bool
 
 	viewport viewport.Model
+	// cleared is set once c emptied the backlog, until another stream
+	// replaces it: the empty view then says so.
+	cleared  bool
 	rawLines []logLine
 	// rendered mirrors rawLines 1-to-1 with the formatted display string
 	// (prefix + body), so a refresh joins cached values instead of

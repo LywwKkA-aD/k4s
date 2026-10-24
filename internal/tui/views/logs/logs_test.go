@@ -355,6 +355,34 @@ func TestClearLogsPreservesAutoFollow(t *testing.T) {
 	}
 }
 
+// TestEmptyNote: an empty view says why it is empty. Before the first
+// line it waits for the tail; after c nothing is fetched again, so it
+// says the lines were cleared, and in the previous instance's log, which
+// has ended, how to get back.
+func TestEmptyNote(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name              string
+		cleared, previous bool
+		want              string
+	}{
+		{name: "before the first line", want: "waiting for logs… (tail 100)"},
+		{name: "after c", cleared: true, want: "cleared · new lines appear here"},
+		{name: "after c in the previous instance's log", cleared: true, previous: true, want: "cleared · p goes back to the current log"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m := New(nil, "ns", []string{"foo"}, 100, "")
+			m.cleared, m.previous = tc.cleared, tc.previous
+			if got := m.emptyNote(); got != tc.want {
+				t.Errorf("emptyNote = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestClearLogsLeavesSearchAlone(t *testing.T) {
 	t.Parallel()
 	m := New(nil, "ns", []string{"foo"}, 100, "")
