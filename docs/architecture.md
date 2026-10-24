@@ -376,7 +376,9 @@ The idle guarantees, which the dashboard's idle-guard tests pin:
   `Update`, no animation frame is armed, and `View` hands back the cached
   frame byte for byte (a frame is drawn again only when a section hash, the
   focus, the layout, the history, the motion, a toast or the theme
-  changed), which the renderer skips;
+  changed); the root, too, hands back the screen it composed last while
+  the header, body, footer and size are unchanged (`frame_memo.go`), so
+  the renderer gets the same string and skips it;
 - the floor: Bubble Tea's renderer still wakes 20 times a second
   (`tea.WithFPS(20)`) for the whole session. `make idle-cpu` measures the
   real cost on a pty.

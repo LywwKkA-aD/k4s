@@ -110,6 +110,9 @@ type Model struct {
 	// holdFrame keeps the first frame blank until the terminal says what
 	// its background is (background.go).
 	holdFrame bool
+	// frames is the last frame composed (frame_memo.go), shared by every
+	// copy of the model.
+	frames *frameMemo
 }
 
 // Option changes how New builds the root model.
@@ -150,6 +153,7 @@ func New(client *k8s.Client, loadErr error, opts ...Option) Model {
 		forwardMgr: mgr,
 		keys:       keys.Default(),
 		now:        time.Now,
+		frames:     &frameMemo{},
 	}
 	for _, opt := range opts {
 		opt(&model)

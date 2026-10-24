@@ -21,9 +21,12 @@ import (
 // computed from the *current* chrome so we match whatever lipgloss actually
 // rendered.
 func (m Model) bodyHeight() int {
-	hh := lipgloss.Height(m.renderHeader())
-	fh := lipgloss.Height(m.renderFooter())
-	h := m.height - hh - fh
+	return m.heightBetween(m.renderHeader(), m.renderFooter())
+}
+
+// heightBetween is bodyHeight for a header and a footer already rendered.
+func (m Model) heightBetween(header, footer string) int {
+	h := m.height - lipgloss.Height(header) - lipgloss.Height(footer)
 	if h < 1 {
 		return 1
 	}
@@ -53,7 +56,7 @@ func (m Model) render() string {
 	header := m.renderHeader()
 	footer := m.renderFooter()
 
-	bodyHeight := m.bodyHeight()
+	bodyHeight := m.heightBetween(header, footer)
 	bodyWidth := max(m.width, 0)
 
 	content := m.current.View()
@@ -61,9 +64,14 @@ func (m Model) render() string {
 		content = m.renderPopup(bodyWidth, bodyHeight)
 	}
 
+	key := frameKey{header: header, body: content, footer: footer, width: bodyWidth, height: bodyHeight}
+	if frame, ok := m.frames.get(key); ok {
+		return frame
+	}
 	body := fit(lipgloss.NewStyle().Height(bodyHeight).MaxHeight(bodyHeight), bodyWidth, content)
-
-	return lipgloss.JoinVertical(lipgloss.Left, header, body, footer)
+	frame := lipgloss.JoinVertical(lipgloss.Left, header, body, footer)
+	m.frames.put(key, frame)
+	return frame
 }
 
 // fit renders s with st at width w. Lines wider than the space inside the

@@ -226,6 +226,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   - Under `CI=1` or `TERM=screen` the palette is shown instead of no styling, and East Asian ambiguous-width locales truncate and box consistently.
   - Without a terminal (ssh without `-t`, cron) the error reads `no terminal: open /dev/tty: …`.
 - `k8s.io/*` v0.37.1.
+- A screen that did not change is no longer composed again after every
+  message: the root hands back the frame it drew last, about ten times
+  cheaper, which lowers idle CPU.
 
 ### Fixed
 
