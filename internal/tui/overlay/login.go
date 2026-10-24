@@ -24,8 +24,8 @@ func NewLogin(context string, run kubectl.Cmd, yes, no tea.Msg, now func() time.
 	return login{
 		Overlay: NewConfirm(Confirm{
 			Title: "log in",
-			Question: "Context " + sanitize.Line(context) + " needs a login: its credential plugin\n" +
-				"cannot prompt while k4s owns the terminal.\n" +
+			Question: "Context " + sanitize.Line(context) + " needs a login.\n" +
+				"Its credential plugin cannot prompt while k4s owns the terminal.\n" +
 				"Give kubectl the terminal to log in?",
 			Hint: "Enter runs the kubectl command below · n / Esc skip",
 			Yes:  yes,

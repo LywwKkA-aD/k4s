@@ -4,12 +4,32 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/overlay"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 )
 
 type answer struct{ yes bool }
+
+// TestLoginQuestionFitsAnEightyColumnPopup: with a typical context name
+// no line of the question is cut inside the popup of an 80-column
+// terminal, its border and padding taken off.
+func TestLoginQuestionFitsAnEightyColumnPopup(t *testing.T) {
+	t.Parallel()
+
+	o := overlay.NewLogin("k4s-viewer-plugin-tty@k4s-dev", kubectl.New("version"), answer{yes: true}, answer{}, newClock().Now)
+	view := ansi.Strip(o.View(72))
+	if strings.Contains(view, "…") {
+		t.Errorf("the question is cut at 72 columns:\n%s", view)
+	}
+	for _, want := range []string{"needs a login.", "Its credential plugin cannot prompt", "Give kubectl the terminal to log in?"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("view lacks %q:\n%s", want, view)
+		}
+	}
+}
 
 func TestLoginAsksAndPreviewsTheCommand(t *testing.T) {
 	t.Parallel()
