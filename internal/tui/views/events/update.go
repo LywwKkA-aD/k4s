@@ -8,8 +8,8 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
-	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
 
@@ -41,9 +41,8 @@ func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 func (m Model) resized(msg tea.WindowSizeMsg) Model {
 	m.width, m.bodyH = msg.Width, msg.Height
 	m.filter.SetWidth(msg.Width)
-	m.table.SetColumns(layout(msg.Width, m.namespace == ""))
-	styles.FitTable(&m.table)
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	m.table = m.laidOut()
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	return m
 }
 
@@ -79,7 +78,7 @@ func (m Model) onList(msg async.Result[k8s.EventList]) (Model, tea.Cmd) {
 	m.health, said = m.health.Fold(msg.Err)
 	m.loaded = true
 	if msg.Err != nil {
-		m.table.SetHeight(max(m.tableHeight(), minTableRows))
+		m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 		return m, tea.Batch(cmd, said)
 	}
 	m.items = toItems(msg.Value.Items, m.namespace == "")
@@ -98,8 +97,7 @@ func (m Model) fallBack(say tea.Cmd) (Model, tea.Cmd) {
 	m.poll = m.poll.Restart(m.tok)
 	// The rows of an earlier -A list carry a NAMESPACE cell the new
 	// columns do not have.
-	m.items, m.shown, m.loaded, m.health = nil, nil, false, m.health.Reset()
-	m.table.SetRows(nil)
+	m.items, m.shown, m.rows, m.loaded, m.health = nil, nil, nil, false, m.health.Reset()
 	m = m.resized(tea.WindowSizeMsg{Width: m.width, Height: m.bodyH})
 	return m, tea.Batch(say, m.list(k8s.FromCache()), views.NamespaceFallback(m.Title(), ns))
 }

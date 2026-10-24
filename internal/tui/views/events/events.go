@@ -83,10 +83,11 @@ type Model struct {
 	table table.Model
 	width int
 	items []item
-	// shown are the events of the table's rows, in order; typed counts
-	// the events W lets through and matched those the filter keeps too,
-	// before maxRows cuts them.
+	// shown are the events of the table's rows, in order, and rows their
+	// cells, uncut; typed counts the events W lets through and matched
+	// those the filter keeps too, before maxRows cuts them.
 	shown   []k8s.Event
+	rows    []table.Row
 	typed   int
 	matched int
 	// cut is set when the list holds fewer events than the API had: past
@@ -154,7 +155,8 @@ func New(client *k8s.Client, namespace string, opts ...Option) Model {
 	for _, opt := range opts {
 		m = opt(m)
 	}
-	m.table = newTable(m.namespace == "")
+	m.table = newTable()
+	m.table = m.laidOut()
 	m.poll = async.NewPoller(m.tok, async.Config{
 		Enabled: client != nil,
 		Timeout: listTimeout(namespace),
@@ -173,14 +175,11 @@ func listTimeout(namespace string) time.Duration {
 	return namespaceTimeout
 }
 
-func newTable(showNamespace bool) table.Model {
-	t := table.New(
-		table.WithColumns(layout(0, showNamespace)),
-		table.WithFocused(true),
-		table.WithHeight(20),
-	)
+// newTable is an empty table in the list's styles; laidOut gives it its
+// columns.
+func newTable() table.Model {
+	t := table.New(table.WithFocused(true), table.WithHeight(20))
 	t.SetStyles(styles.Table())
-	styles.FitTable(&t)
 	return t
 }
 

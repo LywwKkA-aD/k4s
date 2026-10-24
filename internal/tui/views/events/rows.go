@@ -8,54 +8,32 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
-	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
+	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
 
-// Column widths. LAST SEEN holds kubectl's "3m16s (x208 over 2d3h)", TYPE
-// "Warning"; NAMESPACE, OBJECT and MESSAGE share what the screen has
-// left, MESSAGE taking the most.
-const (
-	lastSeenWidth = 22
-	typeWidth     = 7
-	reasonWidth   = 20
-
-	minNamespaceWidth = 9
-	maxNamespaceWidth = 16
-	minObjectWidth    = 16
-	maxObjectWidth    = 36
-	minMessageWidth   = 20
-
-	// defaultWidth lays the table out before the first WindowSizeMsg.
-	defaultWidth = 120
-)
-
-// layout fits the columns into width; narrower screens keep the minimums
-// and wrap.
-func layout(width int, showNamespace bool) []table.Column {
-	if width <= 0 {
-		width = defaultWidth
-	}
-	n := 5
+// specs are the columns of `kubectl events`. MESSAGE keeps twice the
+// room of OBJECT and NAMESPACE while they give way, OBJECT is cut in the
+// middle so a pod keeps its suffix, and LAST SEEN ("3m16s (x208 over
+// 2d3h)") and REASON give after them. On the narrowest screens LAST SEEN,
+// REASON, TYPE and NAMESPACE leave, in that order.
+func specs(showNamespace bool) []columns.Spec {
+	out := make([]columns.Spec, 0, 6)
 	if showNamespace {
-		n = 6
+		out = append(out, columns.Spec{Title: "NAMESPACE", Min: 9, Flex: 1, Drop: 1})
 	}
-	pad := styles.Table().Cell.GetHorizontalFrameSize()
-	rest := width - n*pad - (lastSeenWidth + typeWidth + reasonWidth)
-	cols := make([]table.Column, 0, n)
-	if showNamespace {
-		ns := min(max(rest/6, minNamespaceWidth), maxNamespaceWidth)
-		rest -= ns
-		cols = append(cols, table.Column{Title: "NAMESPACE", Width: ns})
-	}
-	object := min(max(rest/3, minObjectWidth), maxObjectWidth)
-	return append(cols,
-		table.Column{Title: "LAST SEEN", Width: lastSeenWidth},
-		table.Column{Title: "TYPE", Width: typeWidth},
-		table.Column{Title: "REASON", Width: reasonWidth},
-		table.Column{Title: "OBJECT", Width: object},
-		table.Column{Title: "MESSAGE", Width: max(rest-object, minMessageWidth)},
+	return append(out,
+		columns.Spec{Title: "LAST SEEN", Min: 9, Drop: 4},
+		columns.Spec{Title: "TYPE", Min: 7, Drop: 2},
+		columns.Spec{Title: "REASON", Min: 9, Drop: 3},
+		columns.Spec{Title: "OBJECT", Min: 14, Flex: 1, Cut: columns.CutMiddle},
+		columns.Spec{Title: "MESSAGE", Min: 20, Flex: 2},
 	)
+}
+
+// laidOut is the table with the shown rows laid out for the screen.
+func (m Model) laidOut() table.Model {
+	return columns.Apply(m.table, m.width, specs(m.namespace == ""), m.rows)
 }
 
 // toItems makes every cell of evs inert once: what an event says is
@@ -110,9 +88,9 @@ func (m *Model) applyFilter(keep string) {
 			rows = append(rows, it.cells)
 		}
 	}
-	m.shown = shown
-	m.table.SetRows(rows)
-	m.table.SetHeight(max(m.tableHeight(), minTableRows))
+	m.shown, m.rows = shown, rows
+	m.table = m.laidOut()
+	m.table = columns.WithHeight(m.table, max(m.tableHeight(), minTableRows))
 	if i := m.rowIndex(keep); i >= 0 {
 		m.moveCursor(i)
 		return
