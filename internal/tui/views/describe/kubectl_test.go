@@ -159,6 +159,8 @@ func TestServerAnswersAreNotFallenBackFrom(t *testing.T) {
 		about string
 	}{
 		{name: "the object was deleted", mode: "notfound", body: "pod demo/web-1 not found: it was deleted"},
+		// Only a NotFound that names the object says it was deleted.
+		{name: "something else is missing", mode: "nsnotfound", body: `describe failed: namespaces "demo" not found`},
 		{
 			name: "RBAC refuses it", mode: "forbidden",
 			body:  "forbidden: get pods in demo · kubectl --kubeconfig /etc/k4s/kubeconfig --context prod auth can-i get pods -n demo",

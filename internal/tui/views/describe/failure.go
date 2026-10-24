@@ -2,6 +2,7 @@ package describe
 
 import (
 	"errors"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -21,13 +22,23 @@ func (m Model) failureText() string {
 	switch {
 	case errors.As(m.err, &only):
 		return only.Error()
-	case apierrors.IsNotFound(m.err):
+	case m.gone(m.err):
 		return m.goneText()
 	case apierrors.IsForbidden(m.err):
 		d := k8s.Classify(m.err)
 		return d.Short + " · " + m.decorate(d.CanI).String()
 	}
 	return "describe failed: " + sanitize.Line(m.err.Error())
+}
+
+// gone reports a NotFound about the view's own object (`pods "web-1" not
+// found`), not about something it needs, such as its namespace.
+func (m Model) gone(err error) bool {
+	var st apierrors.APIStatus
+	if !apierrors.IsNotFound(err) || !errors.As(err, &st) {
+		return false
+	}
+	return strings.Contains(st.Status().Message, `"`+m.name+`" not found`)
 }
 
 // goneText says the object no longer exists, as the view names it:
@@ -47,7 +58,7 @@ func (m Model) goneText() string {
 // warning would outlive the view.
 func (m Model) outcomeStatus(kubectlErr, err error) tea.Cmd {
 	switch {
-	case apierrors.IsNotFound(err):
+	case m.gone(err):
 		return nil
 	case apierrors.IsForbidden(err):
 		return stale.Say(status.Error, "", err)

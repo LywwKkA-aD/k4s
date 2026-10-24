@@ -63,7 +63,11 @@ func playKubectl(mode string, args []string) int {
 		fmt.Fprint(os.Stderr, `Error from server (Forbidden): pods "web-1" is forbidden: User "u" cannot get resource "pods" in API group "" in the namespace "demo"`+"\n")
 		return 1
 	case "notfound":
-		fmt.Fprint(os.Stderr, `Error from server (NotFound): pods "web-1" not found`+"\n")
+		kind, name := describedObject(args)
+		fmt.Fprintf(os.Stderr, "Warning: something is deprecated\nError from server (NotFound): %ss %q not found\n", kind, name)
+		return 1
+	case "nsnotfound":
+		fmt.Fprint(os.Stderr, `Error from server (NotFound): namespaces "demo" not found`+"\n")
 		return 1
 	case "sleep":
 		time.Sleep(30 * time.Second)
@@ -71,6 +75,15 @@ func playKubectl(mode string, args []string) int {
 	}
 	fmt.Fprintf(os.Stderr, "unknown fake mode %q\n", mode)
 	return 99
+}
+
+// describedObject is the kind and name after "describe" in args.
+func describedObject(args []string) (kind, name string) {
+	i := slices.Index(args, "describe")
+	if i < 0 || i+2 >= len(args) {
+		return "", ""
+	}
+	return args[i+1], args[i+2]
 }
 
 func playVersion(mode string) int {
