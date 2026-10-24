@@ -36,7 +36,7 @@ func TestLoginAsksAndPreviewsTheCommand(t *testing.T) {
 			if overlay.TakesText(o) {
 				t.Error("the login confirm takes text, so y would not copy")
 			}
-			for _, want := range []string{"log in", "eks-prod", "log in in a terminal?", "Enter"} {
+			for _, want := range []string{"log in", "eks-prod", "Give kubectl the terminal to log in?", "Enter"} {
 				if !strings.Contains(screen(o), want) {
 					t.Errorf("view lacks %q:\n%s", want, screen(o))
 				}

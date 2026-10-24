@@ -223,7 +223,7 @@ func TestLoginProbeAnswers(t *testing.T) {
 		{
 			name: "the plugin keeps no token",
 			msg:  loginProbeMsg{context: "eks", afterLogin: true, err: errPlugin},
-			want: status.Message{Level: status.Error, Text: "context eks: logged in, but the credential plugin still fails without a terminal: it keeps no token k4s can reuse; turn on its token cache"},
+			want: status.Message{Level: status.Error, Text: "turn on the credential plugin's token cache: k4s cannot reuse the login to eks"},
 		},
 		{
 			name: "after the login the API is gone",
@@ -244,6 +244,21 @@ func TestLoginProbeAnswers(t *testing.T) {
 				t.Errorf("status = %+v, %v; want %+v", msg, ok, tc.want)
 			}
 		})
+	}
+}
+
+// TestNoReusableTokenAdviceFits: the status leads with what to do, and
+// for a typical context name the whole line, glyph included, fits in 110
+// columns: the footer cuts the rest.
+func TestNoReusableTokenAdviceFits(t *testing.T) {
+	t.Parallel()
+
+	text := noReusableToken("k4s-viewer-plugin-tty@k4s-dev")
+	if !strings.HasPrefix(text, "turn on the credential plugin's token cache") {
+		t.Errorf("the advice does not lead: %q", text)
+	}
+	if n := len([]rune(statusMark(status.Error) + text)); n > 110 {
+		t.Errorf("status is %d columns, want at most 110: %q", n, text)
 	}
 }
 

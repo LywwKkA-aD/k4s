@@ -66,8 +66,7 @@ func (p loginProbeMsg) apply(m Model) (tea.Model, tea.Cmd) {
 	case p.err == nil:
 		return m, nil
 	case p.afterLogin && needsLogin:
-		return m.setError("context " + p.context + ": logged in, but the credential plugin still fails without a terminal: " +
-			"it keeps no token k4s can reuse; turn on its token cache")
+		return m.setError(noReusableToken(p.context))
 	case p.afterLogin:
 		return m.setError("context " + p.context + ": " + stale.Describe(p.err, m.kubectlSession))
 	case !needsLogin:
@@ -79,6 +78,13 @@ func (p loginProbeMsg) apply(m Model) (tea.Model, tea.Cmd) {
 	m.overlay = overlay.NewLogin(p.context, kubectl.New("version"),
 		loginAnswerMsg{context: p.context, yes: true}, loginAnswerMsg{context: p.context}, m.now)
 	return m, nil
+}
+
+// noReusableToken is the error for a plugin that logged in on the terminal
+// and still fails under the TUI: it keeps no token for its next run. The
+// advice leads, since the footer cuts the line to the width.
+func noReusableToken(context string) string {
+	return "turn on the credential plugin's token cache: k4s cannot reuse the login to " + context
 }
 
 // loginAnswerMsg is the answer to the confirm for context.
