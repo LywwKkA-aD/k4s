@@ -153,7 +153,7 @@ func (r gateRig) addForwards(t *testing.T, shown *kubectltest.Shown) {
 	t.Helper()
 	m := r.root()
 	req := views.ForwardRequestMsg{Kind: "service", Namespace: "k4s-demo", Name: "nginx"}
-	if _, err := startForward(m.forwardMgr, currentContextName(r.client), overlay.ForwardChosenMsg{Request: req, Local: 18080, Remote: 80}); err != nil {
+	if _, _, err := startForward(m.forwardMgr, currentContextName(r.client), overlay.ForwardChosenMsg{Request: req, Local: 18080, Remote: 80}); err != nil {
 		t.Fatalf("save forward: %v", err)
 	}
 	for _, f := range m.forwardMgr.State().Forwards {
