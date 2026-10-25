@@ -9,6 +9,7 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/k8s/dash"
+	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async"
 	"github.com/LywwKkA-aD/k4s/internal/tui/stale"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
@@ -50,17 +51,17 @@ func (m Model) onPodLogs(msg async.Result[k8s.Containers]) (views.View, tea.Cmd)
 	f := m.mem.focus
 	r, on := f.selected(m.rows(f.panel))
 	detached := !on || r.target != m.logsFor
-	return m, podLogsRequest(m.logsFor, msg.Value, msg.Err, detached)
+	return m, podLogsRequest(m.logsFor, msg.Value, msg.Err, detached, m.session)
 }
 
 // podLogsRequest is the prompt request for pod k running cs, or the
-// status that says why there is none.
-func podLogsRequest(k dash.ObjectKey, cs k8s.Containers, err error, detached bool) tea.Cmd {
+// status that says why there is none, its can-i decorated for s.
+func podLogsRequest(k dash.ObjectKey, cs k8s.Containers, err error, detached bool, s kubectl.Session) tea.Cmd {
 	switch {
 	case apierrors.IsNotFound(err):
 		return statusCmd(status.Warn, goneObject(k))
 	case err != nil:
-		return statusCmd(status.Error, "logs of "+objectName(k)+": "+stale.Describe(err))
+		return statusCmd(status.Error, "logs of "+objectName(k)+": "+stale.Describe(err, s))
 	}
 	names := cs.Names()
 	if len(names) == 0 {
