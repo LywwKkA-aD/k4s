@@ -1,2 +1,2 @@
  n nodes/pods  ·  s sort by cpu  ·  w paused  ·  r refresh  ·  ? help  ·  q home  ·  esc back  ·  : command  ·  y copy
- kubectl top nodes --sort-by=memory
+ ≈ kubectl top nodes --sort-by=memory
