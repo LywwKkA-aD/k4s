@@ -7,6 +7,8 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+
+	"github.com/LywwKkA-aD/k4s/internal/k8s"
 )
 
 const (
@@ -34,7 +36,7 @@ func eventsFrom(items []corev1.Event) []eventInfo {
 		}
 		out = append(out, eventInfo{
 			kind:      e.InvolvedObject.Kind,
-			namespace: e.InvolvedObject.Namespace,
+			namespace: objectNamespace(e),
 			name:      e.InvolvedObject.Name,
 			fieldPath: e.InvolvedObject.FieldPath,
 			reason:    e.Reason,
@@ -167,4 +169,26 @@ func podCounts(e eventInfo, key ObjectKey, f flagged) bool {
 	}
 	recovered := classOf(r.status, r.ready, r.readyOf, r.readyOK) == ClassOK
 	return !recovered || !slices.Contains(probeReasons, e.reason)
+}
+
+// objectNamespace is where the object e is about lives, as the events view
+// and kubectl read it: none for a kind k4s knows to be cluster-scoped,
+// whatever the event wrote in, and the event's own namespace for a
+// namespaced kind whose involvedObject leaves it out. A kind k4s does not
+// know keeps what the event says.
+func objectNamespace(e corev1.Event) string {
+	o := e.InvolvedObject
+	group, _, found := strings.Cut(o.APIVersion, "/")
+	if !found {
+		group = ""
+	}
+	switch k8s.KindScope(group, o.Kind) {
+	case k8s.ScopeCluster:
+		return ""
+	case k8s.ScopeNamespaced:
+		if o.Namespace == "" {
+			return e.Namespace
+		}
+	}
+	return o.Namespace
 }
