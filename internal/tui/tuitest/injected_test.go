@@ -47,7 +47,7 @@ func TestInjectedDriverFailsAHungCmd(t *testing.T) {
 	}
 	p := probe{react: reactions(map[label]tea.Cmd{"go": hung})}
 	_, errs := record(func(tb testing.TB) {
-		tuitest.DriveWith(tb, tuitest.Driver{Injected: true, CmdTimeout: 20 * time.Millisecond}, p, label("go"))
+		tuitest.DriveWith(tb, tuitest.Driver{Injected: true, Guard: 20 * time.Millisecond}, p, label("go"))
 	}).failures()
 	if !anyContains(errs, "still runs after 20ms") {
 		t.Errorf("errors %q, want the hung Cmd named", errs)
@@ -88,5 +88,27 @@ func TestDefaultDriverNotesALateWorkReply(t *testing.T) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("the late reply was not noted")
+	}
+}
+
+// TestInjectedDriverSkipsAnIdleWait: a Cmd written in one of the Waits
+// that has nothing to deliver is skipped at the default deadline, while
+// slow work beside it is still waited for.
+func TestInjectedDriverSkipsAnIdleWait(t *testing.T) {
+	t.Parallel()
+
+	events := make(chan label)
+	defer close(events)
+	release := make(chan struct{})
+	time.AfterFunc(2*tuitest.DefaultCmdTimeout, func() { close(release) })
+	slow := func() tea.Msg {
+		<-release
+		return label("slow")
+	}
+	p := probe{react: reactions(map[label]tea.Cmd{"go": tea.Batch(awaitEvent(events), slow)})}
+	d := tuitest.Driver{Injected: true, Waits: []string{"tuitest/helpers_test.go"}}
+	_, out := tuitest.DriveWith(t, d, p, label("go"))
+	if got := labels(out); !slices.Equal(got, []label{"slow"}) {
+		t.Errorf("emitted %v, want the slow reply alone", got)
 	}
 }

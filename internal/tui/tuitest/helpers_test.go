@@ -5,6 +5,8 @@ import (
 	"runtime"
 	"sync"
 	"testing"
+
+	tea "charm.land/bubbletea/v2"
 )
 
 // keyMsg returns msg as the fmt.Stringer key.Matches wants.
@@ -58,4 +60,11 @@ func record(fn func(tb testing.TB)) *recorder {
 	}()
 	<-done
 	return r
+}
+
+// awaitEvent is a Cmd that waits on an event from outside the model, as a
+// log stream's wait does; it is written here so a Driver's Waits can name
+// this file.
+func awaitEvent(events <-chan label) tea.Cmd {
+	return func() tea.Msg { return <-events }
 }

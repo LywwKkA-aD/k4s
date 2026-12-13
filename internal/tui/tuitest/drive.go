@@ -2,8 +2,11 @@ package tuitest
 
 import (
 	"fmt"
+	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -22,7 +25,7 @@ const (
 	// clocks is driven with Injected set instead.
 	DefaultCmdTimeout = 250 * time.Millisecond
 
-	// HangGuard is the CmdTimeout of an Injected Driver that sets none.
+	// HangGuard is the Guard of an Injected Driver that sets none.
 	HangGuard = 30 * time.Second
 
 	// DefaultMaxMsgs caps how many messages one input may cause to be fed
@@ -44,7 +47,8 @@ type Model[R any] interface {
 // children run in order, and each produced message goes back into the model.
 // The zero value uses DefaultCmdTimeout and DefaultMaxMsgs.
 type Driver struct {
-	// CmdTimeout bounds each Cmd. A Cmd still running at the deadline is
+	// CmdTimeout bounds each Cmd the driver may skip: every Cmd, unless
+	// the driver is Injected. A Cmd still running at the deadline is
 	// abandoned: its goroutine finishes on its own and its message is
 	// dropped.
 	CmdTimeout time.Duration
@@ -53,19 +57,48 @@ type Driver struct {
 	// Injected says the model arms every timer on an injected clock
 	// (asynctest.Clock, asynctest.Instant), so no Cmd waits on wall time
 	// and every Cmd is work to wait for, however slowly it is scheduled.
-	// CmdTimeout, HangGuard when unset, then only stops a hung Cmd, and a
-	// Cmd that reaches it fails the test instead of being skipped.
+	// Guard then only stops a hung Cmd, and a Cmd that reaches it fails
+	// the test instead of being skipped. Only the Waits get CmdTimeout.
 	Injected bool
+	// Guard bounds the Cmds an Injected driver waits for; HangGuard when
+	// unset.
+	Guard time.Duration
+	// Waits lists the source files, by path suffix, of the Cmds that wait
+	// on events from outside the model, such as a log stream or the
+	// forwards Manager: "views/logs/session.go". Under tea.Program such a
+	// Cmd runs until its next event, so an Injected driver gives it
+	// CmdTimeout and skips it when nothing came, as the default driver
+	// skips every slow Cmd. The file is where the Cmd's function is
+	// written, which inlining does not change.
+	Waits []string
 }
 
-func (d Driver) cmdTimeout() time.Duration {
+// cmdTimeout is how long the driver waits for cmd.
+func (d Driver) cmdTimeout(cmd tea.Cmd) time.Duration {
 	switch {
+	case d.hangs(cmd) && d.Guard > 0:
+		return d.Guard
+	case d.hangs(cmd):
+		return HangGuard
 	case d.CmdTimeout > 0:
 		return d.CmdTimeout
-	case d.Injected:
-		return HangGuard
 	}
 	return DefaultCmdTimeout
+}
+
+// hangs reports whether a Cmd still running at its deadline hangs: under
+// an Injected driver, any Cmd but one of the Waits.
+func (d Driver) hangs(cmd tea.Cmd) bool {
+	return d.Injected && !d.waits(cmd)
+}
+
+// waits reports whether cmd's function is written in one of the Waits.
+func (d Driver) waits(cmd tea.Cmd) bool {
+	if len(d.Waits) == 0 {
+		return false
+	}
+	file := cmdFile(cmd)
+	return slices.ContainsFunc(d.Waits, func(suffix string) bool { return strings.HasSuffix(file, suffix) })
 }
 
 func (d Driver) maxMsgs() int {
@@ -253,7 +286,8 @@ func (r runner) call(cmd tea.Cmd) (tea.Msg, bool) {
 		}()
 		done <- callResult{msg: cmd()}
 	}()
-	timer := time.NewTimer(r.d.cmdTimeout())
+	deadline := r.d.cmdTimeout(cmd)
+	timer := time.NewTimer(deadline)
 	defer timer.Stop()
 	select {
 	case res := <-done:
@@ -263,16 +297,39 @@ func (r runner) call(cmd tea.Cmd) (tea.Msg, bool) {
 		}
 		return res.msg, true
 	case <-timer.C:
-		if r.d.Injected {
-			r.t.Errorf("tuitest: a Cmd still runs after %v; with every clock injected none waits on wall time, so it hangs", r.d.cmdTimeout())
+		if r.d.hangs(cmd) {
+			r.t.Errorf("tuitest: Cmd %s still runs after %v; with every clock injected none waits on wall time, so it hangs",
+				cmdName(cmd), deadline)
 			return nil, false
 		}
-		go noteLate(r.t, logFor(r.t), r.d.cmdTimeout(), done)
+		go noteLate(r.t, logFor(r.t), deadline, done)
 		return nil, false
 	}
 }
 
 var cmdType = reflect.TypeFor[tea.Cmd]()
+
+// cmdName is the name of cmd's function, which names the closure that
+// returned it ("logs.waitOrDrainCmd.func1").
+func cmdName(cmd tea.Cmd) string {
+	f := runtime.FuncForPC(reflect.ValueOf(cmd).Pointer())
+	if f == nil {
+		return "?"
+	}
+	name := f.Name()
+	return name[strings.LastIndex(name, "/")+1:]
+}
+
+// cmdFile is the source file cmd's function is written in.
+func cmdFile(cmd tea.Cmd) string {
+	pc := reflect.ValueOf(cmd).Pointer()
+	f := runtime.FuncForPC(pc)
+	if f == nil {
+		return ""
+	}
+	file, _ := f.FileLine(pc)
+	return filepath.ToSlash(file)
+}
 
 // sequence unpacks the framework's unexported tea.Sequence message: any
 // slice of Cmds that is not a tea.BatchMsg.
