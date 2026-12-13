@@ -30,9 +30,10 @@ import (
 
 const shop = "shop"
 
-// quick runs the view's Cmds against the fake API, which answers at once;
-// a read of the (silent) streams is given up quickly.
-var quick = tuitest.Driver{CmdTimeout: 30 * time.Millisecond}
+// quick runs the view's Cmds against the fake API and waits for each,
+// however slowly a loaded machine schedules it; only a read of the
+// (silent) streams, written in session.go, is given up quickly.
+var quick = tuitest.Driver{Injected: true, CmdTimeout: 30 * time.Millisecond, Waits: []string{"views/logs/session.go"}}
 
 // patient runs what the clock's timers bring: re-resolves, checks,
 // reconnects and the timers they arm. None of them reads a stream, so
