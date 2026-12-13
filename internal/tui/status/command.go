@@ -6,14 +6,15 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async"
 )
 
 // SetCommand is Set for a message about cmd, such as the kubectl debug
 // command after a missing shell: while the message shows, the footer's
 // command row shows cmd instead of the view's and y copies it. A command
 // too long for the status row stays whole there.
-func (l Line) SetCommand(level Level, text string, cmd kubectl.Cmd, now time.Time) (Line, tea.Cmd) {
-	next, expire := l.Set(level, text, now)
+func (l Line) SetCommand(level Level, text string, cmd kubectl.Cmd, now time.Time, clock async.Clock) (Line, tea.Cmd) {
+	next, expire := l.Set(level, text, now, clock)
 	next.cmd = cmd
 	return next, expire
 }

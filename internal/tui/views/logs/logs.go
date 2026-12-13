@@ -198,7 +198,8 @@ func WithTarget(t k8s.LogTarget) Option {
 }
 
 // WithClock arms the view's timers (the re-resolve, the debounce of a
-// stream's end, reconnects) on c, for tests; the root never passes one.
+// stream's end, reconnects) on c: the root's ticker, a manual clock in
+// tests.
 func WithClock(c async.Clock) Option {
 	return func(m *Model) { m.clock = c }
 }

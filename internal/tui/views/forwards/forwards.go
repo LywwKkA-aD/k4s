@@ -47,6 +47,12 @@ func WithClock(now func() time.Time) Option {
 	return func(m *Model) { m.now = now }
 }
 
+// WithTicker arms the redraws that age the tunnel errors on clock instead
+// of tea.Tick, so tests fire them by hand.
+func WithTicker(clock async.Clock) Option {
+	return func(m *Model) { m.ticker = clock }
+}
+
 // Model is the forwards view.
 type Model struct {
 	manager *forwards.Manager
@@ -74,6 +80,7 @@ type Model struct {
 	// on, so at most one chain keeps ticking.
 	ageTok async.Token
 	now    func() time.Time
+	ticker async.Clock
 	bodyH  int
 	done   chan struct{}
 	keys   keyMap
@@ -92,6 +99,7 @@ func New(mgr *forwards.Manager, opts ...Option) Model {
 		tok:     async.New(),
 		ageTok:  async.New(),
 		now:     time.Now,
+		ticker:  async.RealClock{},
 		done:    make(chan struct{}),
 		keys:    newKeyMap(),
 	}
@@ -188,7 +196,7 @@ func (m Model) restartAging() (Model, tea.Cmd) {
 func (m Model) ageAfter(tok async.Token) tea.Cmd {
 	for _, a := range m.shown {
 		if !a.TunnelErrAt.IsZero() {
-			return tea.Tick(ageEvery, func(time.Time) tea.Msg { return ageTickMsg{tok: tok} })
+			return m.ticker.Tick(ageEvery, func(time.Time) tea.Msg { return ageTickMsg{tok: tok} })
 		}
 	}
 	return nil

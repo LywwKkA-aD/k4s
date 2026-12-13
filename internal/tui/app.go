@@ -15,6 +15,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/startup"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async"
 	"github.com/LywwKkA-aD/k4s/internal/tui/keys"
 	"github.com/LywwKkA-aD/k4s/internal/tui/overlay"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
@@ -102,6 +103,9 @@ type Model struct {
 	// grace period's, time.Now unless a test sets WithClock.
 	status status.Line
 	now    func() time.Time
+	// ticker arms every timer the root and the views it builds set (see
+	// WithTicker).
+	ticker async.Clock
 
 	// ident is what the header says about the cluster (header.go).
 	ident identity
@@ -122,6 +126,15 @@ type Option func(*Model)
 // tests can step through the status TTL and the confirm grace period.
 func WithClock(now func() time.Time) Option {
 	return func(m *Model) { m.now = now }
+}
+
+// WithTicker arms every timer the root and the views it builds set on
+// clock instead of tea.Tick: the status expiry, the header's version
+// retries, the lists' refresh ticks, the dashboard's and the forwards'
+// ageing. Tests pass a manual clock (asynctest.Clock), so no Cmd waits on
+// wall time.
+func WithTicker(clock async.Clock) Option {
+	return func(m *Model) { m.ticker = clock }
 }
 
 // WithRunnerConfig makes the session's kubectl runs (exec, describe) look
@@ -153,6 +166,7 @@ func New(client *k8s.Client, loadErr error, opts ...Option) Model {
 		forwardMgr: mgr,
 		keys:       keys.Default(),
 		now:        time.Now,
+		ticker:     async.RealClock{},
 		frames:     &frameMemo{},
 	}
 	for _, opt := range opts {

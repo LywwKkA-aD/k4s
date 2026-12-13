@@ -180,25 +180,25 @@ func (m Model) newView(name string) views.View {
 	s := m.kubectlSession
 	switch name {
 	case viewPods:
-		return pods.New(m.client, m.namespace, pods.WithSession(s))
+		return pods.New(m.client, m.namespace, pods.WithSession(s), pods.WithClock(m.ticker))
 	case viewNamespaces:
-		return namespaces.New(m.client, namespaces.WithCurrent(m.namespace), namespaces.WithRecent(m.recentNamespaces()...), namespaces.WithSession(s))
+		return namespaces.New(m.client, namespaces.WithCurrent(m.namespace), namespaces.WithRecent(m.recentNamespaces()...), namespaces.WithSession(s), namespaces.WithClock(m.ticker))
 	case viewDeployments:
-		return deployments.New(m.client, m.namespace, deployments.WithSession(s))
+		return deployments.New(m.client, m.namespace, deployments.WithSession(s), deployments.WithClock(m.ticker))
 	case viewServices:
-		return services.New(m.client, m.namespace, services.WithSession(s))
+		return services.New(m.client, m.namespace, services.WithSession(s), services.WithClock(m.ticker))
 	case viewEvents:
-		return events.New(m.client, m.namespace, events.WithSession(s))
+		return events.New(m.client, m.namespace, events.WithSession(s), events.WithClock(m.ticker))
 	case viewNodes:
-		return nodes.New(m.client, nodes.WithSession(s))
+		return nodes.New(m.client, nodes.WithSession(s), nodes.WithClock(m.ticker))
 	case viewDashboard:
 		return m.newDashboard()
 	case viewContexts:
 		return contexts.New(currentContextName(m.client), m.kubeconfigSource())
 	case viewTop:
-		return top.New(m.client, m.namespace, top.WithDistro(m.startup.Distro), top.WithSession(s))
+		return top.New(m.client, m.namespace, top.WithDistro(m.startup.Distro), top.WithSession(s), top.WithClock(m.ticker))
 	case viewForwards:
-		return forwardsview.New(m.forwardMgr)
+		return forwardsview.New(m.forwardMgr, forwardsview.WithTicker(m.ticker))
 	}
 	return nil
 }

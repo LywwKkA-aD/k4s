@@ -12,7 +12,7 @@ import (
 // setStatus shows text in the footer's status row and arms its expiry.
 func (m Model) setStatus(level status.Level, text string) (Model, tea.Cmd) {
 	var cmd tea.Cmd
-	m.status, cmd = m.status.Set(level, text, m.now())
+	m.status, cmd = m.status.Set(level, text, m.now(), m.ticker)
 	return m, cmd
 }
 
@@ -20,7 +20,7 @@ func (m Model) setStatus(level status.Level, text string) (Model, tea.Cmd) {
 // footer's command row shows c and y copies it (see activeCommand).
 func (m Model) setStatusAbout(level status.Level, text string, c kubectl.Cmd) (Model, tea.Cmd) {
 	var cmd tea.Cmd
-	m.status, cmd = m.status.SetCommand(level, text, c, m.now())
+	m.status, cmd = m.status.SetCommand(level, text, c, m.now(), m.ticker)
 	return m, cmd
 }
 

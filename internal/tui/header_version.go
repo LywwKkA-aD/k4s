@@ -112,7 +112,7 @@ func (v versionMsg) apply(m Model) (tea.Model, tea.Cmd) {
 		return m, told
 	}
 	retry := versionRetryMsg{token: v.res.Token, attempt: v.attempt + 1}
-	return m, tea.Batch(told, tea.Tick(wait, func(time.Time) tea.Msg { return retry }))
+	return m, tea.Batch(told, m.ticker.Tick(wait, func(time.Time) tea.Msg { return retry }))
 }
 
 // apply asks again unless the client changed or the version is known.

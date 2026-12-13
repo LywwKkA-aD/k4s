@@ -11,6 +11,7 @@ import (
 
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async"
 )
 
 // Level ranks a status message; the footer colours it by level.
@@ -61,9 +62,10 @@ type Line struct {
 }
 
 // Set shows text at level from now on, replacing any message, and returns
-// the Cmd that delivers its ExpireMsg. The text is folded onto one line,
-// made inert (see sanitize.Text), and $HOME in it is shortened to ~.
-func (l Line) Set(level Level, text string, now time.Time) (Line, tea.Cmd) {
+// the Cmd that delivers its ExpireMsg, armed on clock. The text is folded
+// onto one line, made inert (see sanitize.Text), and $HOME in it is
+// shortened to ~.
+func (l Line) Set(level Level, text string, now time.Time, clock async.Clock) (Line, tea.Cmd) {
 	seq := l.seq + 1
 	next := Line{
 		msg:   Message{Level: level, Text: clean(text)},
@@ -71,7 +73,7 @@ func (l Line) Set(level Level, text string, now time.Time) (Line, tea.Cmd) {
 		since: now,
 		seq:   seq,
 	}
-	return next, tea.Tick(TTL, func(time.Time) tea.Msg { return ExpireMsg{seq: seq} })
+	return next, clock.Tick(TTL, func(time.Time) tea.Msg { return ExpireMsg{seq: seq} })
 }
 
 // Clear drops the message.

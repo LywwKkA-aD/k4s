@@ -200,7 +200,7 @@ func (m Model) onYAMLRequest(msg views.YAMLRequestMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) onLogsRequest(msg views.LogsRequestMsg) (tea.Model, tea.Cmd) {
-	opts := []logs.Option{logs.WithTarget(msg.Logs), logs.WithSession(m.kubectlSession)}
+	opts := []logs.Option{logs.WithTarget(msg.Logs), logs.WithSession(m.kubectlSession), logs.WithClock(m.ticker)}
 	if msg.Previous {
 		opts = append(opts, logs.WithPrevious())
 	}

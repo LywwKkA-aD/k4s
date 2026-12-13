@@ -25,6 +25,7 @@ func (m Model) newDashboard() views.View {
 		dashboard.WithColorProfile(m.profile),
 		dashboard.WithSession(m.kubectlSession),
 		dashboard.WithDistro(m.startup.Distro),
+		dashboard.WithTicker(m.ticker),
 	}
 	if m.ownsVersion() {
 		opts = append(opts, dashboard.WithServerVersion(m.startup.ServerVersion), dashboard.WithServerVersionError(m.ident.versionErr))

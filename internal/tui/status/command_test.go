@@ -5,19 +5,20 @@ import (
 	"time"
 
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async"
 )
 
 var debug = kubectl.New("debug", "-it", "-n", "demo", "web-1", "--image=busybox:1.36")
 
 func about(level Level) Line {
-	l, _ := Line{}.SetCommand(level, "no sh in demo/web-1", debug, t0)
+	l, _ := Line{}.SetCommand(level, "no sh in demo/web-1", debug, t0, async.RealClock{})
 	return l
 }
 
 func TestSetCommandShowsTheMessageAndArmsTheExpiry(t *testing.T) {
 	t.Parallel()
 
-	l, cmd := Line{}.SetCommand(Error, "no sh in demo/web-1", debug, t0)
+	l, cmd := Line{}.SetCommand(Error, "no sh in demo/web-1", debug, t0, async.RealClock{})
 	if cmd == nil {
 		t.Fatal("SetCommand returned no expiry Cmd")
 	}
@@ -31,7 +32,7 @@ func TestSetCommandShowsTheMessageAndArmsTheExpiry(t *testing.T) {
 func TestCommandGoesWithItsMessage(t *testing.T) {
 	t.Parallel()
 
-	replaced, _ := about(Error).Set(Error, "boom", at(time.Second))
+	replaced, _ := about(Error).Set(Error, "boom", at(time.Second), async.RealClock{})
 	cases := []struct {
 		name string
 		line Line

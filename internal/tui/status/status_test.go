@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
 )
 
 var t0 = time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
@@ -13,7 +15,7 @@ var t0 = time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
 func at(d time.Duration) time.Time { return t0.Add(d) }
 
 func set(level Level, text string) Line {
-	l, _ := Line{}.Set(level, text, t0)
+	l, _ := Line{}.Set(level, text, t0, async.RealClock{})
 	return l
 }
 
@@ -28,7 +30,7 @@ func TestZeroLineShowsNothing(t *testing.T) {
 func TestSetShowsTheMessageAndArmsTheExpiry(t *testing.T) {
 	t.Parallel()
 
-	l, cmd := Line{}.Set(Warn, "deployment web has 0 replicas", t0)
+	l, cmd := Line{}.Set(Warn, "deployment web has 0 replicas", t0, async.RealClock{})
 	if cmd == nil {
 		t.Fatal("Set returned no expiry Cmd")
 	}
@@ -97,7 +99,7 @@ func TestViewChangedDropsWhatWasAboutTheOldView(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(fmt.Sprint(tc.level), func(t *testing.T) {
 			t.Parallel()
-			l, _ := Line{}.Set(tc.level, "x", now)
+			l, _ := Line{}.Set(tc.level, "x", now, async.RealClock{})
 			_, showing := l.ViewChanged().Current(now)
 			if showing != tc.stays {
 				t.Errorf("showing after a view change = %v, want %v", showing, tc.stays)
@@ -107,7 +109,7 @@ func TestViewChangedDropsWhatWasAboutTheOldView(t *testing.T) {
 	if _, showing := (Line{}).ViewChanged().Current(now); showing {
 		t.Error("an empty line shows something after a view change")
 	}
-	about, _ := Line{}.SetCommand(Warn, "describe node needs kubectl", kubectl.New("describe", "node", "n1"), now)
+	about, _ := Line{}.SetCommand(Warn, "describe node needs kubectl", kubectl.New("describe", "node", "n1"), now, async.RealClock{})
 	if _, showing := about.ViewChanged().Current(now); !showing {
 		t.Error("a warning about a command went with the view; y could no longer copy it")
 	}
@@ -127,7 +129,7 @@ func TestSetReplacesAndForgetsTheKey(t *testing.T) {
 	t.Parallel()
 
 	l := set(Error, "first").KeyPressed()
-	l, _ = l.Set(Error, "second", at(time.Minute))
+	l, _ = l.Set(Error, "second", at(time.Minute), async.RealClock{})
 	got, ok := l.Current(at(time.Hour))
 	if !ok || got.Text != "second" {
 		t.Fatalf("Current = %+v, %v; want the second error still showing", got, ok)
@@ -146,9 +148,9 @@ func TestClear(t *testing.T) {
 func TestExpire(t *testing.T) {
 	t.Parallel()
 
-	first, _ := Line{}.Set(Info, "first", t0)
+	first, _ := Line{}.Set(Info, "first", t0, async.RealClock{})
 	firstExpiry := ExpireMsg{seq: first.seq}
-	second, _ := first.Set(Info, "second", at(4*time.Second))
+	second, _ := first.Set(Info, "second", at(4*time.Second), async.RealClock{})
 
 	cases := []struct {
 		name string
@@ -182,10 +184,10 @@ func TestExpire(t *testing.T) {
 func TestExpireAfterClearDoesNotRevive(t *testing.T) {
 	t.Parallel()
 
-	l, _ := Line{}.Set(Info, "first", t0)
+	l, _ := Line{}.Set(Info, "first", t0, async.RealClock{})
 	expiry := ExpireMsg{seq: l.seq}
 	l = l.Clear()
-	l, _ = l.Set(Info, "second", at(time.Second))
+	l, _ = l.Set(Info, "second", at(time.Second), async.RealClock{})
 	if got, ok := l.Expire(expiry, at(TTL)).Current(at(TTL)); !ok || got.Text != "second" {
 		t.Fatalf("an expiry from before Clear touched the next message: %+v, %v", got, ok)
 	}
@@ -267,5 +269,31 @@ func TestSetRedactsTheHomeDirectory(t *testing.T) {
 	got, _ := set(Error, "load kubeconfig: open "+home+"/.kube/config: permission denied").Current(t0)
 	if want := "load kubeconfig: open ~/.kube/config: permission denied"; got.Text != want {
 		t.Fatalf("Text = %q, want %q", got.Text, want)
+	}
+}
+
+// TestTheExpiryIsArmedOnTheGivenClock: the TTL runs on the clock Set is
+// handed, so a test fires it by hand instead of waiting.
+func TestTheExpiryIsArmedOnTheGivenClock(t *testing.T) {
+	t.Parallel()
+
+	clock := asynctest.NewClock(t0)
+	l, cmd := Line{}.Set(Info, "saved", t0, clock)
+	if msg := cmd(); msg != nil {
+		t.Fatalf("the expiry fired at once: %T", msg)
+	}
+	if early := clock.Advance(TTL - time.Second); len(early) != 0 {
+		t.Fatalf("the expiry fired %v early", time.Second)
+	}
+	due := clock.Advance(time.Second)
+	if len(due) != 1 {
+		t.Fatalf("%d messages at the TTL, want the expiry", len(due))
+	}
+	expire, ok := due[0].(ExpireMsg)
+	if !ok {
+		t.Fatalf("got %T at the TTL, want ExpireMsg", due[0])
+	}
+	if _, showing := l.Expire(expire, at(TTL)).Current(at(TTL)); showing {
+		t.Fatal("the message outlived its expiry")
 	}
 }
