@@ -64,7 +64,7 @@ func (r gateRig) root(opts ...Option) Model {
 		WithFlags(cli.Options{Kubeconfig: r.path, Context: r.client.Context}),
 		WithRunnerConfig(kubectl.RunnerConfig{Environ: func() []string { return slices.Clone(env) }}),
 	}, opts)
-	return New(r.client, nil, all...)
+	return newModel(r.client, nil, all...)
 }
 
 // ctx is a context bounded for one look at the cluster.

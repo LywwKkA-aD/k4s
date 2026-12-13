@@ -50,7 +50,7 @@ func TestContextSwitchKeepsTheStateNoticeOverTheStop(t *testing.T) {
 			dir := t.TempDir()
 			t.Setenv("XDG_STATE_HOME", dir)
 			mgr, tun := hungForwards(t, 1)
-			m := New(tuitest.NewFakeClient(t), nil)
+			m := newModel(tuitest.NewFakeClient(t), nil)
 			m.forwardMgr = mgr
 			// After New, whose own Manager would take the notice.
 			writeCorruptState(t, dir)

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -26,7 +27,7 @@ const (
 // initialised, the way tea.Program starts it.
 func started(t *testing.T, c *k8s.Client) tui.Model {
 	t.Helper()
-	m, _ := tuitest.Mount(t, tui.New(c, nil, instantFrames()), screenW, screenH)
+	m, _ := tuitest.Mount(t, newRoot(c, nil), screenW, screenH)
 	return m
 }
 
@@ -34,6 +35,13 @@ func started(t *testing.T, c *k8s.Client) tui.Model {
 // armed, in the order tea.Tick would: the driver would wait 50ms for each.
 func instantFrames() tui.Option {
 	return tui.WithDashboardOptions(dashboard.WithFrames(asynctest.Instant{}))
+}
+
+// newRoot is tui.New on the clocks every test here runs on (see TestMain):
+// the root's timers on a manual clock nobody fires, and the dashboard's
+// frames on asynctest.Instant.
+func newRoot(c *k8s.Client, loadErr error, opts ...tui.Option) tui.Model {
+	return tui.New(c, loadErr, append([]tui.Option{tui.WithTicker(asynctest.NewClock(time.Now())), instantFrames()}, opts...)...)
 }
 
 // colon returns the keys that run ":name" from the command bar.

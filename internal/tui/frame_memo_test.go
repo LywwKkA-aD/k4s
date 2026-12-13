@@ -14,7 +14,7 @@ import (
 // view loaded.
 func mountedForFrames(t testing.TB) Model {
 	t.Helper()
-	m, _ := tuitest.Mount(t, New(tuitest.NewFakeClient(t), nil, instantFrames()), 120, 40)
+	m, _ := tuitest.Mount(t, newModel(tuitest.NewFakeClient(t), nil), 120, 40)
 	return m
 }
 

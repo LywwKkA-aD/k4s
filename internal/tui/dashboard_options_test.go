@@ -47,7 +47,7 @@ func TestDashboardOptionsReachEveryDashboard(t *testing.T) {
 				return real(ctx, p, prev)
 			}
 			clk := &asynctest.Clock{}
-			root := tui.New(c, nil,
+			root := newRoot(c, nil,
 				tui.WithDashboardOptions(dashboard.WithFrames(clk)),
 				tui.WithDashboardOptions(dashboard.WithFetch(fetch)))
 			m, _ := tuitest.Mount(t, root, screenW, screenH)

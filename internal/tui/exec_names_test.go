@@ -46,7 +46,7 @@ func TestExecStatusNamesAreInert(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			next, _ := New(c, nil).Update(tc.msg)
+			next, _ := newModel(c, nil).Update(tc.msg)
 			if msg, ok := next.(Model).status.Current(time.Now()); !ok || msg.Text != tc.want {
 				t.Errorf("status = %q, %v; want %q", msg.Text, ok, tc.want)
 			}

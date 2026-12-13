@@ -110,7 +110,7 @@ func hungForwards(t *testing.T, n int) (*forwards.Manager, *hungTunneler) {
 // mgr's, and reports how long Update took.
 func switchContext(t *testing.T, mgr *forwards.Manager) (Model, tea.Cmd, time.Duration) {
 	t.Helper()
-	m := New(tuitest.NewFakeClient(t), nil)
+	m := newModel(tuitest.NewFakeClient(t), nil)
 	m.forwardMgr = mgr
 	begin := time.Now()
 	next, cmd := m.Update(views.ContextSelectedMsg{Name: testContextBeta})

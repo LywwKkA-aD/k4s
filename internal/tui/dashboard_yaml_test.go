@@ -6,7 +6,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/LywwKkA-aD/k4s/internal/tui"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 )
 
@@ -17,7 +16,7 @@ func TestStaleWarningStaysWithItsView(t *testing.T) {
 	t.Parallel()
 
 	c := tuitest.NewFakeClient(t)
-	m, _ := tuitest.Mount(t, tui.New(c, nil, instantFrames(), answeredWith(t, c, crashRow)), screenW, screenH)
+	m, _ := tuitest.Mount(t, newRoot(c, nil, answeredWith(t, c, crashRow)), screenW, screenH)
 	m, _ = tuitest.Drive(t, m, tuitest.Keys("4", "down", "o")...)
 	if got := statusRow(footer(m)); !strings.HasPrefix(got, "no single object") {
 		t.Fatalf("status row = %q, want the warning", got)
@@ -56,7 +55,7 @@ func TestOOnTheDashboard(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			c := tuitest.NewFakeClient(t)
-			m, _ := tuitest.Mount(t, tui.New(c, nil, instantFrames(), answeredWith(t, c, crashRow)), screenW, screenH)
+			m, _ := tuitest.Mount(t, newRoot(c, nil, answeredWith(t, c, crashRow)), screenW, screenH)
 			m, _ = tuitest.Drive(t, m, tc.keys...)
 			if got := viewName(m); !strings.HasPrefix(got, tc.view) {
 				t.Fatalf("view = %q, want %q\n%s", got, tc.view, tuitest.Screen(m))

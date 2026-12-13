@@ -82,7 +82,7 @@ func TestExecArgvPerShell(t *testing.T) {
 	t.Parallel()
 
 	req := views.ExecRequestMsg{Namespace: "shop", Pod: "api-7d9f", Container: "app"}
-	m := withLookPath(New(nil, nil), foundAt(fakeKubectlPath), nil)
+	m := withLookPath(newModel(nil, nil), foundAt(fakeKubectlPath), nil)
 	footer := mustExec(t, req).Argv()
 	cases := []struct {
 		shell string
@@ -118,7 +118,7 @@ func TestExecRunsTheShellTheRequestNames(t *testing.T) {
 				gets.Add(1)
 				return false, nil, nil
 			})
-			m := withLookPath(New(tuitest.NewFakeClient(t, count), nil), foundAt(fakeKubectlPath), nil)
+			m := withLookPath(newModel(tuitest.NewFakeClient(t, count), nil), foundAt(fakeKubectlPath), nil)
 			req := views.ExecRequestMsg{Namespace: tuitest.NamespaceDemo, Pod: tuitest.PodWeb1, Container: "app", Shell: shell}
 			_, cmd := m.Update(req)
 			if cmd == nil || !slices.ContainsFunc(tuitest.Collect(t, cmd), tuitest.IsExec) {
@@ -181,7 +181,7 @@ func TestExecLooksThePodUp(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			m := withLookPath(New(tc.client, nil), foundAt(fakeKubectlPath), nil)
+			m := withLookPath(newModel(tc.client, nil), foundAt(fakeKubectlPath), nil)
 			res := resolve(t, m, views.ExecRequestMsg{Namespace: tuitest.NamespaceDemo, Pod: tc.pod, Container: "app"})
 			if res.err == nil && shellFor(res.pod) != tc.wantShell {
 				t.Errorf("shell = %q, want %q", shellFor(res.pod), tc.wantShell)
@@ -204,7 +204,7 @@ func TestExecLooksThePodUp(t *testing.T) {
 func TestExecLookupAfterAContextSwitch(t *testing.T) {
 	t.Parallel()
 
-	m := withLookPath(New(tuitest.NewFakeClient(t, tuitest.WithContext("new")), nil), foundAt(fakeKubectlPath), nil)
+	m := withLookPath(newModel(tuitest.NewFakeClient(t, tuitest.WithContext("new")), nil), foundAt(fakeKubectlPath), nil)
 	stale := execResolvedMsg{context: "old", req: views.ExecRequestMsg{Namespace: tuitest.NamespaceDemo, Pod: tuitest.PodWeb1}}
 	if _, cmd := m.Update(stale); cmd != nil {
 		t.Error("a lookup from before :ctx started an exec")
@@ -293,7 +293,7 @@ func TestShellDoneHintsAtKubectlDebug(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			next, _ := New(nil, nil).Update(selfApplyingMsg(tc.done))
+			next, _ := newModel(nil, nil).Update(selfApplyingMsg(tc.done))
 			line := next.(Model).status
 			msg, ok := line.Current(time.Now())
 			switch {
@@ -326,7 +326,7 @@ func TestDebugHintFitsEightyColumns(t *testing.T) {
 	t.Parallel()
 
 	clk := &manualClock{at: time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)}
-	m := New(nil, nil, WithClock(clk.now))
+	m := newModel(nil, nil, WithClock(clk.now))
 	m.width, m.height = 80, 24
 	_, view := commandRows(t, m)
 	done := shellDoneMsg{
@@ -380,7 +380,7 @@ func TestDebugCommandLeavesWithItsStatus(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			clk := &manualClock{at: time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)}
-			m := New(nil, nil, WithClock(clk.now))
+			m := newModel(nil, nil, WithClock(clk.now))
 			m.width, m.height = 80, 24
 			_, view := commandRows(t, m)
 			m, _ = tuitest.Drive(t, m, selfApplyingMsg(done))
@@ -404,7 +404,7 @@ func TestDebugCommandReachesTheSameCluster(t *testing.T) {
 	t.Parallel()
 
 	c := &k8s.Client{Context: "prod", CurrentContext: "dev", KubeconfigPaths: []string{"/home/me/.kube/config"}}
-	m := New(c, nil)
+	m := newModel(c, nil)
 	m.kubectlSession = newKubectlSession(c, sessionFlags{}, func(string) string { return "" }, "/home/me")
 	done := shellDoneMsg{req: views.ExecRequestMsg{Namespace: "demo", Pod: "web-1", Container: "app"}, shell: "sh", err: exitErr(t, "127")}
 	want := "kubectl --context prod debug -it -n demo web-1 --image=busybox:1.36 --target=app"

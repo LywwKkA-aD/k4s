@@ -122,7 +122,7 @@ func TestLoginAfterContextSwitch(t *testing.T) {
 		t.Fatal(err)
 	}
 	clk := &manualClock{at: time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)}
-	m := New(c, nil, WithClock(clk.now))
+	m := newModel(c, nil, WithClock(clk.now))
 	if loginProbe(m.client, false) != nil {
 		t.Fatal("a token context was probed for a login")
 	}
@@ -196,7 +196,7 @@ func pluginModel(t *testing.T) Model {
 	t.Helper()
 	c := tuitest.NewFakeClient(t, tuitest.WithContext("eks"))
 	c.RestConfig = &rest.Config{ExecProvider: &clientcmdapi.ExecConfig{Command: "aws"}}
-	m := New(c, nil)
+	m := newModel(c, nil)
 	m.width, m.height = 160, 40
 	return m
 }

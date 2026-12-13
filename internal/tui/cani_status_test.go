@@ -23,7 +23,7 @@ func TestStatusCanIIsDecorated(t *testing.T) {
 	var asked atomic.Int32
 	c := clusterWideDenied(t, "pods", &asked)
 	c.KubeconfigPaths = []string{tuitest.PinnedKubeconfig}
-	m, _ := tuitest.Mount(t, tui.New(c, nil, tui.WithFlags(cli.Options{Kubeconfig: tuitest.PinnedKubeconfig}), instantFrames()), screenW, screenH)
+	m, _ := tuitest.Mount(t, newRoot(c, nil, tui.WithFlags(cli.Options{Kubeconfig: tuitest.PinnedKubeconfig})), screenW, screenH)
 	m, _ = tuitest.Drive(t, m, colon("pods")...)
 
 	footer := tuitest.Footer(m)

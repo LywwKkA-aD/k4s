@@ -31,7 +31,7 @@ func TestEscOnEarlierModelIgnoresLaterNavigation(t *testing.T) {
 		return lines[0]
 	}
 
-	m := send(New(nil, nil), tea.WindowSizeMsg{Width: 120, Height: 30})
+	m := send(newModel(nil, nil), tea.WindowSizeMsg{Width: 120, Height: 30})
 	m = command(m, "pods")
 	m = command(m, "deploy")
 	snapshot := m

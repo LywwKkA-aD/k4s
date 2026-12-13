@@ -28,7 +28,7 @@ func TestViewFillsTerminal(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		m := New(nil, nil)
+		m := newModel(nil, nil)
 		upd, _ := m.Update(tuitest.Resize(c.w, c.h))
 		m = upd.(Model)
 
@@ -47,7 +47,7 @@ func TestViewFillsTerminal(t *testing.T) {
 func TestBodyPadsToBodyHeight(t *testing.T) {
 	t.Parallel()
 
-	m := New(nil, nil)
+	m := newModel(nil, nil)
 	upd, _ := m.Update(tuitest.Resize(100, 50))
 	m = upd.(Model)
 
@@ -68,7 +68,7 @@ func TestBodyPadsToBodyHeight(t *testing.T) {
 func TestNavigationHistoryAndGoHome(t *testing.T) {
 	t.Parallel()
 
-	m := New(nil, nil)
+	m := newModel(nil, nil)
 	if got := m.current.Title(); got != viewDashboard {
 		t.Fatalf("initial view = %q, want %q", got, viewDashboard)
 	}
@@ -125,7 +125,7 @@ func TestNavigationHistoryAndGoHome(t *testing.T) {
 func TestGoHomeClearsHistory(t *testing.T) {
 	t.Parallel()
 
-	m := New(nil, nil)
+	m := newModel(nil, nil)
 	m = m.switchTo(viewNamespaces)
 	m = m.switchTo(viewPods)
 	if len(m.history) != 2 {
@@ -147,7 +147,7 @@ func TestGoHomeClearsHistory(t *testing.T) {
 func TestRelayoutPreservesTerminalHeight(t *testing.T) {
 	t.Parallel()
 
-	m := New(nil, nil)
+	m := newModel(nil, nil)
 	upd, _ := m.Update(tuitest.Resize(100, 50))
 	m = upd.(Model)
 	if m.height != 50 {
@@ -174,7 +174,7 @@ func TestStartupLoadErrorSurvivesNavigation(t *testing.T) {
 	t.Parallel()
 
 	loadErr := errors.New("load kubeconfig: stat /nowhere/config: no such file or directory")
-	m := New(nil, loadErr)
+	m := newModel(nil, loadErr)
 	upd, _ := m.Update(tuitest.Resize(160, 30))
 	m = upd.(Model)
 
@@ -190,7 +190,7 @@ func TestStartupLoadErrorSurvivesNavigation(t *testing.T) {
 func TestSwitchToSamePageDoesNotPushHistory(t *testing.T) {
 	t.Parallel()
 
-	m := New(nil, nil)
+	m := newModel(nil, nil)
 	// dashboard -> dashboard should be a no-op for history.
 	m = m.switchTo(viewDashboard)
 	if len(m.history) != 0 {
@@ -203,7 +203,7 @@ func TestSwitchToSamePageDoesNotPushHistory(t *testing.T) {
 func TestHelpPopupOpensAndCloses(t *testing.T) {
 	t.Parallel()
 
-	m := New(nil, nil)
+	m := newModel(nil, nil)
 	upd, _ := m.Update(tuitest.Resize(100, 40))
 	m = upd.(Model)
 
@@ -278,7 +278,7 @@ func TestIsRebuildableView(t *testing.T) {
 func TestStatusExpiryStaysWithTheRoot(t *testing.T) {
 	t.Parallel()
 
-	m := New(nil, nil)
+	m := newModel(nil, nil)
 	m, cmd := m.setError("exec: boom")
 	if cmd == nil {
 		t.Fatal("setError did not arm the expiry")

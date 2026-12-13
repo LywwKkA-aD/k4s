@@ -9,7 +9,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
 
-	"github.com/LywwKkA-aD/k4s/internal/tui"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
 )
@@ -92,7 +91,7 @@ func TestDashboardFollowsTerminalFocus(t *testing.T) {
 func TestViewReportsFocus(t *testing.T) {
 	t.Parallel()
 
-	if !tui.New(nil, nil).View().ReportFocus {
+	if !newRoot(nil, nil).View().ReportFocus {
 		t.Fatal("the root view must ask the terminal to report focus")
 	}
 }

@@ -82,7 +82,7 @@ func TestRestoreOffersOnlyThisClustersForwards(t *testing.T) {
 // clusters and counts what the revival would start.
 func TestStartupAsksToRestoreNamingTheClusters(t *testing.T) {
 	seedRestoreState(t)
-	m := New(stockK3s(), nil)
+	m := newModel(stockK3s(), nil)
 	if m.overlay == nil {
 		t.Fatal("New opened no restore question for two saved forwards")
 	}

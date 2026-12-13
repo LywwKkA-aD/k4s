@@ -61,7 +61,7 @@ func TestShellDoneSaysWhatKubectlSaid(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			done := shellDoneMsg{req: req, shell: "sh", err: exitErr(t, "1"), stderr: tc.stderr, elapsed: time.Second}
-			next, _ := New(nil, nil).Update(selfApplyingMsg(done))
+			next, _ := newModel(nil, nil).Update(selfApplyingMsg(done))
 			if msg, ok := next.(Model).status.Current(time.Now()); !ok || msg.Text != tc.want {
 				t.Errorf("status = %q, %v; want %q", msg.Text, ok, tc.want)
 			}
@@ -110,7 +110,7 @@ func TestExecFromTheRootRefusesAnEndedPod(t *testing.T) {
 	t.Parallel()
 
 	c := tuitest.NewFakeClient(t, tuitest.WithObjects(tuitest.Namespace(tuitest.NamespaceDemo), completedPod("job-2")))
-	m := withLookPath(New(c, nil), foundAt(fakeKubectlPath), nil)
+	m := withLookPath(newModel(c, nil), foundAt(fakeKubectlPath), nil)
 	next, out := tuitest.Drive(t, m, views.ExecRequestMsg{Namespace: tuitest.NamespaceDemo, Pod: "job-2", Container: "app"})
 	for _, msg := range out {
 		if tuitest.IsExec(msg) {

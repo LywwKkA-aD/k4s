@@ -17,7 +17,6 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/k8s/dash"
 	"github.com/LywwKkA-aD/k4s/internal/k8s/k8stest"
-	"github.com/LywwKkA-aD/k4s/internal/tui"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -153,7 +152,7 @@ func TestHeaderNamesTheDashboardsFallback(t *testing.T) {
 		s.Scope = dash.Scope{Namespace: tuitest.NamespaceDemo, Context: tuitest.NamespaceDemo, Fallback: true}
 		return s
 	}
-	m, _ := tuitest.Mount(t, tui.New(c, nil, instantFrames(), answeredWith(t, c, fellBack)), screenW, screenH)
+	m, _ := tuitest.Mount(t, newRoot(c, nil, answeredWith(t, c, fellBack)), screenW, screenH)
 	requireView(t, m, "dashboard")
 	if got := tuitest.HeaderNamespace(m); got != tuitest.NamespaceDemo {
 		t.Fatalf("header namespace on the dashboard = %q, want demo:\n%s", got, tuitest.Screen(m))

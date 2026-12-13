@@ -62,7 +62,7 @@ func TestDeniedVersionShowsOnTheDashboard(t *testing.T) {
 
 	var asks atomic.Int32
 	c := k8stest.NewServerClient(t, versionServer(t, &asks, http.StatusForbidden))
-	m, _ := tuitest.Mount(t, New(c, nil), dashW, dashH)
+	m, _ := tuitest.Mount(t, newModel(c, nil), dashW, dashH)
 	if !screenHas(m, versionDenied) {
 		t.Fatalf("the denied /version is silent:\n%s", tuitest.Screen(m))
 	}
@@ -79,7 +79,7 @@ func TestVersionDownThenUpReachesTheDashboard(t *testing.T) {
 
 	var asks atomic.Int32
 	c := k8stest.NewServerClient(t, versionServer(t, &asks, http.StatusServiceUnavailable))
-	m, _ := tuitest.Mount(t, New(c, nil), dashW, dashH)
+	m, _ := tuitest.Mount(t, newModel(c, nil), dashW, dashH)
 	if screenHas(m, "forbidden") || screenHas(m, "v1.36.5+k3s1") {
 		t.Fatalf("a server not ready reads as a denial or a version:\n%s", tuitest.Screen(m))
 	}
@@ -94,7 +94,7 @@ func TestVersionDownThenUpReachesTheDashboard(t *testing.T) {
 func TestDeniedVersionReachesALaterDashboard(t *testing.T) {
 	t.Parallel()
 
-	m := New(tuitest.NewFakeClient(t), nil)
+	m := newModel(tuitest.NewFakeClient(t), nil)
 	m, _ = tuitest.Drive(t, m, tuitest.Resize(dashW, dashH))
 	m, _ = tuitest.Drive(t, m, tuitest.Colon("pods")...)
 	m, _ = tuitest.Drive(t, m, versionReply(m.ident.version, 0, nil, deniedVersion()))
@@ -109,7 +109,7 @@ func TestDeniedVersionReachesALaterDashboard(t *testing.T) {
 func TestContextSwitchDropsTheDeniedVersion(t *testing.T) {
 	t.Parallel()
 
-	m, _ := tuitest.Mount(t, New(tuitest.NewFakeClient(t), nil), dashW, dashH)
+	m, _ := tuitest.Mount(t, newModel(tuitest.NewFakeClient(t), nil), dashW, dashH)
 	old := m.ident.version
 	m, _ = tuitest.Drive(t, m, versionReply(old, 0, nil, deniedVersion()))
 	if !screenHas(m, versionDenied) {

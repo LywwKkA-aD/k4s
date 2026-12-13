@@ -28,7 +28,7 @@ func TestEntriesOfOneObjectKeepTheirObject(t *testing.T) {
 func TestNoEntryForAViewThatCannotComeBack(t *testing.T) {
 	t.Parallel()
 
-	m := New(nil, nil)
+	m := newModel(nil, nil)
 	if _, ok := m.entryOf(nil); ok {
 		t.Error("a nil view has an entry")
 	}

@@ -37,7 +37,7 @@ func TestHintsLeadWithTheViewsKeys(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			clk := newClock()
-			m, _ := tuitest.Mount(t, tui.New(tuitest.NewFakeClient(t), nil, tui.WithClock(clk.Now), instantFrames()), tc.width, screenH)
+			m, _ := tuitest.Mount(t, newRoot(tuitest.NewFakeClient(t), nil, tui.WithClock(clk.Now)), tc.width, screenH)
 			m, _ = tuitest.Drive(t, m, tc.input...)
 			clk.Advance(status.TTL) // w says what it did first
 			hints := strings.TrimSpace(hintsRow(m))
@@ -76,7 +76,7 @@ func TestEscHintOnlyWhereEscActs(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			m, _ := tuitest.Mount(t, tui.New(tuitest.NewFakeClient(t), nil, instantFrames()), wideW, screenH)
+			m, _ := tuitest.Mount(t, newRoot(tuitest.NewFakeClient(t), nil), wideW, screenH)
 			m, _ = tuitest.Drive(t, m, tc.input...)
 			hints := strings.TrimSpace(hintsRow(m))
 			if got := strings.Contains(hints, "esc back"); got != tc.shown {

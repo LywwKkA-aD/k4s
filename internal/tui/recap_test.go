@@ -110,7 +110,7 @@ func TestNoteRecap(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			got := New(nil, nil).noteRecap(tc.msg)
+			got := newModel(nil, nil).noteRecap(tc.msg)
 			if !slices.Equal(got.Recap(), tc.want) {
 				t.Fatalf("recap = %q, want %q", got.Recap(), tc.want)
 			}

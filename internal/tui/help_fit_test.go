@@ -97,7 +97,7 @@ func TestHelpFitsTheBody(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(fmt.Sprintf("%s %dx%d", tc.view, tc.width, tc.height), func(t *testing.T) {
 			t.Parallel()
-			m, _ := tuitest.Mount(t, tui.New(tuitest.NewFakeClient(t), nil, instantFrames()), tc.width, tc.height)
+			m, _ := tuitest.Mount(t, newRoot(tuitest.NewFakeClient(t), nil), tc.width, tc.height)
 			m, _ = tuitest.Drive(t, m, tc.input...)
 			m, _ = tuitest.Drive(t, m, tuitest.Press("?"))
 			requireView(t, m, tc.view)
@@ -146,7 +146,7 @@ func TestHelpRefitsOnResize(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			m, _ := tuitest.Mount(t, tui.New(tuitest.NewFakeClient(t), nil, instantFrames()), 80, tc.from)
+			m, _ := tuitest.Mount(t, newRoot(tuitest.NewFakeClient(t), nil), 80, tc.from)
 			m, _ = tuitest.Drive(t, m, tuitest.Press("?"), tea.WindowSizeMsg{Width: 80, Height: tc.to})
 			requireWholePopup(t, m)
 			requireScreen(t, m, tc.wants...)

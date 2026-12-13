@@ -99,7 +99,7 @@ func TestExecRunsTheFooterCommand(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			m := New(nil, nil)
+			m := newModel(nil, nil)
 			m.flags = tc.flags
 			m = m.withClient(tc.client)
 			m.kubectlSession = newKubectlSession(tc.client, tc.flags, func(string) string { return "" }, "/home/me")
@@ -196,7 +196,7 @@ func TestExecRequestErrors(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			m := withLookPath(New(nil, nil), tc.look, nil)
+			m := withLookPath(newModel(nil, nil), tc.look, nil)
 			upd, cmd := m.Update(tc.req)
 			msg, ok := upd.(Model).status.Current(time.Now())
 			if !ok || !strings.HasPrefix(msg.Text, tc.want) {
@@ -214,7 +214,7 @@ func TestExecRequestErrors(t *testing.T) {
 func TestExecRequestWithoutKubectlShowsFooterError(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 
-	m := New(nil, nil)
+	m := newModel(nil, nil)
 	upd, cmd := m.Update(views.ExecRequestMsg{Namespace: "ns", Pod: "pod-1"})
 	m = upd.(Model)
 	if msg, ok := m.status.Current(time.Now()); !ok || !strings.Contains(msg.Text, "kubectl not found on PATH") {
@@ -241,7 +241,7 @@ func TestExecDoneReportsAFailedShell(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			upd, _ := New(nil, nil).Update(selfApplyingMsg(shellDoneMsg{shell: views.ExecShell, err: tc.err}))
+			upd, _ := newModel(nil, nil).Update(selfApplyingMsg(shellDoneMsg{shell: views.ExecShell, err: tc.err}))
 			msg, ok := upd.(Model).status.Current(time.Now())
 			if tc.want == "" {
 				if ok {
@@ -287,7 +287,7 @@ func TestExecReadsTheShellEnvironment(t *testing.T) {
 			t.Setenv("HOME", home)
 			t.Setenv(kubectl.EnvKubeconfig, tc.kubeconfig)
 			c := &k8s.Client{Context: "dev", CurrentContext: "dev", KubeconfigPaths: []string{tc.path}}
-			m := New(c, nil, WithFlags(tc.opts))
+			m := newModel(c, nil, WithFlags(tc.opts))
 			m = withLookPath(m, foundAt("/opt/bin/kubectl"), []string{"PATH=/bin"})
 
 			shown := m.decorate(mustExec(t, req)).String()

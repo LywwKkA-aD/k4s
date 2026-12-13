@@ -120,13 +120,13 @@ func TestDashboardEnterOpensThePanelsList(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			c := tuitest.NewFakeClient(t)
-			opts := []tui.Option{instantFrames()}
+			var opts []tui.Option
 			if tc.edit != nil {
 				opts = append(opts, answeredWith(t, c, tc.edit))
 			}
 			// At wideW the hints row is whole: it names the enter, zoom and
 			// watch state, and the command row the panel or row focused.
-			m, _ := tuitest.Mount(t, tui.New(c, nil, opts...), wideW, screenH)
+			m, _ := tuitest.Mount(t, newRoot(c, nil, opts...), wideW, screenH)
 			m, _ = tuitest.Drive(t, m, tuitest.Keys(tc.keys...)...)
 			left, ns := footer(m), tuitest.HeaderNamespace(m)
 			if zoomed := !strings.Contains(tuitest.Screen(m), "2 nodes"); zoomed != tc.zoomed {

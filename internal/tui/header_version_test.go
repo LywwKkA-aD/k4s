@@ -38,10 +38,10 @@ func TestFetchVersionOnlyWhereItCannotPrompt(t *testing.T) {
 		m    Model
 		want bool
 	}{
-		{name: "certificate or token context", m: New(&plain, nil), want: true},
-		{name: "exec plugin context", m: New(&exec, nil), want: false},
-		{name: "version from the preflight", m: New(&plain, nil, WithSession(startup.Session{ServerVersion: k3sVersion()})), want: false},
-		{name: "no client", m: New(nil, nil), want: false},
+		{name: "certificate or token context", m: newModel(&plain, nil), want: true},
+		{name: "exec plugin context", m: newModel(&exec, nil), want: false},
+		{name: "version from the preflight", m: newModel(&plain, nil, WithSession(startup.Session{ServerVersion: k3sVersion()})), want: false},
+		{name: "no client", m: newModel(nil, nil), want: false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -68,7 +68,7 @@ func TestVersionReply(t *testing.T) {
 	t.Parallel()
 
 	c := tuitest.NewFakeClient(t, tuitest.WithContext("default"))
-	m := New(c, nil, WithSession(startup.Session{Distro: cluster.Other}))
+	m := newModel(c, nil, WithSession(startup.Session{Distro: cluster.Other}))
 	current := m.ident.version
 	refused := errors.New("connection refused")
 
@@ -151,8 +151,8 @@ func versionedFake() *k8s.Client {
 func TestVersionRetryAsksAgain(t *testing.T) {
 	t.Parallel()
 
-	unknown := New(versionedFake(), nil, WithSession(startup.Session{Distro: cluster.Other}))
-	known := New(versionedFake(), nil, WithSession(startup.Session{Distro: cluster.K3s, ServerVersion: k3sVersion()}))
+	unknown := newModel(versionedFake(), nil, WithSession(startup.Session{Distro: cluster.Other}))
+	known := newModel(versionedFake(), nil, WithSession(startup.Session{Distro: cluster.K3s, ServerVersion: k3sVersion()}))
 	cases := []struct {
 		name string
 		m    Model
@@ -186,7 +186,7 @@ func TestVersionRetryAsksAgain(t *testing.T) {
 func TestVersionArrivesOnARetry(t *testing.T) {
 	t.Parallel()
 
-	m := New(versionedFake(), nil, WithSession(startup.Session{Distro: cluster.Other}))
+	m := newModel(versionedFake(), nil, WithSession(startup.Session{Distro: cluster.Other}))
 	tok := m.ident.version
 	next, armed := m.Update(versionReply(tok, 0, nil, errors.New("i/o timeout")))
 	if armed == nil {
@@ -206,7 +206,7 @@ func TestVersionArrivesOnARetry(t *testing.T) {
 func TestContextSwitchFetchesTheNewVersion(t *testing.T) {
 	t.Parallel()
 
-	m := New(tuitest.NewFakeClient(t), nil, instantFrames())
+	m := newModel(tuitest.NewFakeClient(t), nil)
 	before := m.ident.version
 	next, out := tuitest.Drive(t, m, views.ContextSelectedMsg{Name: testContextBeta})
 	if next.ident.version == before || next.ident.version.Accept(before) {

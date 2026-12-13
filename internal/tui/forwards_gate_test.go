@@ -20,7 +20,7 @@ func TestSecondContextSwitchKeepsTheGateClosedUntilTheFirstStopEnds(t *testing.T
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	mgr, tun := hungForwards(t, 3)
 
-	m := New(tuitest.NewFakeClient(t), nil)
+	m := newModel(tuitest.NewFakeClient(t), nil)
 	m.forwardMgr = mgr
 	next, firstCmd := m.Update(views.ContextSelectedMsg{Name: testContextBeta})
 	begin := time.Now()

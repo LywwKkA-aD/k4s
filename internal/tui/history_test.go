@@ -48,7 +48,7 @@ func (s stubView) Back() (views.View, tea.Cmd, bool) {
 
 // stubbed returns a model whose views are stubs of their name.
 func stubbed() Model {
-	m := New(nil, nil)
+	m := newModel(nil, nil)
 	m.build = func(_ Model, name string) views.View { return stubView{title: name} }
 	m.current = stubView{title: viewDashboard}
 	return m
@@ -127,7 +127,7 @@ func TestEscAsksTheViewFirst(t *testing.T) {
 func TestHistoryIsCapped(t *testing.T) {
 	t.Parallel()
 
-	m := New(nil, nil)
+	m := newModel(nil, nil)
 	for i := range 100 {
 		name := viewPods
 		if i%2 == 1 {
@@ -304,7 +304,7 @@ func TestEnterNamespaceRemembersIt(t *testing.T) {
 func TestContextSwitchForgetsTheNamespacesUsed(t *testing.T) {
 	t.Parallel()
 
-	m := New(tuitest.NewFakeClient(t), nil).enterNamespace("prod")
+	m := newModel(tuitest.NewFakeClient(t), nil).enterNamespace("prod")
 	next, _ := m.Update(views.ContextSelectedMsg{Name: testContextBeta})
 	if got := next.(Model).usedNamespaces; len(got) != 0 {
 		t.Errorf("used after :ctx = %q, want none", got)
