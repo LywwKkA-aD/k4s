@@ -15,9 +15,15 @@ const (
 	// DefaultCmdTimeout is how long the driver waits for one Cmd. Watch
 	// tickers (5s), cursor blinks (530ms) and stream reads that have
 	// nothing to deliver never finish inside it and are skipped, so a test
-	// never waits on wall-clock timers. Real work against the fake
-	// clientset finishes in well under a millisecond.
+	// never waits on wall-clock timers. Work against the fake clientset
+	// usually finishes well inside it, but not always: under -race and a
+	// loaded machine a Cmd can wait longer than this to be scheduled, and
+	// its reply is then lost. A model whose timers all run on injected
+	// clocks is driven with Injected set instead.
 	DefaultCmdTimeout = 250 * time.Millisecond
+
+	// HangGuard is the CmdTimeout of an Injected Driver that sets none.
+	HangGuard = 30 * time.Second
 
 	// DefaultMaxMsgs caps how many messages one input may cause to be fed
 	// back, so a Cmd that keeps re-arming itself fails the test instead of
@@ -44,11 +50,20 @@ type Driver struct {
 	CmdTimeout time.Duration
 	// MaxMsgs bounds the messages fed back for one input.
 	MaxMsgs int
+	// Injected says the model arms every timer on an injected clock
+	// (asynctest.Clock, asynctest.Instant), so no Cmd waits on wall time
+	// and every Cmd is work to wait for, however slowly it is scheduled.
+	// CmdTimeout, HangGuard when unset, then only stops a hung Cmd, and a
+	// Cmd that reaches it fails the test instead of being skipped.
+	Injected bool
 }
 
 func (d Driver) cmdTimeout() time.Duration {
-	if d.CmdTimeout > 0 {
+	switch {
+	case d.CmdTimeout > 0:
 		return d.CmdTimeout
+	case d.Injected:
+		return HangGuard
 	}
 	return DefaultCmdTimeout
 }
@@ -60,14 +75,25 @@ func (d Driver) maxMsgs() int {
 	return DefaultMaxMsgs
 }
 
-// Drive feeds msgs into m one at a time with the default Driver. Each input
+// standard is the Driver of Drive, Init, Step, Collect and Mount.
+var standard Driver
+
+// UseDriver makes d the Driver of Drive, Init, Step, Collect and Mount for
+// the rest of the test binary. Call it from TestMain before m.Run, in a
+// package whose tests arm every timer on an injected clock: Driver{Injected:
+// true} then waits for every Cmd instead of skipping the slow ones.
+func UseDriver(d Driver) {
+	standard = d
+}
+
+// Drive feeds msgs into m one at a time with the standard Driver. Each input
 // settles (its Cmds run and their messages are fed back, recursively)
 // before the next one goes in, like a user typing slowly. It returns the
 // final model and every message the Cmds produced, in delivery order. A
 // tea.QuitMsg is recorded and stops the drive, as it stops a program.
 func Drive[M Model[R], R any](t testing.TB, m M, msgs ...tea.Msg) (M, []tea.Msg) {
 	t.Helper()
-	return DriveWith(t, Driver{}, m, msgs...)
+	return DriveWith(t, standard, m, msgs...)
 }
 
 // DriveWith is Drive with an explicit Driver.
@@ -90,7 +116,7 @@ func DriveWith[M Model[R], R any](t testing.TB, d Driver, m M, msgs ...tea.Msg) 
 // starts a model. It returns the settled model and every produced message.
 func Init[M Model[R], R any](t testing.TB, m M) (M, []tea.Msg) {
 	t.Helper()
-	return InitWith(t, Driver{}, m)
+	return InitWith(t, standard, m)
 }
 
 // InitWith is Init with an explicit Driver.
@@ -107,16 +133,16 @@ func InitWith[M Model[R], R any](t testing.TB, d Driver, m M) (M, []tea.Msg) {
 // for example a fetch that must not be issued twice while one is in flight.
 func Step[M Model[R], R any](t testing.TB, m M, msg tea.Msg) (M, []tea.Msg) {
 	t.Helper()
-	r := runner{t: t}
+	r := runner{t: t, d: standard}
 	next := update(t, m, msg)
 	return next.model, r.collect(next.cmd)
 }
 
-// Collect runs cmd with the default Driver and returns the messages it
+// Collect runs cmd with the standard Driver and returns the messages it
 // produces, expanding batches and sequences. Nothing is fed back.
 func Collect(t testing.TB, cmd tea.Cmd) []tea.Msg {
 	t.Helper()
-	return runner{t: t}.collect(cmd)
+	return runner{t: t, d: standard}.collect(cmd)
 }
 
 // settle feeds pending through m, then everything the resulting Cmds
@@ -215,6 +241,8 @@ type callResult struct {
 
 // call runs cmd on its own goroutine and waits up to the Cmd deadline. A
 // panic inside the Cmd fails the test instead of killing the test binary.
+// Past the deadline an Injected driver fails the test; any other skips the
+// Cmd and notes in the test's log a work reply that comes back late.
 func (r runner) call(cmd tea.Cmd) (tea.Msg, bool) {
 	done := make(chan callResult, 1)
 	go func() {
@@ -235,6 +263,11 @@ func (r runner) call(cmd tea.Cmd) (tea.Msg, bool) {
 		}
 		return res.msg, true
 	case <-timer.C:
+		if r.d.Injected {
+			r.t.Errorf("tuitest: a Cmd still runs after %v; with every clock injected none waits on wall time, so it hangs", r.d.cmdTimeout())
+			return nil, false
+		}
+		go noteLate(r.t, logFor(r.t), r.d.cmdTimeout(), done)
 		return nil, false
 	}
 }
@@ -272,7 +305,13 @@ func IsQuit(msg tea.Msg) bool {
 // root brings up a view after a switch. It returns every produced message.
 func Mount[M Model[R], R any](t testing.TB, m M, width, height int) (M, []tea.Msg) {
 	t.Helper()
-	sized, resized := Drive(t, m, Resize(width, height))
-	started, initial := Init(t, sized)
+	return MountWith(t, standard, m, width, height)
+}
+
+// MountWith is Mount with an explicit Driver.
+func MountWith[M Model[R], R any](t testing.TB, d Driver, m M, width, height int) (M, []tea.Msg) {
+	t.Helper()
+	sized, resized := DriveWith(t, d, m, Resize(width, height))
+	started, initial := InitWith(t, d, sized)
 	return started, slices.Concat(resized, initial)
 }
