@@ -61,7 +61,8 @@ func TestUnchangedFrameIsNotRedrawn(t *testing.T) {
 
 	frames := asynctest.NewClock(time.Date(2026, 10, 21, 14, 2, 0, 0, time.UTC))
 	fetch := func(_ context.Context, _ dash.Plan, prev dash.Snapshot) dash.Snapshot { return prev }
-	m, _ := tuitest.Mount(t, New(tuitest.NewFakeClient(t), nil, WithFetch(fetch), WithFrames(frames)), 207, 52)
+	ticks := asynctest.NewClock(time.Date(2026, 10, 21, 14, 2, 0, 0, time.UTC))
+	m, _ := tuitest.Mount(t, New(tuitest.NewFakeClient(t), nil, WithFetch(fetch), WithFrames(frames), WithTicker(ticks)), 207, 52)
 	first, drawn := m.View(), m.perf.renders()
 	if again := m.View(); again != first || m.perf.renders() != drawn {
 		t.Fatalf("an unchanged frame was drawn again (%d renders, then %d)", drawn, m.perf.renders())

@@ -65,7 +65,7 @@ func TestMemoryOfAnotherClientIsDropped(t *testing.T) {
 
 	f := newFeed(busyK3s)
 	m, _ := press(t, mount(t, f, wideW, wideH), "3", "down")
-	other := dashboard.New(tuitest.NewFakeClient(t), nil, dashboard.WithMemory(m.Memory()))
+	other := dashboard.New(tuitest.NewFakeClient(t), nil, append(newFeed(busyK3s).options(), dashboard.WithMemory(m.Memory()))...)
 	other, _ = tuitest.Drive(t, other, tuitest.Resize(wideW, wideH))
 	if got := command(other); got != verdictCmd {
 		t.Fatalf("command on another client = %q, want the banner's", got)
