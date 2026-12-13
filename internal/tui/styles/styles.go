@@ -148,6 +148,17 @@ func FitTable(t *table.Model) {
 	t.SetWidth(w)
 }
 
+// cursorBlink is whether the text inputs' cursor blinks (SetCursorBlink).
+var cursorBlink = true
+
+// SetCursorBlink makes the cursor of every text input built afterwards
+// blink (the default) or stay solid. Call it before the program starts:
+// test binaries whose driver waits for every Cmd turn blinking off, since
+// each blink is a 530ms wall-clock timer that re-arms itself.
+func SetCursorBlink(on bool) {
+	cursorBlink = on
+}
+
 // TextInput returns the text input styles used by the command bar, the
 // prompts, the list filter and the logs search. Prompt and text stay
 // unstyled and the cursor is a plain reverse-video block: the bubbles
@@ -165,7 +176,7 @@ func TextInput() textinput.Styles {
 		Blurred: state,
 		Cursor: textinput.CursorStyle{
 			Shape: tea.CursorBlock,
-			Blink: true,
+			Blink: cursorBlink,
 		},
 	}
 }
