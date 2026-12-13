@@ -282,6 +282,13 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   - Under `CI=1` or `TERM=screen` the palette is shown instead of no styling, and East Asian ambiguous-width locales truncate and box consistently.
   - Without a terminal (ssh without `-t`, cron) the error reads `no terminal: open /dev/tty: …`.
 - `k8s.io/*` v0.37.1.
+- `:nodes` shows the columns of `kubectl get nodes -o wide`, the command
+  its footer names: INTERNAL-IP, EXTERNAL-IP, OS-IMAGE, KERNEL-VERSION and
+  CONTAINER-RUNTIME instead of OS/ARCH and a taint count. A narrow screen
+  drops them from the right.
+- `:ns` prints AGE as kubectl and the other lists do (`3d20h`) instead of
+  the creation date, and opens with the cursor on the current namespace
+  (`<all>` across every namespace).
 - A screen that did not change is no longer composed again after every
   message: the root hands back the frame it drew last, about ten times
   cheaper, which lowers idle CPU.
@@ -350,6 +357,21 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 - A dial that times out reads as a slow API, not an unreachable one.
 - The built-in describer shows an object's newest 500 events and says how
   many there were. Describe of a node has no `-n`.
+- The pods, deployments, services, events, nodes, top, contexts,
+  port-forwards and namespaces lists no longer wrap their rows on a narrow
+  terminal, where part of the list went missing, the cursor row could
+  leave the screen and Enter act on a row not shown (in `:pf` the selected
+  row wrapped elsewhere than the others). Their tables fit the width at
+  every size: a column is as wide as what it shows, names and messages
+  give way first, long cells end in `…`, and on the narrowest screens the
+  least needed columns leave (CLUSTER-IP first in services, which never
+  shows a cut address). A resize keeps the cursor row on screen, and so
+  does a deployment restored below the first screen.
+- Pods show STATUS and RESTARTS as kubectl prints them
+  (`Init:CrashLoopBackOff`, `241 (4m32s ago)`) before NAME takes more
+  room, and a cut pod name keeps the suffix that tells it apart
+  (`nginx-59f9…-b6bs7`); every action still uses the whole name. `:top`
+  gives NAME the room there is instead of cutting it at 36 columns.
 - `:top` on a namespace where no pod reports metrics says so
   (`no pod in k4s-broken reports metrics · only running pods do`) instead
   of asking to give metrics-server a few seconds, which never helps.
