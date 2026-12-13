@@ -534,8 +534,17 @@ cluster unless asked to.
 
 - **`internal/tui/tuitest`.** `Drive` feeds messages through the root or a
   view the way `tea.Program` does: every Cmd runs (batches concurrently,
-  sequences in order) and what it produces is fed back, each Cmd bounded at
-  250 ms. `Init`, `Step` and `Collect` cover the other shapes. Key and
+  sequences in order) and what it produces is fed back. The default driver
+  skips a Cmd still running after 250 ms, which skips wall-clock timers but
+  also loses a reply slow to be scheduled on a loaded machine. A package
+  whose models arm every timer on injected clocks drives with
+  `Driver{Injected: true}` instead (set for the binary with `UseDriver` in
+  `TestMain`): every Cmd is waited for, one that hangs fails the test, and
+  only the `Waits`, Cmds that wait on events from outside the model (a log
+  stream, the forwards Manager), are skipped when idle. The root, the
+  dashboard and the logs rig drive this way; a work reply the default
+  driver drops is named in the test's log. `Init`, `Step` and `Collect`
+  cover the other shapes. Key and
   paste builders, `Screen` and `Footer` (ANSI-stripped), `HeaderView`,
   `Clipboard`, goroutine baselines, `Isolate` (a `TestMain` that points
   `KUBECONFIG` and `XDG_STATE_HOME` away from the developer's files) and
@@ -553,7 +562,10 @@ cluster unless asked to.
 - **Clocks.** `asynctest.Clock` is a manual `async.Clock`: a tick
   registers its timer and returns at once, and the test fires or advances
   time. `asynctest.Instant` fires at once, for motion frames. Views and the
-  root take clocks as options, so tests step time by hand.
+  root take clocks as options, so tests step time by hand: `tui.WithTicker`
+  arms every timer the root and the views it builds set (status expiry,
+  version retries, refresh ticks, forwards ageing). Root tests also turn
+  the text inputs' cursor blink off (`styles.SetCursorBlink`).
 - **`internal/k8s/k8stest`.** Reactors with the API server's own wording
   (`RestrictToNamespace`, `Forbid`, `Unauthorized`, `SlowerThanDeadline`)
   and an httptest-backed client for paths a fake cannot serve (metrics,
