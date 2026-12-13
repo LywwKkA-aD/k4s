@@ -281,7 +281,7 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   - With the kitty keyboard protocol (Alacritty, kitty, WezTerm, ghostty), shift+Enter and ctrl+Enter still act as Enter.
   - Under `CI=1` or `TERM=screen` the palette is shown instead of no styling, and East Asian ambiguous-width locales truncate and box consistently.
   - Without a terminal (ssh without `-t`, cron) the error reads `no terminal: open /dev/tty: …`.
-- `k8s.io/*` v0.37.1.
+- `k8s.io/*` v0.37.4.
 - `:nodes` shows the columns of `kubectl get nodes -o wide`, the command
   its footer names: INTERNAL-IP, EXTERNAL-IP, OS-IMAGE, KERNEL-VERSION and
   CONTAINER-RUNTIME instead of OS/ARCH and a taint count. A narrow screen
@@ -378,6 +378,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 
 ### Security
 
+- Go toolchain 1.26.12 and `golang.org/x/net` v0.65.0. govulncheck found
+  4 reachable vulnerabilities in `net/http` with 1.26.10 (GO-2026-6859,
+  GO-2026-7049, GO-2026-7051, GO-2026-7052) and finds none now.
 - Text from the cluster is made inert before k4s draws it: log lines,
   events, describe and YAML output, object names, the header, the
   footer's command row and the terminal title. Escape sequences (clipboard
