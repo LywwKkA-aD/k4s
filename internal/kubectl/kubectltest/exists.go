@@ -27,6 +27,10 @@ var getters = map[string]getter{
 		_, err := cs.CoreV1().Events(ns).Get(ctx, name, metav1.GetOptions{})
 		return err
 	},
+	"endpoints": func(ctx context.Context, cs kubernetes.Interface, ns, name string) error {
+		_, err := cs.CoreV1().Endpoints(ns).Get(ctx, name, metav1.GetOptions{})
+		return err
+	},
 	"node": func(ctx context.Context, cs kubernetes.Interface, _, name string) error {
 		_, err := cs.CoreV1().Nodes().Get(ctx, name, metav1.GetOptions{})
 		return err
