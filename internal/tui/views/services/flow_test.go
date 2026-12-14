@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+
 	tea "charm.land/bubbletea/v2"
 	"k8s.io/apimachinery/pkg/runtime"
 	k8stesting "k8s.io/client-go/testing"
@@ -130,7 +132,9 @@ func TestViewStates(t *testing.T) {
 		{name: "no kubeconfig", m: func(*testing.T) services.Model { return services.New(nil, "") }, want: []string{"no kubeconfig"}},
 		{
 			name: "loading",
-			m:    func(t *testing.T) services.Model { return services.New(tuitest.NewFakeClient(t), "") },
+			m: func(t *testing.T) services.Model {
+				return services.New(tuitest.NewFakeClient(t), "", services.WithClock(asynctest.NewClock(epoch)))
+			},
 			want: []string{"loading services"},
 		},
 		{
@@ -265,8 +269,8 @@ func TestAnotherViewsReplyIsDropped(t *testing.T) {
 	t.Parallel()
 
 	c := tuitest.NewFakeClient(t)
-	_, oldReplies := tuitest.Init(t, services.New(c, tuitest.NamespaceDemo))
-	fresh, _ := tuitest.Drive(t, services.New(c, tuitest.NamespaceDemo), tuitest.Resize(width, height))
+	_, oldReplies := tuitest.Init(t, services.New(c, tuitest.NamespaceDemo, services.WithClock(asynctest.NewClock(epoch))))
+	fresh, _ := tuitest.Drive(t, services.New(c, tuitest.NamespaceDemo, services.WithClock(asynctest.NewClock(epoch))), tuitest.Resize(width, height))
 	inFlight := tuitest.Collect(t, fresh.Init())
 	fresh, _ = tuitest.Drive(t, fresh, oldReplies...)
 
