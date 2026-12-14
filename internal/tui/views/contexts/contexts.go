@@ -16,6 +16,7 @@ import (
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
 	"github.com/LywwKkA-aD/k4s/internal/sanitize"
+	"github.com/LywwKkA-aD/k4s/internal/tui/async"
 	"github.com/LywwKkA-aD/k4s/internal/tui/columns"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/styles"
@@ -58,6 +59,8 @@ type Model struct {
 
 	currentContext string
 	source         k8s.Source
+	// ticker arms the load delay before each read.
+	ticker async.Clock
 
 	selectKey  key.Binding
 	refreshKey key.Binding
@@ -68,17 +71,28 @@ type contextsMsg struct {
 	err   error
 }
 
+// Option changes how New builds the view.
+type Option func(*Model)
+
+// WithTicker arms the load delay before each kubeconfig read on clock
+// instead of tea.Tick; tests pass asynctest.Instant, so no read waits on
+// wall time.
+func WithTicker(clock async.Clock) Option {
+	return func(m *Model) { m.ticker = clock }
+}
+
 // New constructs the contexts view. currentContext is what the active
 // k8s.Client is currently using — passed in so the picker can render an
 // indicator on that row. src names the kubeconfig files the session
 // loaded, so the picker lists the contexts :ctx can switch to; the zero
 // Source is kubectl's own lookup.
-func New(currentContext string, src k8s.Source) Model {
+func New(currentContext string, src k8s.Source, opts ...Option) Model {
 	t := table.New(table.WithFocused(true), table.WithHeight(20))
 	t.SetStyles(styles.Table())
 	t = columns.Apply(t, 0, specs, nil)
-	return Model{
+	m := Model{
 		table:          t,
+		ticker:         async.RealClock{},
 		currentContext: currentContext,
 		source:         src,
 		selectKey: key.NewBinding(
@@ -90,13 +104,17 @@ func New(currentContext string, src k8s.Source) Model {
 			key.WithHelp("r", "refresh"),
 		),
 	}
+	for _, opt := range opts {
+		opt(&m)
+	}
+	return m
 }
 
 // Init kicks off the first kubeconfig read.
-func (m Model) Init() tea.Cmd { return fetchCmd(m.source) }
+func (m Model) Init() tea.Cmd { return fetchCmd(m.ticker, m.source) }
 
-func fetchCmd(src k8s.Source) tea.Cmd {
-	return tea.Tick(loadDelay, func(time.Time) tea.Msg {
+func fetchCmd(clock async.Clock, src k8s.Source) tea.Cmd {
+	return clock.Tick(loadDelay, func(time.Time) tea.Msg {
 		items, err := k8s.ListContextsFrom(src)
 		return contextsMsg{items: items, err: err}
 	})
@@ -128,7 +146,7 @@ func (m Model) Update(msg tea.Msg) (views.View, tea.Cmd) {
 	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, m.refreshKey):
-			return m, fetchCmd(m.source)
+			return m, fetchCmd(m.ticker, m.source)
 		case key.Matches(msg, m.selectKey) && m.loaded && len(m.table.Rows()) > 0:
 			name, ok := m.cursorName()
 			if !ok {
