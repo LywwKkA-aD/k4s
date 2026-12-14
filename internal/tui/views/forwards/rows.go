@@ -59,7 +59,10 @@ func (m *Model) show(list []forwards.Active) {
 func (m Model) WithCursorOn(id string) Model {
 	for i, a := range m.shown {
 		if a.Forward.ID == id {
-			m.table.SetCursor(i)
+			// Through the table's own scrolling, as show does: SetCursor
+			// alone can select a row below the screen.
+			m.table.GotoTop()
+			m.table.MoveDown(i)
 			return m
 		}
 	}
