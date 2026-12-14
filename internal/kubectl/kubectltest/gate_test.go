@@ -2,6 +2,7 @@ package kubectltest_test
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -71,12 +72,28 @@ func call(t *testing.T, fn func(tb testing.TB)) *recorder {
 	return r
 }
 
-// program stands kubectl in for a system program, so the gate's handling
-// of exits, failures and streams is tested without a cluster.
+// scripts stand in for kubectl where the gate's handling of a failure or
+// a stream depends on what the program prints. System programs differ:
+// uutils' yes and ls refuse --kubeconfig, which GNU yes prints forever.
+var scripts = map[string]string{
+	"yes": "while :; do echo y; done",
+	"ls":  `echo "ls: unrecognized option '$1'" >&2; exit 2`,
+}
+
+// program stands kubectl in for a system program, or a script for one,
+// so the gate's handling of exits, failures and streams is tested without
+// a cluster.
 func program(t *testing.T, name string) func(string) (string, error) {
 	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX programs only")
+	}
+	if body, ok := scripts[name]; ok {
+		path := filepath.Join(t.TempDir(), name)
+		if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body+"\n"), 0o700); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+		return func(string) (string, error) { return path, nil }
 	}
 	path, err := exec.LookPath(name)
 	if err != nil {
@@ -160,8 +177,8 @@ func TestGateRunFails(t *testing.T) {
 		wantErr string
 		wantLog string
 	}{
-		// ls takes --kubeconfig, the first word the gate passes, for an
-		// option it does not know.
+		// The ls script refuses --kubeconfig, the first word the gate
+		// passes, as an option it does not know.
 		{name: "documented failure", prog: "ls", want: "unrecognized option"},
 		{name: "other failure", prog: "ls", want: "waiting to start", wantErr: `want a failure with "waiting to start"`},
 		{name: "the state changed and it ran", prog: "true", want: "waiting to start", wantLog: "did not happen this time"},
