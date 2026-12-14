@@ -10,8 +10,6 @@ A fast, opinionated TUI for Kubernetes (k8s & k3s) — written in Go on top of
 > Hybrid TUI **and** kubectl companion. Every keystroke shows its `kubectl`
 > equivalent in the footer, so you build CLI muscle memory while you work.
 
-<!-- demo.gif: pre-v1.1 recording, from before the dashboard — re-record
-     with docs/demo.tape once the 1.2 screens have a tape of their own. -->
 <p align="center">
   <img src="docs/demo.gif" alt="k4s demo" width="780">
 </p>
