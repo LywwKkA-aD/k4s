@@ -14,6 +14,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	k8stesting "k8s.io/client-go/testing"
 
+	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views/logs"
@@ -24,12 +25,27 @@ const (
 	logsWidth = 100
 )
 
+// toTheEnd waits for every Cmd: a read of the streams answers once their
+// next lines come, or once they have ended (see logs.ReadToEnd).
+var toTheEnd = tuitest.Driver{Injected: true}
+
+// streaming is the view of pods whose logs say body, sized width x height
+// with every line of body read and the streams ended. Its timers are on a
+// manual clock nobody fires.
 func streaming(t *testing.T, body string, height int, pods ...string) logs.Model {
 	t.Helper()
-	c := tuitest.NewFakeClient(t, tuitest.WithLogs(body))
-	m, _ := tuitest.Mount(t, logs.New(c, tuitest.NamespaceDemo, pods, 100, ""), logsWidth, height)
-	t.Cleanup(func() { _ = m.Close() })
-	return m
+	return readToEnd(t, tuitest.NewFakeClient(t, tuitest.WithLogs(body)), logsWidth, height, pods, 100)
+}
+
+// readToEnd mounts the view of pods on c at width x height and reads their
+// logs to the end, however slowly the readers are scheduled.
+func readToEnd(t *testing.T, c *k8s.Client, width, height int, pods []string, tail int64) logs.Model {
+	t.Helper()
+	clock := asynctest.NewClock(time.Unix(1_700_000_000, 0))
+	v := logs.New(c, tuitest.NamespaceDemo, pods, tail, "", logs.WithClock(clock))
+	r, _ := tuitest.MountWith(t, toTheEnd, logs.ReadToEnd{Model: v}, width, height)
+	t.Cleanup(func() { _ = r.Close() })
+	return r.Model
 }
 
 func requireTitle(t *testing.T, m logs.Model, want string) {

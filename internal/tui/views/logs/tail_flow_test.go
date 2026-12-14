@@ -11,7 +11,6 @@ import (
 	k8stesting "k8s.io/client-go/testing"
 
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
-	"github.com/LywwKkA-aD/k4s/internal/tui/views/logs"
 )
 
 // logRequests records the options of every pod log request and answers
@@ -64,8 +63,7 @@ func TestTailIsSharedOutAcrossPods(t *testing.T) {
 			for i := range pods {
 				pods[i] = fmt.Sprintf("web-%d", i)
 			}
-			m, _ := tuitest.Mount(t, logs.New(c, tuitest.NamespaceDemo, pods, tc.tail, ""), 100, 20)
-			t.Cleanup(func() { _ = m.Close() })
+			m := readToEnd(t, c, 100, 20, pods, tc.tail)
 
 			seen := reqs.all()
 			if len(seen) != tc.pods {

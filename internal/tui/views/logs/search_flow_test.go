@@ -147,8 +147,7 @@ func TestSearchLandsInsideAWrappedLine(t *testing.T) {
 		fmt.Fprintf(&b, "after %02d\n", i)
 	}
 	c := tuitest.NewFakeClient(t, tuitest.WithLogs(b.String()))
-	m, _ := tuitest.Mount(t, logs.New(c, tuitest.NamespaceDemo, []string{tuitest.PodWeb1}, 500, ""), 40, 12)
-	t.Cleanup(func() { _ = m.Close() })
+	m := readToEnd(t, c, 40, 12, []string{tuitest.PodWeb1}, 500)
 
 	m, _ = tuitest.Drive(t, m, tuitest.Press("w"))
 	m = search(t, m, "needle")
