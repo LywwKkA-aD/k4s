@@ -32,7 +32,7 @@ func TestBuiltInFallbackHasItsOwnDeadline(t *testing.T) {
 			opts := append([]describe.Option{describe.WithBuiltInTimeout(100 * time.Millisecond)}, tc.opts...)
 			m := describe.New(k8stest.NewServerClient(t, k8stest.Hang()), describe.KindPod, tuitest.NamespaceDemo, tuitest.PodWeb1, opts...)
 			m, _ = tuitest.Drive(t, m, tuitest.Resize(120, 20))
-			m, _ = tuitest.InitWith(t, tuitest.Driver{CmdTimeout: 5 * time.Second}, m)
+			m, _ = tuitest.InitWith(t, tuitest.Driver{Injected: true, Guard: 5 * time.Second}, m)
 			if screen := tuitest.Screen(m); !strings.Contains(screen, "describe failed") {
 				t.Errorf("the built-in describer did not give up on its own deadline:\n%s", screen)
 			}

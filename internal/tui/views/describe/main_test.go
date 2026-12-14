@@ -11,11 +11,13 @@ import (
 	"time"
 
 	"github.com/LywwKkA-aD/k4s/internal/kubectl"
+	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 )
 
 // The test binary doubles as kubectl: fakeKubectl's runner config points
 // LookPath at it and sets fakeEnv, and TestMain then plays the mode named
-// by fakeModeEnv instead of running the tests.
+// by fakeModeEnv instead of running the tests. The tests run on an Injected
+// driver: the view arms no timer, so every Cmd is work to wait for.
 const (
 	fakeEnv     = "K4S_FAKE_KUBECTL"
 	fakeModeEnv = "K4S_FAKE_MODE"
@@ -32,6 +34,7 @@ func TestMain(m *testing.M) {
 	if os.Getenv(fakeEnv) == "1" {
 		os.Exit(playKubectl(os.Getenv(fakeModeEnv), os.Args[1:]))
 	}
+	tuitest.UseDriver(tuitest.Driver{Injected: true})
 	os.Exit(m.Run())
 }
 

@@ -24,8 +24,8 @@ func decorate(c kubectl.Cmd) kubectl.Cmd {
 	return c.WithContext("prod").WithKubeconfig([]string{"/etc/k4s/kubeconfig"})
 }
 
-// driver waits long enough for a real subprocess.
-var driver = tuitest.Driver{CmdTimeout: 15 * time.Second}
+// driver waits for every Cmd, and long enough for a real subprocess.
+var driver = tuitest.Driver{Injected: true, Guard: 15 * time.Second}
 
 func mounted(t *testing.T, f fake) (describe.Model, []tea.Msg) {
 	t.Helper()
