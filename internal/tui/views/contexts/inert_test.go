@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -61,7 +63,7 @@ func TestHostileNamesRenderInert(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			raw, src := hostileKubeconfig(t)
-			m, _ := tuitest.Mount(t, contexts.New(tc.current(raw), src), 120, 20)
+			m, _ := tuitest.Mount(t, contexts.New(tc.current(raw), src, contexts.WithTicker(asynctest.Instant{})), 120, 20)
 
 			tuitest.AssertInert(t, tuitest.Frame(m))
 			screen := tuitest.Screen(m)

@@ -4,10 +4,12 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest/roottest"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
-	"github.com/LywwKkA-aD/k4s/internal/tui"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -70,7 +72,7 @@ func TestRestore(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			v, cmd := contexts.New(alpha, k8s.Source{}).Restore(tc.st)
+			v, cmd := contexts.New(alpha, k8s.Source{}, contexts.WithTicker(asynctest.Instant{})).Restore(tc.st)
 			if out := tuitest.Collect(t, cmd); len(out) != 0 {
 				t.Fatalf("Restore read or emitted:\n%s", tuitest.Describe(out))
 			}
@@ -110,7 +112,7 @@ func TestRestoreAfterTheRead(t *testing.T) {
 func TestEscBringsTheContextsBackOnTheSameRow(t *testing.T) {
 	t.Parallel()
 
-	m, _ := tuitest.Mount(t, tui.New(tuitest.NewFakeClient(t), nil), 160, 40)
+	m, _ := tuitest.Mount(t, roottest.New(tuitest.NewFakeClient(t), nil), 160, 40)
 	m, _ = tuitest.Drive(t, m, slices.Concat(tuitest.Colon("ctx"), tuitest.Keys("down"))...)
 	before := tuitest.Footer(m)
 	m, _ = tuitest.Drive(t, m, slices.Concat(tuitest.Colon("pods"), []tea.Msg{tuitest.Esc()})...)

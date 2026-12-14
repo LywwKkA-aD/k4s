@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views/contexts"
@@ -30,7 +32,7 @@ func TestRowsAreOneLineAtEveryWidth(t *testing.T) {
 	}
 	path := filepath.Join(t.TempDir(), "config")
 	writeContexts(t, path, names...)
-	m := contexts.New(names[0], k8s.Source{Paths: []string{path}, Origin: k8s.OriginFlag})
+	m := contexts.New(names[0], k8s.Source{Paths: []string{path}, Origin: k8s.OriginFlag}, contexts.WithTicker(asynctest.Instant{}))
 	m, _ = tuitest.Mount(t, m, 120, bodyHeight)
 	tuitest.CheckListLayout(t, m, bodyHeight, ids)
 }

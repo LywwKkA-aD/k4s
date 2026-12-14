@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views"
@@ -45,7 +47,7 @@ func mixedContexts(t *testing.T) (string, contexts.Model) {
 	path := filepath.Join(t.TempDir(), "config")
 	writeContexts(t, path, "alpha", "beta", hostileProd)
 	// k4s is on none of them: Enter on the current context switches nothing.
-	m, _ := tuitest.Mount(t, contexts.New("other", k8s.Source{Paths: []string{path}, Origin: k8s.OriginFlag}), 120, 20)
+	m, _ := tuitest.Mount(t, contexts.New("other", k8s.Source{Paths: []string{path}, Origin: k8s.OriginFlag}, contexts.WithTicker(asynctest.Instant{})), 120, 20)
 	return path, m
 }
 

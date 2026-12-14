@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
@@ -20,7 +22,7 @@ const (
 
 func mounted(t *testing.T, current string) contexts.Model {
 	t.Helper()
-	m, _ := tuitest.Mount(t, contexts.New(current, k8s.Source{}), 120, 20)
+	m, _ := tuitest.Mount(t, contexts.New(current, k8s.Source{}, contexts.WithTicker(asynctest.Instant{})), 120, 20)
 	return m
 }
 
@@ -86,7 +88,7 @@ func TestEnterOnTheCurrentContextSwitchesNothing(t *testing.T) {
 func TestEnterBeforeLoadDoesNothing(t *testing.T) {
 	t.Parallel()
 
-	m := contexts.New(alpha, k8s.Source{})
+	m := contexts.New(alpha, k8s.Source{}, contexts.WithTicker(asynctest.Instant{}))
 	if !strings.Contains(tuitest.Screen(m), "loading kubeconfig") {
 		t.Errorf("before the read: %q", tuitest.Screen(m))
 	}
@@ -108,7 +110,7 @@ func TestRefreshRereadsKubeconfig(t *testing.T) {
 func TestStaticContract(t *testing.T) {
 	t.Parallel()
 
-	m := contexts.New("", k8s.Source{})
+	m := contexts.New("", k8s.Source{}, contexts.WithTicker(asynctest.Instant{}))
 	if m.Title() != "contexts" || m.Command().String() != "kubectl config get-contexts" {
 		t.Errorf("Title=%q Command=%q", m.Title(), m.Command().String())
 	}
@@ -152,7 +154,7 @@ func TestListsTheSessionKubeconfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	src := k8s.Source{Paths: []string{path}, Origin: k8s.OriginFlag}
-	m, _ := tuitest.Mount(t, contexts.New("gamma", src), 120, 20)
+	m, _ := tuitest.Mount(t, contexts.New("gamma", src, contexts.WithTicker(asynctest.Instant{})), 120, 20)
 	screen := tuitest.Screen(m)
 	for _, w := range []string{"gamma-cluster", "delta-cluster"} {
 		if !strings.Contains(screen, w) {
@@ -164,7 +166,7 @@ func TestListsTheSessionKubeconfig(t *testing.T) {
 	}
 
 	missing := k8s.Source{Paths: []string{path + ".gone"}, Origin: k8s.OriginFlag}
-	m, _ = tuitest.Mount(t, contexts.New("", missing), 120, 20)
+	m, _ = tuitest.Mount(t, contexts.New("", missing, contexts.WithTicker(asynctest.Instant{})), 120, 20)
 	if screen := tuitest.Screen(m); !strings.Contains(screen, "contexts unavailable:") {
 		t.Errorf("a missing session file: %q", screen)
 	}
