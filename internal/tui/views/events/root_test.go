@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest/roottest"
+
 	tea "charm.land/bubbletea/v2"
 	corev1 "k8s.io/api/core/v1"
 
@@ -25,7 +27,7 @@ const (
 
 func startedRoot(t *testing.T, c *k8s.Client) tui.Model {
 	t.Helper()
-	m, _ := tuitest.Mount(t, tui.New(c, nil), rootW, rootH)
+	m, _ := tuitest.Mount(t, roottest.New(c, nil), rootW, rootH)
 	return m
 }
 

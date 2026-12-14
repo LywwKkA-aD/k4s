@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/views/events"
 )
@@ -31,7 +32,7 @@ func TestWithNowAlone(t *testing.T) {
 	t.Parallel()
 
 	later := func() time.Time { return epoch.Add(24 * time.Hour) }
-	m, _ := tuitest.Mount(t, events.New(client(t), demo, events.WithNow(later)), width, height)
+	m, _ := tuitest.Mount(t, events.New(client(t), demo, events.WithClock(asynctest.NewClock(epoch)), events.WithNow(later)), width, height)
 	if got := rows(m); len(got) == 0 || !strings.Contains(got[0], "24h (x5 over 39h)") {
 		t.Errorf("rows a day later:\n%s", strings.Join(got, "\n"))
 	}
