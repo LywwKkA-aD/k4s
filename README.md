@@ -71,10 +71,10 @@ Each archive holds the `k4s` binary, `LICENSE` and `README.md`.
 | macOS Intel / Apple silicon                | `k4s_<version>_darwin_<amd64\|arm64>.tar.gz` |
 | Windows amd64                              | `k4s_<version>_windows_amd64.zip`          |
 
-`<version>` has no leading `v`, e.g. `k4s_1.1.5_linux_arm64.tar.gz`.
+`<version>` has no leading `v`, e.g. `k4s_1.2.0_linux_arm64.tar.gz`.
 
 ```bash
-V=1.1.5 TARGET=linux_arm64
+V=1.2.0 TARGET=linux_arm64
 curl -fLO "https://github.com/LywwKkA-aD/k4s/releases/download/v${V}/k4s_${V}_${TARGET}.tar.gz"
 curl -fLO "https://github.com/LywwKkA-aD/k4s/releases/download/v${V}/checksums.txt"
 sha256sum --ignore-missing -c checksums.txt   # macOS: shasum -a 256 --ignore-missing -c checksums.txt
@@ -84,7 +84,7 @@ k4s --version
 ```
 
 - **Windows:** unzip, then compare
-  `(Get-FileHash k4s_1.1.5_windows_amd64.zip -Algorithm SHA256).Hash` with
+  `(Get-FileHash k4s_1.2.0_windows_amd64.zip -Algorithm SHA256).Hash` with
   that file's line in `checksums.txt`.
 - **macOS:** the binaries are not notarized. If a browser downloaded the
   archive, clear the quarantine flag with `xattr -d com.apple.quarantine k4s`.
@@ -95,7 +95,7 @@ k4s --version
 go install github.com/LywwKkA-aD/k4s/cmd/k4s@latest
 ```
 
-Requires Go 1.26+.
+Requires Go 1.26.12+ (an older Go downloads it unless `GOTOOLCHAIN=local`).
 
 `kubectl` on `PATH` (or `k3s kubectl` on a k3s node) is needed for exec
 (`e`) and for the terminal login of a credential plugin. Describe runs it
@@ -355,8 +355,8 @@ k4s picks its colours to match the terminal background. Override it with
 
 `auto` and `high-contrast` ask the terminal for its background when the TUI
 starts and hold the first frame up to 150 ms for the answer; until then
-they go by `COLORFGBG`, else dark. Inside tmux or screen, on `TERM=dumb`,
-under `CI` or when stdout is not a terminal they do not ask. A terminal
+they go by `COLORFGBG`, else dark. With a tmux or screen `TERM`, on
+`TERM=dumb`, under `CI` or when stdout is not a terminal they do not ask. A terminal
 that does not answer gets the dark colours: on a light theme set
 `K4S_THEME=light` (PowerShell: `$env:K4S_THEME = "light"`).
 
@@ -383,7 +383,7 @@ every state with a glyph, and mono adds bold (`△`), bold and underline
 
 ## Quickstart (local k3s)
 
-To try k4s against a throwaway cluster, or to hack on it: requires Go 1.26+,
+To try k4s against a throwaway cluster, or to hack on it: requires Go 1.26.12+,
 Docker (tested on OrbStack), and `kubectl` on PATH.
 
 ```bash
@@ -472,8 +472,8 @@ make ci          # tidy-check + line cap + vet + lint + race tests
 ```
 
 GitHub Actions runs `make ci` and cross-builds (linux amd64/arm64/armv7,
-darwin, windows) on every push and pull request, plus a weekly scheduled run
-to catch new advisories. GitHub disables schedules on public repos after 60
+darwin, windows) on every push to master and every pull request, plus a
+weekly scheduled run to catch new advisories. GitHub disables schedules on public repos after 60
 days without activity; re-enable with `gh workflow enable ci`.
 
 `gosec` runs as part of `make lint` and covers the OWASP-aligned checks
@@ -526,7 +526,7 @@ internal/
     status/             the footer's status row
     pager/              scroll and search for describe and YAML
     viz/                dashboard widgets: meters, sparklines, phase bar
-    {stale,filter,command,keys,styles,tuitest}/
+    {stale,filter,command,keys,styles,columns,tuitest}/
 deploy/                 demo manifests, dev scripts, kubeconfig fixtures
 tools/                  lint and vuln tools in their own go.mod, plus the
                         idle CPU harness (make idle-cpu)

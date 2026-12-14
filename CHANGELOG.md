@@ -55,10 +55,11 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   - The footer shows the kubectl command of the focused panel or row, and
     `y` copies it. Enter opens the matching k4s view (`:pods`, `:deploy`,
     `:events` with only the warnings, `:nodes`, `:ns`, `:svc`, `:top`) or
-    describes the row's object; `l` opens the logs of a pod row or of a
+    describes the row's object; `l` opens the logs of a pod row (the
+    container picker for a pod with several containers) or of a
     deployment row's pods, and the previous instance's for a crash loop
-    suggestion; `o` opens the row's YAML; `z`
-    zooms a panel. `tab`/`shift+tab`, `0`-`7`, `←`/`→` and `↑`/`↓` move the
+    suggestion; `o` opens the row's YAML; `z` zooms a panel; `s` sorts
+    panel 7 by memory and back. `tab`/`shift+tab`, `0`-`7`, `←`/`→` and `↑`/`↓` move the
     focus, and `?` lists each panel with its key and command.
   - What k4s works out itself is marked `≈`: CPU and memory history, the
     count of pods not ok, and "seen by k4s", the changes between two polls.
@@ -70,7 +71,8 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
     numbers never change with the size.
   - A denied source reads `—` with the `kubectl auth can-i` that asks the
     same, never `0`. A user limited to one namespace sees that namespace
-    and a note in the banner. A dashboard listing one namespace says so in
+    and a note in the banner, and the header and the window title name
+    it. A dashboard listing one namespace says so in
     its verdict (`all clear in ns shop`, `◆ ns shop  ▲ attention`), and
     its nodes panel counts that namespace's pods under `PODS IN NS`. A
     missing metrics-server says why, with the install or re-enable hint
@@ -91,18 +93,25 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   describe shows: `kubectl get <kind> <name> -o yaml` for pods,
   deployments, statefulsets, daemonsets, jobs, cronjobs, services,
   namespaces, nodes and events. It is built in-process and leaves out
-  `managedFields`, as kubectl does.
+  `managedFields`, as kubectl does. With nothing under the cursor, or on a
+  dashboard row that stands for many objects, it says so.
 - Describe and YAML scroll with `↑`/`↓`, `pgup`/`pgdn`, `g` and `G`, and
   search with `/`, `n` and `N`; Esc clears a search before it leaves. The
   title says where you are (`top`, `45%`, `end`) in three cells, so the
   header does not change while you scroll.
 - `:events` (`:ev`): `kubectl events`, newest first. `W` keeps only the
   warnings (`--types=Warning`), Enter describes the object an event is
-  about, `/` filters.
-- `:nodes` (`:no`): `kubectl get nodes -o wide`, with k3s roles and
-  cordoned nodes shown as `SchedulingDisabled`. Enter describes the node.
+  about (without `-n` for a node, a namespace or another cluster-scoped
+  object), `/` filters.
+- `:nodes` (`:no`): `kubectl get nodes -o wide` and its columns
+  (INTERNAL-IP, EXTERNAL-IP, OS-IMAGE, KERNEL-VERSION, CONTAINER-RUNTIME;
+  a narrow screen drops them from the right), with k3s roles and cordoned
+  nodes shown as `SchedulingDisabled`. Enter describes the node.
 - `:pods`, `:deploy`, `:svc`, `:top` and `:events` take a namespace as
-  kubectl spells it: `:pods demo`, `:deploy -n demo`, `:svc -A`.
+  kubectl spells it: `:pods demo`, `:deploy -n demo`, `:svc -A`. A name
+  that cannot be a namespace (here, in `-n` or in a context) is refused in
+  a few words: `invalid namespace "Bad_NS": use lowercase letters, digits
+  and '-'`.
 - Flags `--kubeconfig`, `--context`, `-n`/`--namespace`,
   `-A`/`--all-namespaces`, `--theme`, `--no-preflight` (also
   `K4S_NO_PREFLIGHT`) and `--no-recap` (also `K4S_NO_RECAP`). A
@@ -160,7 +169,8 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
     `deployment · web · logs · 3 pods`.
   - At most 50 pods stream at once, and the footer asks kubectl for no
     more.
-- `s` in `:top` sorts by memory and back; the footer command always carries
+- `s` in `:top` sorts by memory and back, and its hint names the sort it
+  switches to (`s sort by memory`); the footer command always carries
   `--sort-by`. In node mode it is marked `≈`: `kubectl top nodes` also
   prints CPU% and MEMORY%, which k4s leaves out.
 - A list whose refresh fails keeps its last rows under a stale banner, and
@@ -283,10 +293,6 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   - Under `CI=1` or `TERM=screen` the palette is shown instead of no styling, and East Asian ambiguous-width locales truncate and box consistently.
   - Without a terminal (ssh without `-t`, cron) the error reads `no terminal: open /dev/tty: …`.
 - `k8s.io/*` v0.37.4.
-- `:nodes` shows the columns of `kubectl get nodes -o wide`, the command
-  its footer names: INTERNAL-IP, EXTERNAL-IP, OS-IMAGE, KERNEL-VERSION and
-  CONTAINER-RUNTIME instead of OS/ARCH and a taint count. A narrow screen
-  drops them from the right.
 - `:ns` prints AGE as kubectl and the other lists do (`3d20h`) instead of
   the creation date, and opens with the cursor on the current namespace
   (`<all>` across every namespace).
@@ -298,26 +304,8 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 
 ### Fixed
 
-- The `s` hint in `:top` names the sort the key switches to
-  (`s sort by memory`), as the dashboard's panel 7 does, instead of the
-  sort in effect.
-- The header and the window title name the namespace the dashboard lists
-  after RBAC refused every namespace and it fell back to the context's
-  (`ns k4s-demo`, as its verdict says), not `ns ALL`, also after Esc back
-  to it.
-- On the dashboard, `l` on a pod row that names no container (panel 7's
-  top pods) looks the pod up as `:pods` does, so a pod with several
-  containers opens the container picker instead of a stream kubectl ends
-  with `a container name must be specified`.
-- `o` with nothing under the cursor warns as the view's other row keys do
-  (`△ no pod selected`); on a dashboard row that stands for many objects
-  (the jobs and cron lines, a summary line) it says there is no single
-  object for it. A warning about the view left behind no longer shows over
-  the next one, such as the YAML the next `o` opens.
-- A namespace that cannot be one (`:pods Bad_NS`, `-n`, a context's) is
-  refused in a few words that fit the status row, such as
-  `invalid namespace "Bad_NS": use lowercase letters, digits and '-'`,
-  instead of the validator's text cut off mid-sentence.
+- The header and footer rules span the whole width; they stopped two
+  columns short, so a wide table or dashboard panel stuck out past them.
 - `f` on a service without a selector (`kubernetes`) is refused as `l`
   refuses it (`service kubernetes has no selector`), instead of saving a
   forward that can never start. After `f`, `:pf` opens on the new forward
@@ -325,10 +313,6 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 - Enter on the current context in `:ctx` no longer switches to it again,
   which went home, dropped the history and stopped the port-forwards; the
   status row says `already on <context>`.
-- Enter on an event of a cluster-scoped object (a node, a namespace,
-  a PersistentVolume, ...) describes it without `-n`. The dashboard's
-  events panel places an event's object as `:events` does, in the event's
-  own namespace when the object names none.
 - A panic in a log stream or a port-forward no longer ends k4s with the
   terminal in raw mode: that stream or forward ends with
   `internal error (see ~/.local/state/k4s/k4s.log)`, and the stack goes to
