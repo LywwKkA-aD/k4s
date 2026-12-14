@@ -75,10 +75,15 @@ func unmarked(line string) string {
 // noteViewCommand records the command of the view on screen when it is
 // installed and after it handled a message, so one a key changed in place
 // (p in logs, W in events, n and s in top) is recorded too. The dashboard
-// is left out: its command follows a cursor, and going home is not a
-// command the user asked for.
+// and the forwards view are left out: their command follows a cursor, and
+// going home is not a command the user asked for. A forward the user
+// starts is recorded when it is chosen.
 func (m Model) noteViewCommand() Model {
-	if m.current == nil || m.current.Title() == viewDashboard {
+	if m.current == nil {
+		return m
+	}
+	switch m.current.Title() {
+	case viewDashboard, viewForwards:
 		return m
 	}
 	m.recap = m.recap.add(m.decorate(m.current.Command()))
