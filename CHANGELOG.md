@@ -42,8 +42,8 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
     (`▲ attention` when something fails, `△ attention` when the worst is
     waiting, followed by what is wrong; or `● all clear since hh:mm` with
     what k4s saw, `● all clear · watched since hh:mm` when it was clear
-    from k4s's first look), up to five `▸ next` suggestions, each an exact read-only
-    kubectl command with the question it answers, and a command of the day
+    from k4s's first look), up to five `▸ next` suggestions, each an
+    exact read-only kubectl command with the question it answers, and a command of the day
     when nothing needs a fix.
   - Seven numbered panels: 1 cluster (API readiness, version and
     distribution, user, age, namespaces, storage, network, server), 2 nodes
@@ -72,8 +72,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
     same, never `0`. A user limited to one namespace sees that namespace
     and a note in the banner. A dashboard listing one namespace says so in
     its verdict (`all clear in ns shop`, `◆ ns shop  ▲ attention`), and
-    its nodes panel counts that namespace's pods under `PODS IN NS`. A missing metrics-server says why, with the
-    install or re-enable hint for the distribution. A source that stops
+    its nodes panel counts that namespace's pods under `PODS IN NS`. A
+    missing metrics-server says why, with the install or re-enable hint
+    for the distribution. A source that stops
     answering keeps its last data, dimmed and marked `stale`. Credentials
     that fail (an expired token, a credential plugin that needs a
     terminal) lead the verdict, worded as the lists word them, with
@@ -325,7 +326,9 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   which went home, dropped the history and stopped the port-forwards; the
   status row says `already on <context>`.
 - Enter on an event of a cluster-scoped object (a node, a namespace,
-  a PersistentVolume, ...) describes it without `-n`.
+  a PersistentVolume, ...) describes it without `-n`. The dashboard's
+  events panel places an event's object as `:events` does, in the event's
+  own namespace when the object names none.
 - A panic in a log stream or a port-forward no longer ends k4s with the
   terminal in raw mode: that stream or forward ends with
   `internal error (see ~/.local/state/k4s/k4s.log)`, and the stack goes to
