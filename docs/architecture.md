@@ -541,10 +541,14 @@ cluster unless asked to.
   `Driver{Injected: true}` instead (set for the binary with `UseDriver` in
   `TestMain`): every Cmd is waited for, one that hangs fails the test, and
   only the `Waits`, Cmds that wait on events from outside the model (a log
-  stream, the forwards Manager), are skipped when idle. The root, the
-  dashboard and the logs rig drive this way; a work reply the default
-  driver drops is named in the test's log. `Init`, `Step` and `Collect`
-  cover the other shapes. Key and
+  stream, the forwards Manager), are skipped when idle. The root, every
+  view package but logs, and the logs rig drive this way; the view
+  packages build their root models with `tuitest/roottest`, on the same
+  clocks as the root's own tests. The logs tests that stream a finite
+  body read it to the end (`logs.ReadToEnd`, a test hook that stops the
+  session once no stream is live) instead of cutting the reads. A work
+  reply the default driver drops is named in the test's log. `Init`,
+  `Step` and `Collect` cover the other shapes. Key and
   paste builders, `Screen` and `Footer` (ANSI-stripped), `HeaderView`,
   `Clipboard`, goroutine baselines, `Isolate` (a `TestMain` that points
   `KUBECONFIG` and `XDG_STATE_HOME` away from the developer's files) and
@@ -564,7 +568,9 @@ cluster unless asked to.
   time. `asynctest.Instant` fires at once, for motion frames. Views and the
   root take clocks as options, so tests step time by hand: `tui.WithTicker`
   arms every timer the root and the views it builds set (status expiry,
-  version retries, refresh ticks, forwards ageing). Root tests also turn
+  version retries, refresh ticks, forwards ageing); a view built alone
+  takes its own (`WithClock`, `WithTicker`; the contexts picker's load
+  delay runs on `asynctest.Instant`). Root tests also turn
   the text inputs' cursor blink off (`styles.SetCursorBlink`).
 - **`internal/k8s/k8stest`.** Reactors with the API server's own wording
   (`RestrictToNamespace`, `Forbid`, `Unauthorized`, `SlowerThanDeadline`)
