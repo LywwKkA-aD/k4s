@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest/roottest"
+
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
 	"github.com/LywwKkA-aD/k4s/internal/tui"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
@@ -23,7 +25,7 @@ const (
 
 func startedRoot(t *testing.T, c *k8s.Client) tui.Model {
 	t.Helper()
-	m, _ := tuitest.Mount(t, tui.New(c, nil), rootW, rootH)
+	m, _ := tuitest.Mount(t, roottest.New(c, nil), rootW, rootH)
 	return m
 }
 
@@ -74,7 +76,7 @@ func TestEscFromDescribeBringsNodesBack(t *testing.T) {
 
 	const warning = "describe node needs kubectl"
 	clk := asynctest.NewClock(epoch)
-	root, _ := tuitest.Mount(t, tui.New(client(t), nil, tui.WithClock(clk.Now)), rootW, rootH)
+	root, _ := tuitest.Mount(t, roottest.New(client(t), nil, tui.WithClock(clk.Now)), rootW, rootH)
 	keys := slices.Concat(tuitest.Colon("no"), tuitest.FilterBy("pi"), tuitest.Keys("down"))
 	m, _ := tuitest.Drive(t, root, keys...)
 	before := tuitest.Footer(m)
