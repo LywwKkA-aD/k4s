@@ -82,7 +82,7 @@ func TestKeysWithoutAnAction(t *testing.T) {
 		keys []tea.Msg
 	}{
 		{name: "l e f are not bound", m: mounted(t, tuitest.NewFakeClient(t)), keys: tuitest.Keys("l", "e", "f")},
-		{name: "rows not loaded", m: namespaces.New(tuitest.NewFakeClient(t)), keys: tuitest.Keys("enter")},
+		{name: "rows not loaded", m: namespaces.New(tuitest.NewFakeClient(t), namespaces.WithClock(asynctest.NewClock(time.Time{}))), keys: tuitest.Keys("enter")},
 		{name: "no kubeconfig", m: namespaces.New(nil), keys: tuitest.Keys("enter", "r")},
 	}
 	for _, tc := range cases {
@@ -110,7 +110,9 @@ func TestViewStates(t *testing.T) {
 		{name: "no kubeconfig", m: func(*testing.T) namespaces.Model { return namespaces.New(nil) }, want: []string{"no kubeconfig"}},
 		{
 			name: "loading",
-			m:    func(t *testing.T) namespaces.Model { return namespaces.New(tuitest.NewFakeClient(t)) },
+			m: func(t *testing.T) namespaces.Model {
+				return namespaces.New(tuitest.NewFakeClient(t), namespaces.WithClock(asynctest.NewClock(time.Time{})))
+			},
 			want: []string{"loading namespaces"},
 		},
 		{

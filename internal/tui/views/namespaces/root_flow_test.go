@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest/roottest"
+
 	tea "charm.land/bubbletea/v2"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
@@ -41,7 +43,7 @@ func header(m tui.Model) string {
 func leftOnPayWeb(t *testing.T, c *k8s.Client) (tui.Model, string) {
 	t.Helper()
 	clk := asynctest.NewClock(time.Now())
-	m, _ := tuitest.Mount(t, tui.New(c, nil, tui.WithClock(clk.Now)), 160, 40)
+	m, _ := tuitest.Mount(t, roottest.New(c, nil, tui.WithClock(clk.Now)), 160, 40)
 	m, _ = tuitest.Drive(t, m, slices.Concat(tuitest.Colon("ns"), tuitest.FilterBy("pay"), tuitest.Keys("down", "down", "down", "w"))...)
 	clk.Advance(status.TTL) // w's own status gives the hints back
 	before := tuitest.Footer(m)
@@ -101,7 +103,7 @@ func TestEscAfterTheRowWasDeleted(t *testing.T) {
 func TestEscClearsTheFilterFirst(t *testing.T) {
 	t.Parallel()
 
-	m, _ := tuitest.Mount(t, tui.New(payClient(t), nil), 160, 40)
+	m, _ := tuitest.Mount(t, roottest.New(payClient(t), nil), 160, 40)
 	m, _ = tuitest.Drive(t, m, slices.Concat(tuitest.Colon("ns"), tuitest.FilterBy("pay"), []tea.Msg{tuitest.Esc()})...)
 	if h := header(m); tuitest.HeaderView(m) != "namespaces" {
 		t.Fatalf("the first Esc left: header %q", h)

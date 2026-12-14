@@ -42,7 +42,7 @@ func TestSelectedIsTheRowUnderTheCursor(t *testing.T) {
 func TestNothingSelectedBeforeTheList(t *testing.T) {
 	t.Parallel()
 
-	for _, m := range []namespaces.Model{namespaces.New(nil), namespaces.New(tuitest.NewFakeClient(t))} {
+	for _, m := range []namespaces.Model{namespaces.New(nil), namespaces.New(tuitest.NewFakeClient(t), namespaces.WithClock(asynctest.NewClock(time.Time{})))} {
 		if got, ok := m.Selected(); ok {
 			t.Errorf("Selected before any list = %+v", got)
 		}

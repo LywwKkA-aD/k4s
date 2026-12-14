@@ -5,6 +5,9 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
+
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
 
 	tea "charm.land/bubbletea/v2"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -44,7 +47,7 @@ func manualView(t *testing.T, recent ...string) namespaces.Model {
 	t.Helper()
 	var deny atomic.Bool
 	deny.Store(true)
-	m := namespaces.New(denyingClient(t, &deny), namespaces.WithRecent(recent...))
+	m := namespaces.New(denyingClient(t, &deny), namespaces.WithRecent(recent...), namespaces.WithClock(asynctest.NewClock(time.Time{})))
 	m, _ = tuitest.Mount(t, m, width, height)
 	return m
 }
@@ -119,7 +122,7 @@ func TestForbiddenPromptDecoratesItsCanI(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			m, out := tuitest.Mount(t, namespaces.New(denyingClient(t, &deny), namespaces.WithSession(tuitest.PinnedSession())), tc.width, height)
+			m, out := tuitest.Mount(t, namespaces.New(denyingClient(t, &deny), namespaces.WithSession(tuitest.PinnedSession()), namespaces.WithClock(asynctest.NewClock(time.Time{}))), tc.width, height)
 			lines := strings.Split(tuitest.Screen(m), "\n")
 			if !strings.HasPrefix(lines[0], tc.want) || len([]rune(strings.TrimRight(lines[0], " "))) > tc.width {
 				t.Errorf("refusal line = %q, want %q within %d columns", lines[0], tc.want, tc.width)
@@ -175,7 +178,7 @@ func TestGrantedLaterShowsTheList(t *testing.T) {
 
 	var deny atomic.Bool
 	deny.Store(true)
-	m, _ := tuitest.Mount(t, namespaces.New(denyingClient(t, &deny)), width, height)
+	m, _ := tuitest.Mount(t, namespaces.New(denyingClient(t, &deny), namespaces.WithClock(asynctest.NewClock(time.Time{}))), width, height)
 	deny.Store(false)
 	m, _ = tuitest.Drive(t, m, tuitest.Esc(), tuitest.Press("r"))
 	screen := tuitest.Screen(m)
@@ -190,7 +193,7 @@ func TestForbiddenAfterAListKeepsTheRows(t *testing.T) {
 	t.Parallel()
 
 	var deny atomic.Bool
-	m, _ := tuitest.Mount(t, namespaces.New(denyingClient(t, &deny)), width, height)
+	m, _ := tuitest.Mount(t, namespaces.New(denyingClient(t, &deny), namespaces.WithClock(asynctest.NewClock(time.Time{}))), width, height)
 	deny.Store(true)
 	m, _ = tuitest.Drive(t, m, tuitest.Press("r"))
 	screen := tuitest.Screen(m)
