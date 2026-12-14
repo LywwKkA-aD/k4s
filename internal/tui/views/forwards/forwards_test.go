@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/forwards"
@@ -59,7 +61,7 @@ func forward(kind, name string, local, remote uint16) forwards.Forward {
 
 func mounted(t *testing.T, mgr *forwards.Manager) forwardsview.Model {
 	t.Helper()
-	m, _ := tuitest.Mount(t, forwardsview.New(mgr), width, height)
+	m, _ := tuitest.Mount(t, forwardsview.New(mgr, forwardsview.WithTicker(asynctest.NewClock(time.Now()))), width, height)
 	t.Cleanup(func() { _ = m.Close() })
 	return m
 }
@@ -244,14 +246,14 @@ func TestCtrlRRefreshes(t *testing.T) {
 func TestManagerChangesRefreshRows(t *testing.T) {
 	mgr := newManager(t)
 	noWatchers(t)
-	m, _ := tuitest.Drive(t, forwardsview.New(mgr), tuitest.Resize(width, height))
+	m, _ := tuitest.Drive(t, forwardsview.New(mgr, forwardsview.WithTicker(asynctest.NewClock(time.Now()))), tuitest.Resize(width, height))
 	t.Cleanup(func() { _ = m.Close() })
 
 	registered := make(chan error, 1)
 	go func() {
 		registered <- registerOnceWatching(mgr, forward("pod", tuitest.PodWeb2, 18082, 80))
 	}()
-	m, _ = tuitest.InitWith(t, tuitest.Driver{CmdTimeout: time.Second}, m)
+	m, _ = tuitest.InitWith(t, tuitest.Driver{Injected: true, CmdTimeout: time.Second, Waits: waits}, m)
 	if err := <-registered; err != nil {
 		t.Fatal(err)
 	}
@@ -279,7 +281,7 @@ func TestCloseReleasesTheWatcher(t *testing.T) {
 	noWatchers(t)
 	base := tuitest.SettledGoroutines()
 
-	m := forwardsview.New(mgr)
+	m := forwardsview.New(mgr, forwardsview.WithTicker(asynctest.NewClock(time.Now())))
 	m, _ = tuitest.Init(t, m)
 	tuitest.Eventually(t, 2*time.Second, func() bool {
 		return runtime.NumGoroutine() > base && tuitest.Parked(viewPkg) == 1
@@ -302,7 +304,7 @@ func TestClosedViewStartsNoWatcher(t *testing.T) {
 	noWatchers(t)
 	base := tuitest.SettledGoroutines()
 
-	m := forwardsview.New(mgr)
+	m := forwardsview.New(mgr, forwardsview.WithTicker(asynctest.NewClock(time.Now())))
 	if err := m.Close(); err != nil {
 		t.Fatalf("Close: %v", err)
 	}

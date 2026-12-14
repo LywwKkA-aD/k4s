@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
 
 	"k8s.io/client-go/rest"
 
@@ -58,7 +61,7 @@ func TestACorruptStateFileIsReportedOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	m, out := tuitest.Mount(t, forwardsview.New(mgr), width, height)
+	m, out := tuitest.Mount(t, forwardsview.New(mgr, forwardsview.WithTicker(asynctest.NewClock(time.Now()))), width, height)
 	t.Cleanup(func() { _ = m.Close() })
 	got := statusOf(t, out)
 	if got.Level != status.Warn || !strings.HasPrefix(got.Text, "saved forwards were unreadable (") ||
@@ -69,7 +72,7 @@ func TestACorruptStateFileIsReportedOnce(t *testing.T) {
 		t.Errorf("the view is not usable after a corrupt file:\n%s", screen)
 	}
 
-	again, out := tuitest.Mount(t, forwardsview.New(mgr), width, height)
+	again, out := tuitest.Mount(t, forwardsview.New(mgr, forwardsview.WithTicker(asynctest.NewClock(time.Now()))), width, height)
 	t.Cleanup(func() { _ = again.Close() })
 	if all := tuitest.All[views.StatusMsg](out); len(all) != 0 {
 		t.Errorf("a second view repeated the notice: %+v", all)
@@ -113,7 +116,7 @@ func TestACorruptStateNoticeIsInert(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	m, out := tuitest.Mount(t, forwardsview.New(mgr), width, height)
+	m, out := tuitest.Mount(t, forwardsview.New(mgr, forwardsview.WithTicker(asynctest.NewClock(time.Now()))), width, height)
 	t.Cleanup(func() { _ = m.Close() })
 	if got := statusOf(t, out); strings.ContainsAny(got.Text, "\x1b\x07") {
 		t.Errorf("status %q carries control bytes", got.Text)

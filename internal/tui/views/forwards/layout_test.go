@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
 
 	"github.com/LywwKkA-aD/k4s/internal/forwards"
 	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest"
@@ -26,7 +29,7 @@ func TestRowsAreOneLineAtEveryWidth(t *testing.T) {
 		fwds = append(fwds, forward("pod", name, uint16(20000+i), 8443))
 		ids = append(ids, fmt.Sprintf("-f%02d", i))
 	}
-	m, _ := tuitest.Mount(t, forwardsview.New(newManager(t, fwds...)), 120, bodyHeight)
+	m, _ := tuitest.Mount(t, forwardsview.New(newManager(t, fwds...), forwardsview.WithTicker(asynctest.NewClock(time.Now()))), 120, bodyHeight)
 	t.Cleanup(func() { _ = m.Close() })
 	tuitest.CheckListLayout(t, m, bodyHeight, ids)
 }
