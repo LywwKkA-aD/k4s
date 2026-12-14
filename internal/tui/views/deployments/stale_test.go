@@ -101,7 +101,7 @@ func TestFirstListFailingShowsTheErrorBody(t *testing.T) {
 
 	var o tuitest.Outage
 	o.Down()
-	m, out := tuitest.Mount(t, deployments.New(outageClient(t, &o), shop), width, height)
+	m, out := tuitest.Mount(t, deployments.New(outageClient(t, &o), shop, deployments.WithClock(newClock())), width, height)
 	screen := tuitest.Screen(m)
 	if !strings.Contains(screen, "deployments unavailable: "+downStatus) || strings.Contains(screen, "stale:") {
 		t.Errorf("first failure should show the error body:\n%s", screen)
@@ -116,7 +116,7 @@ func TestFirstListFailingShowsTheErrorBody(t *testing.T) {
 func TestRefreshWhileListingSaysSo(t *testing.T) {
 	t.Parallel()
 
-	m := deployments.New(tuitest.NewFakeClient(t), shop) // the first load is in flight
+	m := deployments.New(tuitest.NewFakeClient(t), shop, deployments.WithClock(newClock())) // the first load is in flight
 	_, out := tuitest.Step(t, m, tuitest.Press("r"))
 	want := views.StatusMsg{Level: status.Info, Text: "refresh already running"}
 	if len(out) != 1 || out[0] != want {

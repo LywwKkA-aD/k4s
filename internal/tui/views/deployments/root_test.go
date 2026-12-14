@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest/roottest"
+
 	"github.com/LywwKkA-aD/k4s/internal/tui"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
@@ -23,7 +25,7 @@ func TestEscFromLogsBringsTheListBack(t *testing.T) {
 
 	c := tuitest.NewFakeClient(t, tuitest.WithObjects(payObjects()...))
 	clk := asynctest.NewClock(time.Now())
-	m, _ := tuitest.Mount(t, tui.New(c, nil, tui.WithClock(clk.Now)), rootWidth, height)
+	m, _ := tuitest.Mount(t, roottest.New(c, nil, tui.WithClock(clk.Now)), rootWidth, height)
 	m, _ = tuitest.Drive(t, m, tuitest.Press(":"), tuitest.Type("deploy"), tuitest.Enter())
 	m, _ = tuitest.Drive(t, m, on("pay", tuitest.Press("down"), tuitest.Press("down"), tuitest.Press("w"))...)
 	clk.Advance(status.TTL) // w's own status gives the hints back

@@ -112,7 +112,9 @@ func TestKeysThatCannotActSayWhy(t *testing.T) {
 			keys: tuitest.Keys("r"), want: views.StatusMsg{Level: status.Warn, Text: "no kubeconfig"},
 		},
 		{
-			name: "rows not loaded", m: func(t *testing.T) deployments.Model { return deployments.New(shopClient, shop) },
+			name: "rows not loaded", m: func(t *testing.T) deployments.Model {
+				return deployments.New(shopClient, shop, deployments.WithClock(newClock()))
+			},
 			keys: tuitest.Keys("enter"), want: views.StatusMsg{Level: status.Info, Text: "deployments are still loading"},
 		},
 		{
@@ -188,7 +190,9 @@ func TestViewStates(t *testing.T) {
 		{name: "no kubeconfig", m: func(*testing.T) deployments.Model { return deployments.New(nil, "") }, want: []string{"no kubeconfig"}},
 		{
 			name: "loading",
-			m:    func(t *testing.T) deployments.Model { return deployments.New(tuitest.NewFakeClient(t), "") },
+			m: func(t *testing.T) deployments.Model {
+				return deployments.New(tuitest.NewFakeClient(t), "", deployments.WithClock(newClock()))
+			},
 			want: []string{"loading deployments"},
 		},
 		{
