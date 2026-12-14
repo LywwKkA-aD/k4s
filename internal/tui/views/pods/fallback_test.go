@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+
 	tea "charm.land/bubbletea/v2"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -61,7 +63,7 @@ func TestForbiddenClusterWideLandsInTheContextNamespace(t *testing.T) {
 	t.Parallel()
 
 	c := scopedClient(t, tuitest.NamespaceDemo, denyAllNamespaces())
-	m, out := tuitest.Mount(t, pods.New(c, ""), width, height)
+	m, out := tuitest.Mount(t, pods.New(c, "", pods.WithClock(asynctest.NewClock(epoch))), width, height)
 
 	want := "cluster-wide list forbidden; showing demo · " + stale.CopyCanI
 	if got := statusesAt(out, status.Warn); len(got) != 1 || got[0] != want {
@@ -98,7 +100,7 @@ func TestForbiddenClusterWideLandsInTheContextNamespace(t *testing.T) {
 func TestForbiddenClusterWideWithoutAContextNamespace(t *testing.T) {
 	t.Parallel()
 
-	m, out := tuitest.Mount(t, pods.New(scopedClient(t, "", denyAllNamespaces()), "", pods.WithSession(tuitest.PinnedSession())), width, height)
+	m, out := tuitest.Mount(t, pods.New(scopedClient(t, "", denyAllNamespaces()), "", pods.WithSession(tuitest.PinnedSession()), pods.WithClock(asynctest.NewClock(epoch))), width, height)
 	lead := "forbidden: list pods in all namespaces · :ns <name> picks one · "
 	if got := statusesAt(out, status.Error); len(got) != 1 || got[0] != lead+stale.CopyCanI {
 		t.Errorf("errors = %q, want [%q]", got, lead+stale.CopyCanI)
@@ -125,7 +127,7 @@ func TestForbiddenInTheContextNamespaceToo(t *testing.T) {
 	deny := tuitest.WithReactor("list", "pods", func(a k8stesting.Action) (bool, runtime.Object, error) {
 		return true, nil, apierrors.NewForbidden(schema.GroupResource{Resource: "pods"}, "", errors.New("no"))
 	})
-	m, out := tuitest.Mount(t, pods.New(scopedClient(t, tuitest.NamespaceDemo, deny), ""), width, height)
+	m, out := tuitest.Mount(t, pods.New(scopedClient(t, tuitest.NamespaceDemo, deny), "", pods.WithClock(asynctest.NewClock(epoch))), width, height)
 	want := "forbidden: list pods in demo · " + stale.CopyCanI
 	if got := statusesAt(out, status.Error); len(got) != 1 || got[0] != want {
 		t.Errorf("errors = %q, want [%q]", got, want)

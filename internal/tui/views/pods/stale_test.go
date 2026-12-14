@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/LywwKkA-aD/k4s/internal/k8s"
@@ -111,7 +113,7 @@ func TestFirstListFailingShowsTheErrorBody(t *testing.T) {
 
 	var o tuitest.Outage
 	o.Down()
-	m, out := tuitest.Mount(t, pods.New(outageClient(t, &o), tuitest.NamespaceDemo), width, height)
+	m, out := tuitest.Mount(t, pods.New(outageClient(t, &o), tuitest.NamespaceDemo, pods.WithClock(asynctest.NewClock(epoch))), width, height)
 	screen := tuitest.Screen(m)
 	if !strings.Contains(screen, "pods unavailable: "+downStatus) || strings.Contains(screen, "stale:") {
 		t.Errorf("first failure should show the error body:\n%s", screen)

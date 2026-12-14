@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest/roottest"
+
 	tea "charm.land/bubbletea/v2"
 	"k8s.io/apimachinery/pkg/runtime"
 
@@ -57,7 +59,7 @@ func TestEscFromLogsBringsThePodsBack(t *testing.T) {
 			t.Parallel()
 			c := tuitest.NewFakeClient(t, tuitest.WithObjects(shopObjects()...))
 			clk := asynctest.NewClock(time.Now())
-			m, _ := tuitest.Mount(t, tui.New(c, nil, tui.WithClock(clk.Now)), rootW, rootH)
+			m, _ := tuitest.Mount(t, roottest.New(c, nil, tui.WithClock(clk.Now)), rootW, rootH)
 			m, _ = tuitest.Drive(t, m, views.NamespaceSelectedMsg{Namespace: shop})
 			m, _ = tuitest.Drive(t, m, tuitest.FilterBy("pay")...)
 			m, _ = tuitest.Drive(t, m, down(2)...)
@@ -101,7 +103,7 @@ func TestEscClearsTheFilterBeforeLeaving(t *testing.T) {
 	t.Parallel()
 
 	c := tuitest.NewFakeClient(t, tuitest.WithObjects(shopObjects()...))
-	m, _ := tuitest.Mount(t, tui.New(c, nil), rootW, rootH)
+	m, _ := tuitest.Mount(t, roottest.New(c, nil), rootW, rootH)
 	m, _ = tuitest.Drive(t, m, views.NamespaceSelectedMsg{Namespace: shop})
 	m, _ = tuitest.Drive(t, m, tuitest.FilterBy("pay")...)
 
