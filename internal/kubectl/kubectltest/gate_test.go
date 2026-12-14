@@ -90,7 +90,7 @@ func program(t *testing.T, name string) func(string) (string, error) {
 	}
 	if body, ok := scripts[name]; ok {
 		path := filepath.Join(t.TempDir(), name)
-		if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body+"\n"), 0o700); err != nil {
+		if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body+"\n"), 0o700); err != nil { //nolint:gosec // the stand-in must be executable
 			t.Fatalf("write %s: %v", name, err)
 		}
 		return func(string) (string, error) { return path, nil }
