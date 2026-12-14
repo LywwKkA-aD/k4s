@@ -108,7 +108,7 @@ func TestPlaceholders(t *testing.T) {
 		want string
 	}{
 		{name: "no kubeconfig", m: top.New(nil, ""), want: "no kubeconfig"},
-		{name: "loading", m: top.New(tuitest.NewFakeClient(t), ""), want: "loading metrics"},
+		{name: "loading", m: top.New(tuitest.NewFakeClient(t), "", top.WithClock(asynctest.NewClock(time.Time{}))), want: "loading metrics"},
 		{
 			// metrics-server answered, and no pod of the namespace is in
 			// it: waiting will not change that while none runs.
@@ -225,7 +225,7 @@ func TestMetricsServerMissingHint(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			c := tuitest.NewFakeClient(t, tuitest.WithMetricsStatus(tc.status))
-			m, out := tuitest.Mount(t, top.New(c, "", top.WithDistro(tc.distro), top.WithSession(tuitest.PinnedSession())), 160, height)
+			m, out := tuitest.Mount(t, top.New(c, "", top.WithDistro(tc.distro), top.WithSession(tuitest.PinnedSession()), top.WithClock(asynctest.NewClock(time.Time{}))), 160, height)
 			screen := tuitest.Screen(m)
 			if !strings.Contains(strings.Join(strings.Fields(screen), " "), tc.body) {
 				t.Errorf("screen lacks %q:\n%s", tc.body, screen)

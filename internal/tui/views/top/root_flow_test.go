@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LywwKkA-aD/k4s/internal/tui/tuitest/roottest"
+
 	"github.com/LywwKkA-aD/k4s/internal/tui"
 	"github.com/LywwKkA-aD/k4s/internal/tui/async/asynctest"
 	"github.com/LywwKkA-aD/k4s/internal/tui/status"
@@ -23,7 +25,7 @@ func TestEscBringsTopBackAsLeft(t *testing.T) {
 	t.Parallel()
 
 	clk := asynctest.NewClock(time.Now())
-	m, _ := tuitest.Mount(t, tui.New(tuitest.NewFakeClient(t), nil, tui.WithClock(clk.Now)), 160, 40)
+	m, _ := tuitest.Mount(t, roottest.New(tuitest.NewFakeClient(t), nil, tui.WithClock(clk.Now)), 160, 40)
 	m, _ = tuitest.Drive(t, m, slices.Concat(tuitest.Colon("top"), tuitest.Keys("n", "s", "w"))...)
 	clk.Advance(status.TTL) // w's own status gives the hints back
 	before := tuitest.Footer(m)
