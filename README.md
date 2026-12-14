@@ -537,8 +537,7 @@ Makefile                build / test / k3s / quality / release targets
 
 Release notes for every version are on the
 [releases page](https://github.com/LywwKkA-aD/k4s/releases);
-[CHANGELOG.md](./CHANGELOG.md) has the short version, with what comes in
-1.2.0 under Unreleased.
+[CHANGELOG.md](./CHANGELOG.md) has the short version.
 
 Next, in 1.3: delete, scale and rollout restart behind a confirmation that
 shows the exact command, read-only ConfigMap and Secret views, and a

@@ -7,6 +7,8 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-14
+
 ### Behaviour changes
 
 - The home screen is a new dashboard (see Added); the four counters are
@@ -516,7 +518,8 @@ are on the [releases page](https://github.com/LywwKkA-aD/k4s/releases).
   `:ctx` context switcher; `w` auto-refresh; `?` help popup; the `kubectl`
   equivalent of every action in the footer.
 
-[Unreleased]: https://github.com/LywwKkA-aD/k4s/compare/v1.1.5...HEAD
+[Unreleased]: https://github.com/LywwKkA-aD/k4s/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/LywwKkA-aD/k4s/compare/v1.1.5...v1.2.0
 [1.1.5]: https://github.com/LywwKkA-aD/k4s/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/LywwKkA-aD/k4s/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/LywwKkA-aD/k4s/compare/v1.1.2...v1.1.3
