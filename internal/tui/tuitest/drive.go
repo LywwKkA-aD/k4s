@@ -274,8 +274,9 @@ type callResult struct {
 
 // call runs cmd on its own goroutine and waits up to the Cmd deadline. A
 // panic inside the Cmd fails the test instead of killing the test binary.
-// Past the deadline an Injected driver fails the test; any other skips the
-// Cmd and notes in the test's log a work reply that comes back late.
+// Past the deadline a Cmd an Injected driver waits for fails the test;
+// any other is skipped, and a work reply it brings back late is noted in
+// the test's log.
 func (r runner) call(cmd tea.Cmd) (tea.Msg, bool) {
 	done := make(chan callResult, 1)
 	go func() {
